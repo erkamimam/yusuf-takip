@@ -198,14 +198,23 @@
   // Ilk acilista tum anahtarlari tutarli hale getir
   persistAllStorageKeys(currentState);
 
+  const DEFAULT_SB_CFG = {
+    url: "https://mgkplqxwmnvhikymvcrn.supabase.co",
+    key: "sb_publishable_FkQV78ZQjJRTfTwkKsCj4w_ra33UA_J",
+    table: "baby_tracker_state",
+    rowId: "yusuf-erkam"
+  };
+
   function getDbConfig() {
-    const raw = safeParseJson(localStorage.getItem(DB_CFG_KEY));
-    if (!raw || !raw.url || !raw.key) return null;
+    const raw = safeParseJson(localStorage.getItem(DB_CFG_KEY)) || {};
+    const url = String(raw.url || DEFAULT_SB_CFG.url).replace(/\/+$/, "").trim();
+    const rawKey = String(raw.key || "").trim();
+    const key = (rawKey && (rawKey.startsWith("eyJ") || rawKey.startsWith("sb_publishable_"))) ? rawKey : DEFAULT_SB_CFG.key;
     return {
-      url: String(raw.url).replace(/\/+$/, ""),
-      key: String(raw.key).trim(),
-      table: String(raw.table || "baby_tracker_state").trim(),
-      rowId: String(raw.rowId || "yusuf-erkam").trim()
+      url,
+      key,
+      table: String(raw.table || DEFAULT_SB_CFG.table).trim(),
+      rowId: String(raw.rowId || DEFAULT_SB_CFG.rowId).trim()
     };
   }
 
