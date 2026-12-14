@@ -54,3 +54,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v29 - isolate render hooks with try/catch and safe latest-log helper
 
 // yusuf-takip v30 - single compact 4-circle action dock right below 24h ring
+
+// yusuf-takip v31 - prevent pullFromSupabase race condition overwriting new local entries
