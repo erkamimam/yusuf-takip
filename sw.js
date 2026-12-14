@@ -16,3 +16,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v9
 
 // yusuf-takip v11
+
+// yusuf-takip v12 - direct supabase state
