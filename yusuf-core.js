@@ -1600,3 +1600,299 @@
     pullFromCloud
   };
 })(window);
+
+
+// === MEAL ASSISTANT V61 START ===
+(function () {
+  const MEAL_STORAGE_KEY = "yusuf_meal_assistant_v1";
+
+  function defaultMealState() {
+    return {
+      FamilyMealPreferences: {
+        allergies: "",
+        dietaryRestrictions: "",
+        dislikedIngredients: "",
+        preferredStyle: "pratik ve ekonomik",
+        householdSize: 3
+      },
+      SavedRecipes: [],
+      WeeklyMealPlans: [],
+      BabyFoodRecords: [],
+      BabyFoodObservations: [],
+      BabyReadiness: {
+        confirmed: false,
+        confirmedAt: null
+      },
+      SuggestedHistory: []
+    };
+  }
+
+  function loadMealState() {
+    try {
+      const raw = localStorage.getItem(MEAL_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return Object.assign(defaultMealState(), parsed);
+      }
+    } catch (_) {}
+    return defaultMealState();
+  }
+
+  function saveMealState(st) {
+    try {
+      localStorage.setItem(MEAL_STORAGE_KEY, JSON.stringify(st));
+    } catch (_) {}
+    // Mevcut bulut senkronizasyonu varsa tetikle
+    try {
+      if (window.YusufCore && typeof window.YusufCore.syncToCloud === "function") {
+        window.YusufCore.syncToCloud();
+      }
+    } catch (_) {}
+    return st;
+  }
+
+  function getBabyProfileInfo() {
+    let birthDate = "2026-07-21";
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const val = localStorage.getItem(k) || "";
+        const m = val.match(/"(?:birthDate|dob|dogumTarihi|babyBirthDate)"\s*:\s*"(\d{4}-\d{2}-\d{2})"/);
+        if (m && m[1]) {
+          birthDate = m[1];
+          break;
+        }
+      }
+    } catch (_) {}
+
+    const dob = new Date(birthDate + "T00:00:00");
+    const now = new Date();
+    const diffDays = Math.max(0, Math.floor((now.getTime() - dob.getTime()) / 86400000));
+    const ageMonths = Math.floor(diffDays / 30.4375);
+    const remDays = Math.max(0, Math.round(diffDays - ageMonths * 30.4375));
+    return { birthDate, ageDays: diffDays, ageMonths, remDays };
+  }
+
+  function filterBabyRecipeSafety(recipe, ageMonths) {
+    if (!recipe || typeof recipe !== "object") return null;
+    const text = [
+      recipe.title,
+      recipe.shortDesc,
+      ...(Array.isArray(recipe.ingredients) ? recipe.ingredients : []),
+      ...(Array.isArray(recipe.steps) ? recipe.steps : [])
+    ].join(" ").toLowerCase();
+
+    // 12 ay alti yasakli bilesen filtresi
+    if (ageMonths < 12) {
+      const banned = ["bal", "süzme bal", "çiçek balı", "kestane balı", "tuz", "rafine şeker", "toz şeker", "bütün fındık", "bütün ceviz", "bütün fıstık", "bütün üzüm", "inek sütü"];
+      for (const word of banned) {
+        const rx = new RegExp("(^|[^a-zçğıöşü])" + word + "([^a-zçğıöşü]|$)", "i");
+        if (rx.test(text)) return null;
+      }
+    }
+    return recipe;
+  }
+
+  async function callMealEdge(mode, context) {
+    let baseUrl = "https://mgkplqxwmnvhikymvcrn.supabase.co";
+    let anonKey = "";
+    try {
+      const rawCfg = localStorage.getItem("yusuf_cloud_cfg") || localStorage.getItem("sb_config");
+      if (rawCfg) {
+        const parsed = JSON.parse(rawCfg);
+        if (parsed && parsed.url) baseUrl = parsed.url;
+        if (parsed && (parsed.anonKey || parsed.key)) anonKey = parsed.anonKey || parsed.key;
+      }
+      baseUrl = localStorage.getItem("yusuf_sb_url") || localStorage.getItem("supabase_url") || baseUrl;
+      anonKey = localStorage.getItem("yusuf_sb_key") || localStorage.getItem("supabase_anon_key") || anonKey;
+    } catch (_) {}
+
+    baseUrl = String(baseUrl || "").trim().replace(/\/+$/, "");
+    const headers = { "Content-Type": "application/json" };
+    if (anonKey) {
+      headers["apikey"] = anonKey;
+      headers["Authorization"] = "Bearer " + anonKey;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 28000);
+    try {
+      const res = await fetch(baseUrl + "/functions/v1/yusuf-ai", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ mode, context }),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        return { ok: false, error: data.error || ("Sunucu yanıt hatası (" + res.status + ")") };
+      }
+      return { ok: true, result: data.result };
+    } catch (e) {
+      clearTimeout(timer);
+      return { ok: false, error: e.name === "AbortError" ? "İstek zaman aşımına uğradı." : ("Bağlantı hatası: " + e.message) };
+    }
+  }
+
+  window.YusufMealAssistant = {
+    getState: loadMealState,
+    saveState: saveMealState,
+    getBabyProfile: getBabyProfileInfo,
+
+    // Tercihler
+    updatePreferences(prefs) {
+      const st = loadMealState();
+      st.FamilyMealPreferences = Object.assign({}, st.FamilyMealPreferences, prefs);
+      return saveMealState(st);
+    },
+
+    // Hazir olus onayi
+    setBabyReadiness(confirmed) {
+      const st = loadMealState();
+      st.BabyReadiness = {
+        confirmed: Boolean(confirmed),
+        confirmedAt: confirmed ? new Date().toISOString() : null
+      };
+      return saveMealState(st);
+    },
+
+    // Favori tarif CRUD
+    toggleFavoriteRecipe(recipe, scope) {
+      const st = loadMealState();
+      const idx = st.SavedRecipes.findIndex(r => r.title === recipe.title && r.scope === scope);
+      if (idx >= 0) {
+        st.SavedRecipes.splice(idx, 1);
+      } else {
+        st.SavedRecipes.unshift(Object.assign({}, recipe, {
+          id: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          scope,
+          savedAt: new Date().toISOString()
+        }));
+      }
+      return saveMealState(st);
+    },
+    deleteFavoriteRecipe(id) {
+      const st = loadMealState();
+      st.SavedRecipes = st.SavedRecipes.filter(r => r.id !== id);
+      return saveMealState(st);
+    },
+
+    // Haftalik menu CRUD
+    saveWeeklyPlan(planItems, note) {
+      const st = loadMealState();
+      st.WeeklyMealPlans.unshift({
+        id: "plan_" + Date.now(),
+        createdAt: new Date().toISOString(),
+        note: note || "Haftalık Menü",
+        days: planItems
+      });
+      st.WeeklyMealPlans = st.WeeklyMealPlans.slice(0, 10);
+      return saveMealState(st);
+    },
+    deleteWeeklyPlan(id) {
+      const st = loadMealState();
+      st.WeeklyMealPlans = st.WeeklyMealPlans.filter(p => p.id !== id);
+      return saveMealState(st);
+    },
+
+    // Bebek ek gida kaydi CRUD
+    addBabyFoodRecord(rec) {
+      const st = loadMealState();
+      const item = {
+        id: "bf_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        foodName: String(rec.foodName || "").trim(),
+        category: String(rec.category || "Sebze"),
+        triedDate: rec.triedDate || new Date().toISOString().slice(0, 10),
+        reaction: String(rec.reaction || "Sorunsuz"),
+        notes: String(rec.notes || "").trim()
+      };
+      if (!item.foodName) return st;
+      st.BabyFoodRecords.unshift(item);
+      if (item.notes) {
+        st.BabyFoodObservations.unshift({
+          id: "obs_" + Date.now(),
+          recordId: item.id,
+          foodName: item.foodName,
+          date: item.triedDate,
+          observation: item.notes
+        });
+      }
+      return saveMealState(st);
+    },
+    updateBabyFoodRecord(id, patch) {
+      const st = loadMealState();
+      const idx = st.BabyFoodRecords.findIndex(r => r.id === id);
+      if (idx >= 0) {
+        st.BabyFoodRecords[idx] = Object.assign({}, st.BabyFoodRecords[idx], patch);
+      }
+      return saveMealState(st);
+    },
+    deleteBabyFoodRecord(id) {
+      const st = loadMealState();
+      st.BabyFoodRecords = st.BabyFoodRecords.filter(r => r.id !== id);
+      st.BabyFoodObservations = st.BabyFoodObservations.filter(o => o.recordId !== id);
+      return saveMealState(st);
+    },
+
+    // AI Istekleri
+    async generateFamilySuggestions(params) {
+      const st = loadMealState();
+      const excludedTitles = [
+        ...st.SavedRecipes.filter(r => r.scope === "family").map(r => r.title),
+        ...st.SuggestedHistory.slice(-25)
+      ];
+      const ctx = {
+        requestType: params.requestType || "Bugün ne pişirsem?",
+        mealType: params.mealType || "farketmez",
+        ingredients: params.ingredients || [],
+        budgetOrStyle: params.budgetOrStyle || st.FamilyMealPreferences.preferredStyle,
+        preferences: st.FamilyMealPreferences,
+        excludedTitles
+      };
+      const res = await callMealEdge("meal_family", ctx);
+      if (res.ok && res.result) {
+        const titles = (res.result.recipes || []).map(r => r.title).filter(Boolean);
+        if (titles.length) {
+          st.SuggestedHistory = Array.from(new Set([...st.SuggestedHistory, ...titles])).slice(-40);
+          saveMealState(st);
+        }
+      }
+      return res;
+    },
+
+    async generateBabyRecipes(params) {
+      const st = loadMealState();
+      const profile = getBabyProfileInfo();
+      if (profile.ageMonths < 6 || !st.BabyReadiness.confirmed) {
+        return {
+          ok: true,
+          result: {
+            safetyBlocked: true,
+            guidance: `Yusuf şu an ${profile.ageMonths} aylık (${profile.ageDays} günlük). Pediatrik rehberliğe göre ek gıda önerileri yalnızca 6. ay tamamlandığında ve yukarıdaki ebeveyn hazır oluş onayı işaretlendiğinde etkinleştirilir. İlk 6 ay yalnızca anne sütü (yokluğunda uygun formül mama) önerilir.`,
+            recipes: []
+          }
+        };
+      }
+      const triedFoods = st.BabyFoodRecords.map(r => `${r.foodName} (${r.category}, ${r.reaction})`);
+      const excludedTitles = st.SavedRecipes.filter(r => r.scope === "baby").map(r => r.title);
+      const ctx = {
+        ageMonths: profile.ageMonths,
+        ageDays: profile.ageDays,
+        readinessConfirmed: st.BabyReadiness.confirmed,
+        focusCategory: params.category || "Genel",
+        availableIngredients: params.ingredients || [],
+        triedFoods,
+        excludedTitles
+      };
+      const res = await callMealEdge("meal_baby", ctx);
+      if (res.ok && res.result && Array.isArray(res.result.recipes)) {
+        res.result.recipes = res.result.recipes
+          .map(r => filterBabyRecipeSafety(r, profile.ageMonths))
+          .filter(Boolean);
+      }
+      return res;
+    }
+  };
+})();
+// === MEAL ASSISTANT V61 END ===

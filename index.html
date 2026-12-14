@@ -333,7 +333,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=60"></script>
+  <script src="yusuf-core.js?v=61"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -2648,6 +2648,22 @@
               <button type="button" onclick="openYusufAi55('Bugün hangi aktiviteleri yapabiliriz?')" style="border:1px solid var(--border);background:var(--card);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;color:var(--text);cursor:pointer;">🧸 Bugün ne oynayalım?</button>
             </div>
           </div>
+<!-- MEAL ASSISTANT CARD V61 -->
+<div class="yd-card" style="margin:10px 0;background:linear-gradient(145deg,#fff9f2 0%,#f2f7f3 100%);border:1px solid #e6dfd5;">
+  <div class="yd-sec-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <div>
+      <div style="font-size:15px;font-weight:800;color:#4c7c59;">🍲 Akıllı Yemek Asistanı</div>
+      <div style="font-size:11.5px;color:#6e685f;">Aile menüsü &amp; Yusuf ek gıda rehberi</div>
+    </div>
+    <button type="button" onclick="openMealAssistantV61('family')" style="border:none;border-radius:999px;padding:7px 13px;font-size:11.5px;font-weight:800;background:#4c7c59;color:#fff;cursor:pointer;white-space:nowrap;">Aç →</button>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+    <button type="button" onclick="openMealAssistantV61('family', 'Bugün ne pişirsem?')" style="border:1px solid #e6dfd5;background:#fff;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:700;color:#2c2825;cursor:pointer;">🥘 Bugün ne pişirsem?</button>
+    <button type="button" onclick="openMealAssistantV61('family', 'Haftalık yemek menüsü hazırla')" style="border:1px solid #e6dfd5;background:#fff;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:700;color:#2c2825;cursor:pointer;">📅 Haftalık menü</button>
+    <button type="button" onclick="openMealAssistantV61('baby')" style="border:1px solid #e6dfd5;background:#fff;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:700;color:#2c2825;cursor:pointer;">🥣 Yusuf'un Beslenmesi</button>
+  </div>
+</div>
+<!-- /MEAL ASSISTANT CARD V61 -->
 
           <!-- Gunluk Akilli Asistan (v48) -->
           <div class="yd-card" id="yusufDailyAssistantCard48" style="background:linear-gradient(145deg,#fffdf9 0%,#f5f0e8 100%);">
@@ -3770,6 +3786,559 @@
     const q = inp.value.trim();
     inp.value = "";
     window.sendYusufAiQuestion55(q);
+  };
+})();
+</script>
+<script id="yusuf-meal-assistant-v61">
+(function () {
+  let activeTab = "family"; // "family" | "baby"
+  let familySubView = "suggest"; // "suggest" | "weekly" | "favorites" | "prefs"
+  let babySubView = "tracker"; // "tracker" | "recipes" | "favorites"
+  let selectedIngredients = [];
+  let selectedMealType = "farketmez";
+  let selectedBudget = "pratik ve ekonomik";
+  let familyLoading = false;
+  let familyError = "";
+  let familyResult = null;
+
+  let babyCategoryFilter = "Tümü";
+  let babyEditingId = null;
+  let babyLoading = false;
+  let babyError = "";
+  let babyResult = null;
+
+  const QUICK_INGREDIENTS = [
+    "Tavuk", "Kıyma", "Yumurta", "Mercimek", "Pirinç", "Bulgur",
+    "Patates", "Domates", "Biber", "Kabak", "Ispanak", "Yoğurt", "Makarna", "Nohut"
+  ];
+
+  const BABY_CATEGORIES = ["Sebze", "Meyve", "Tahıl", "Protein", "Yoğurt/Süt Ürünü", "Baklagil"];
+
+  function esc(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function recipeIllustrationSvg(type, isBaby) {
+    const bg = isBaby ? "#eef5f0" : "#fdf4e7";
+    const accent = isBaby ? "#4c7c59" : "#d97736";
+    const icon = isBaby ? "🥣" : (type === "kahvalti" ? "🍳" : type === "corba" ? "🍲" : "🍽️");
+    return `
+      <div style="width:100%;height:78px;border-radius:12px;background:${bg};display:flex;align-items:center;justify-content:space-between;padding:0 14px;margin-bottom:8px;border:1px solid #e6dfd5;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:30px;line-height:1;">${icon}</span>
+          <div>
+            <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:${accent};">${isBaby ? "Ek Gıda Tarif Kartı" : "Ev Mutfağı Tarif Kartı"}</div>
+            <div style="font-size:11px;color:#6e685f;">İllüstrasyon Önizleme</div>
+          </div>
+        </div>
+        <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+          <circle cx="22" cy="22" r="20" fill="#fff" stroke="${accent}" stroke-width="1.5"/>
+          <path d="M12 24c2 5 18 5 20 0" stroke="${accent}" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="17" cy="18" r="2" fill="${accent}"/>
+          <circle cx="27" cy="18" r="2" fill="${accent}"/>
+        </svg>
+      </div>`;
+  }
+
+  function renderRecipeCard(r, scope, isFav) {
+    const rJson = esc(JSON.stringify(r));
+    return `
+      <div style="background:#fff;border:1px solid #e6dfd5;border-radius:16px;padding:12px;margin-bottom:10px;">
+        ${recipeIllustrationSvg(r.mealType, scope === "baby")}
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <div style="font-size:14.5px;font-weight:800;color:#2c2825;">${esc(r.title)}</div>
+            <div style="font-size:11.5px;color:#6e685f;margin-top:2px;">
+              ⏱️ ${esc(r.prepMinutes || 20)} dk
+              ${r.costLevel ? ` · 💰 ${esc(r.costLevel)}` : ""}
+              ${r.ageRange ? ` · 👶 ${esc(r.ageRange)}` : ""}
+              ${r.texture ? ` · 🥄 ${esc(r.texture)}` : ""}
+            </div>
+          </div>
+          <button type="button" onclick='mealToggleFavV61(${rJson}, "${scope}")' style="border:1px solid #e6dfd5;background:${isFav ? "#fdecec" : "#faf7f2"};border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">
+            ${isFav ? "❤️ Favoride" : "🤍 Favorile"}
+          </button>
+        </div>
+        <p style="font-size:12.5px;color:#4a453e;margin:7px 0;line-height:1.45;">${esc(r.shortDesc)}</p>
+        ${r.safetyTip ? `<div style="padding:7px 9px;border-radius:10px;background:#eef5f0;font-size:11.5px;color:#2f5d3d;margin-bottom:8px;">🛡️ ${esc(r.safetyTip)}</div>` : ""}
+        <div style="font-size:12px;font-weight:800;color:#2c2825;margin-bottom:4px;">Malzemeler:</div>
+        <ul style="margin:0 0 8px 16px;padding:0;font-size:12px;color:#4a453e;line-height:1.45;">
+          ${(r.ingredients || []).map(i => `<li>${esc(i)}</li>`).join("")}
+        </ul>
+        <div style="font-size:12px;font-weight:800;color:#2c2825;margin-bottom:4px;">Yapılışı:</div>
+        <ol style="margin:0 0 2px 16px;padding:0;font-size:12px;color:#4a453e;line-height:1.45;">
+          ${(r.steps || []).map(s => `<li>${esc(s)}</li>`).join("")}
+        </ol>
+      </div>`;
+  }
+
+  function renderFamilyTab(st) {
+    const favs = st.SavedRecipes.filter(r => r.scope === "family");
+    const prefs = st.FamilyMealPreferences;
+
+    return `
+      <div style="display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;">
+        <button type="button" onclick="mealSetFamilySubV61('suggest')" style="padding:6px 11px;border-radius:999px;border:1px solid #d97736;background:${familySubView === 'suggest' ? '#d97736' : '#fff'};color:${familySubView === 'suggest' ? '#fff' : '#2c2825'};font-size:11.5px;font-weight:800;cursor:pointer;">✨ Tarif Öner</button>
+        <button type="button" onclick="mealSetFamilySubV61('weekly')" style="padding:6px 11px;border-radius:999px;border:1px solid #d97736;background:${familySubView === 'weekly' ? '#d97736' : '#fff'};color:${familySubView === 'weekly' ? '#fff' : '#2c2825'};font-size:11.5px;font-weight:800;cursor:pointer;">📅 Haftalık Menü (${st.WeeklyMealPlans.length})</button>
+        <button type="button" onclick="mealSetFamilySubV61('favorites')" style="padding:6px 11px;border-radius:999px;border:1px solid #d97736;background:${familySubView === 'favorites' ? '#d97736' : '#fff'};color:${familySubView === 'favorites' ? '#fff' : '#2c2825'};font-size:11.5px;font-weight:800;cursor:pointer;">❤️ Favoriler (${favs.length})</button>
+        <button type="button" onclick="mealSetFamilySubV61('prefs')" style="padding:6px 11px;border-radius:999px;border:1px solid #d97736;background:${familySubView === 'prefs' ? '#d97736' : '#fff'};color:${familySubView === 'prefs' ? '#fff' : '#2c2825'};font-size:11.5px;font-weight:800;cursor:pointer;">⚙️ Tercihler</button>
+      </div>
+
+      ${familySubView === "prefs" ? `
+        <div class="yd-card">
+          <div style="font-size:14px;font-weight:800;margin-bottom:8px;">⚙️ Aile Beslenme Tercihleri &amp; Kısıtlamalar</div>
+          <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Alerjiler (varsa)</label>
+          <input id="meal-pref-allergies" value="${esc(prefs.allergies)}" placeholder="Örn: Ceviz, laktoz..." style="width:100%;padding:9px;border-radius:10px;border:1px solid #e6dfd5;margin-bottom:8px;font-size:12.5px;">
+          <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Beslenme Kısıtlamaları</label>
+          <input id="meal-pref-diet" value="${esc(prefs.dietaryRestrictions)}" placeholder="Örn: Az tuzlu, glutensiz..." style="width:100%;padding:9px;border-radius:10px;border:1px solid #e6dfd5;margin-bottom:8px;font-size:12.5px;">
+          <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Sevilmeyen Malzemeler</label>
+          <input id="meal-pref-dislike" value="${esc(prefs.dislikedIngredients)}" placeholder="Örn: Bamya, kereviz..." style="width:100%;padding:9px;border-radius:10px;border:1px solid #e6dfd5;margin-bottom:8px;font-size:12.5px;">
+          <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Varsayılan Tarz</label>
+          <select id="meal-pref-style" style="width:100%;padding:9px;border-radius:10px;border:1px solid #e6dfd5;margin-bottom:10px;font-size:12.5px;">
+            <option value="pratik ve ekonomik" ${prefs.preferredStyle === "pratik ve ekonomik" ? "selected" : ""}>Pratik ve Ekonomik</option>
+            <option value="hızlı (20 dk altı)" ${prefs.preferredStyle === "hızlı (20 dk altı)" ? "selected" : ""}>Çok Hızlı (20 dk altı)</option>
+            <option value="geleneksel ev yemeği" ${prefs.preferredStyle === "geleneksel ev yemeği" ? "selected" : ""}>Geleneksel Ev Yemeği</option>
+          </select>
+          <button type="button" onclick="mealSavePrefsV61()" style="width:100%;padding:10px;border:none;border-radius:12px;background:#4c7c59;color:#fff;font-weight:800;font-size:13px;cursor:pointer;">Tercihleri Kaydet</button>
+        </div>
+      ` : ""}
+
+      ${familySubView === "favorites" ? `
+        <div>
+          ${favs.length === 0
+            ? `<div class="yd-card" style="font-size:12.5px;color:#6e685f;">Henüz favori aile tarifi eklenmedi.</div>`
+            : favs.map(r => renderRecipeCard(r, "family", true)).join("")}
+        </div>
+      ` : ""}
+
+      ${familySubView === "weekly" ? `
+        <div>
+          <div class="yd-card" style="margin-bottom:10px;">
+            <div style="font-size:13.5px;font-weight:800;margin-bottom:6px;">📅 Yeni Haftalık Menü Oluştur</div>
+            <p style="font-size:12px;color:#6e685f;margin:0 0 8px;">Kahvaltı, öğle ve akşam öğünlerini içeren 7 günlük ekonomik ev menüsü hazırlar.</p>
+            <button type="button" onclick="mealRunFamilyV61('Haftalık yemek menüsü hazırla')" style="width:100%;padding:10px;border:none;border-radius:12px;background:#d97736;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;" ${familyLoading ? "disabled" : ""}>
+              ${familyLoading ? "⏳ Menü Hazırlanıyor..." : "✨ 7 Günlük Menü Oluştur"}
+            </button>
+          </div>
+          ${st.WeeklyMealPlans.map(plan => `
+            <div class="yd-card" style="margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <strong style="font-size:13px;">${esc(plan.note)} (${esc(plan.createdAt.slice(0, 10))})</strong>
+                <button type="button" onclick="mealDeletePlanV61('${plan.id}')" style="border:none;background:#fdecec;color:#9b2c2c;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Sil</button>
+              </div>
+              ${(plan.days || []).map(d => `
+                <div style="padding:7px 9px;border-radius:10px;background:#faf7f2;border:1px solid #e6dfd5;margin-bottom:6px;font-size:12px;">
+                  <div style="font-weight:800;color:#d97736;">${esc(d.day)}</div>
+                  <div>🌅 <b>Kahvaltı:</b> ${esc(d.breakfast)}</div>
+                  <div>☀️ <b>Öğle:</b> ${esc(d.lunch)}</div>
+                  <div>🌙 <b>Akşam:</b> ${esc(d.dinner)}</div>
+                </div>
+              `).join("")}
+            </div>
+          `).join("")}
+        </div>
+      ` : ""}
+
+      ${familySubView === "suggest" ? `
+        <div class="yd-card" style="margin-bottom:10px;">
+          <div style="font-size:13.5px;font-weight:800;margin-bottom:6px;">🧺 Evdeki Malzemeler &amp; Öğün Seçimi</div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+            ${QUICK_INGREDIENTS.map(ing => {
+              const active = selectedIngredients.includes(ing);
+              return `<button type="button" onclick="mealToggleIngV61('${ing}')" style="padding:5px 9px;border-radius:999px;border:1px solid ${active ? '#4c7c59' : '#e6dfd5'};background:${active ? '#eef5f0' : '#faf7f2'};font-size:11.5px;font-weight:700;color:${active ? '#2f5d3d' : '#2c2825'};cursor:pointer;">${active ? '✓ ' : '+ '}${ing}</button>`;
+            }).join("")}
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input id="meal-custom-ing" placeholder="Başka malzeme yazın (ör: mantar, kaşar)..." style="flex:1;padding:9px;border-radius:10px;border:1px solid #e6dfd5;font-size:12px;">
+            <button type="button" onclick="mealAddCustomIngV61()" style="padding:9px 12px;border:1px solid #e6dfd5;border-radius:10px;background:#faf7f2;font-weight:800;font-size:12px;cursor:pointer;">Ekle</button>
+          </div>
+          ${selectedIngredients.length ? `<div style="font-size:11.5px;color:#4c7c59;font-weight:700;margin-bottom:8px;">Seçili: ${esc(selectedIngredients.join(", "))} <button type="button" onclick="mealClearIngV61()" style="border:none;background:none;color:#9b2c2c;font-size:11px;cursor:pointer;">(Temizle)</button></div>` : ""}
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+            <select id="meal-type-sel" onchange="mealChangeFilterV61()" style="padding:8px;border-radius:10px;border:1px solid #e6dfd5;font-size:12px;">
+              <option value="farketmez" ${selectedMealType === "farketmez" ? "selected" : ""}>Öğün: Farketmez</option>
+              <option value="kahvalti" ${selectedMealType === "kahvalti" ? "selected" : ""}>Kahvaltı</option>
+              <option value="ogle" ${selectedMealType === "ogle" ? "selected" : ""}>Öğle Yemeği</option>
+              <option value="aksam" ${selectedMealType === "aksam" ? "selected" : ""}>Akşam Yemeği</option>
+            </select>
+            <select id="meal-budget-sel" onchange="mealChangeFilterV61()" style="padding:8px;border-radius:10px;border:1px solid #e6dfd5;font-size:12px;">
+              <option value="pratik ve ekonomik" ${selectedBudget === "pratik ve ekonomik" ? "selected" : ""}>Pratik &amp; Ekonomik</option>
+              <option value="ekonomik" ${selectedBudget === "ekonomik" ? "selected" : ""}>Sadece Ekonomik</option>
+              <option value="pratik" ${selectedBudget === "pratik" ? "selected" : ""}>Çok Pratik</option>
+            </select>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <button type="button" onclick="mealRunFamilyV61('Bugün ne pişirsem?')" style="padding:10px;border:none;border-radius:12px;background:#d97736;color:#fff;font-weight:800;font-size:12px;cursor:pointer;" ${familyLoading ? "disabled" : ""}>🥘 Bugün Ne Pişirsem?</button>
+            <button type="button" onclick="mealRunFamilyV61('Evdeki malzemelerle yemek öner')" style="padding:10px;border:none;border-radius:12px;background:#4c7c59;color:#fff;font-weight:800;font-size:12px;cursor:pointer;" ${familyLoading ? "disabled" : ""}>🧺 Malzemelerle Öner</button>
+          </div>
+        </div>
+
+        ${familyLoading ? `<div class="yd-card" style="text-align:center;color:#d97736;font-weight:800;font-size:12.5px;">⏳ Tarifler hazırlanıyor...</div>` : ""}
+        ${familyError ? `<div class="yd-card" style="background:#fdecec;color:#9b2c2c;font-size:12.5px;">⚠️ ${esc(familyError)}</div>` : ""}
+
+        ${familyResult ? `
+          <div>
+            ${familyResult.summary ? `<div class="yd-card" style="margin-bottom:10px;background:#fff9f2;font-size:12.5px;color:#4a453e;">💡 ${esc(familyResult.summary)}</div>` : ""}
+            ${Array.isArray(familyResult.weeklyPlan) && familyResult.weeklyPlan.length ? `
+              <div class="yd-card" style="margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <strong style="font-size:13.5px;">📅 Önerilen Haftalık Menü</strong>
+                  <button type="button" onclick="mealSaveCurrentPlanV61()" style="border:none;border-radius:8px;padding:5px 10px;background:#4c7c59;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">Menüyü Kaydet</button>
+                </div>
+                ${familyResult.weeklyPlan.map(d => `
+                  <div style="padding:7px 9px;border-radius:10px;background:#faf7f2;border:1px solid #e6dfd5;margin-bottom:6px;font-size:12px;">
+                    <div style="font-weight:800;color:#d97736;">${esc(d.day)}</div>
+                    <div>🌅 ${esc(d.breakfast)}</div>
+                    <div>☀️ ${esc(d.lunch)}</div>
+                    <div>🌙 ${esc(d.dinner)}</div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
+            ${(familyResult.recipes || []).map(r => {
+              const isFav = favs.some(f => f.title === r.title);
+              return renderRecipeCard(r, "family", isFav);
+            }).join("")}
+          </div>
+        ` : ""}
+      ` : ""}
+    `;
+  }
+
+  function renderBabyTab(st) {
+    const profile = window.YusufMealAssistant.getBabyProfile();
+    const favs = st.SavedRecipes.filter(r => r.scope === "baby");
+    const filteredRecords = babyCategoryFilter === "Tümü"
+      ? st.BabyFoodRecords
+      : st.BabyFoodRecords.filter(r => r.category === babyCategoryFilter);
+    const editItem = babyEditingId ? st.BabyFoodRecords.find(r => r.id === babyEditingId) : null;
+
+    return `
+      <div class="yd-card" style="margin-bottom:10px;background:linear-gradient(145deg,#eef5f0 0%,#f7f4fc 100%);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:#2f5d3d;">👶 Yusuf · ${profile.ageMonths} Aylık ${profile.remDays} Günlük</div>
+            <div style="font-size:11px;color:#6e685f;">Doğum Tarihi: ${esc(profile.birthDate)} · ${profile.ageMonths < 6 ? "Sadece Anne Sütü / Formül Dönemi" : "Ek Gıda Takip Dönemi"}</div>
+          </div>
+          <span style="padding:4px 9px;border-radius:999px;background:#fff;border:1px solid #d5e3d8;font-size:11px;font-weight:800;color:#2f5d3d;">${st.BabyFoodRecords.length} Besin</span>
+        </div>
+
+        <label style="display:flex;align-items:flex-start;gap:8px;margin-top:9px;padding:8px;border-radius:10px;background:#fff;border:1px solid #d5e3d8;font-size:11.5px;color:#2c2825;cursor:pointer;">
+          <input type="checkbox" ${st.BabyReadiness.confirmed ? "checked" : ""} onchange="mealToggleBabyReadinessV61(this.checked)" style="margin-top:2px;">
+          <span><b>Ebeveyn Hazır Oluş Onayı:</b> Yusuf'un 6. ayını doldurduğunu, destekli oturabildiğini, baş kontrolünün tam olduğunu ve doktorumuzun ek gıdaya geçişi onayladığını doğruluyorum.</span>
+        </label>
+      </div>
+
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <button type="button" onclick="mealSetBabySubV61('tracker')" style="padding:6px 11px;border-radius:999px;border:1px solid #4c7c59;background:${babySubView === 'tracker' ? '#4c7c59' : '#fff'};color:${babySubView === 'tracker' ? '#fff' : '#2c2825'};font-size:11.5px;font-weight:800;cursor:pointer;">📝 Denenen Besinler</button>
+        <button type="button" onclick="mealSetBabySubV61('recipes')" style="padding:6px 11px;border-radius:999px;border:1px solid #4c7c59;background:${babySubView === 'recipes' ? '#4c7c59' : '#fff'};color:${babySubView === 'recipes' ? '#fff' : '#2c2825'};font-size:11.5px;font-weight:800;cursor:pointer;">🥣 Yaşa Uygun Tarifler</button>
+        <button type="button" onclick="mealSetBabySubV61('favorites')" style="padding:6px 11px;border-radius:999px;border:1px solid #4c7c59;background:${babySubView === 'favorites' ? '#4c7c59' : '#fff'};color:${babySubView === 'favorites' ? '#fff' : '#2c2825'};font-size:11.5px;font-weight:800;cursor:pointer;">❤️ Favoriler (${favs.length})</button>
+      </div>
+
+      ${babySubView === "tracker" ? `
+        <div class="yd-card" style="margin-bottom:10px;">
+          <div style="font-size:13.5px;font-weight:800;margin-bottom:8px;">${editItem ? "✏️ Besin Kaydını Düzenle" : "➕ Yeni Denenen Besin Ekle"}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+            <input id="bf-name" value="${editItem ? esc(editItem.foodName) : ""}" placeholder="Besin adı (ör: Kabak)" style="padding:9px;border-radius:10px;border:1px solid #e6dfd5;font-size:12px;">
+            <select id="bf-cat" style="padding:9px;border-radius:10px;border:1px solid #e6dfd5;font-size:12px;">
+              ${BABY_CATEGORIES.map(c => `<option value="${c}" ${editItem && editItem.category === c ? "selected" : ""}>${c}</option>`).join("")}
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+            <input type="date" id="bf-date" value="${editItem ? esc(editItem.triedDate) : new Date().toISOString().slice(0, 10)}" style="padding:9px;border-radius:10px;border:1px solid #e6dfd5;font-size:12px;">
+            <select id="bf-reaction" style="padding:9px;border-radius:10px;border:1px solid #e6dfd5;font-size:12px;">
+              <option value="Sorunsuz" ${editItem && editItem.reaction === "Sorunsuz" ? "selected" : ""}>✅ Sorunsuz</option>
+              <option value="Sevdi" ${editItem && editItem.reaction === "Sevdi" ? "selected" : ""}>😋 Çok Sevdi</option>
+              <option value="İsteksiz" ${editItem && editItem.reaction === "İsteksiz" ? "selected" : ""}>😐 İsteksiz</option>
+              <option value="Gözlem Gerekli" ${editItem && editItem.reaction === "Gözlem Gerekli" ? "selected" : ""}>👀 Gözlem Gerekli</option>
+            </select>
+          </div>
+          <input id="bf-notes" value="${editItem ? esc(editItem.notes) : ""}" placeholder="Ebeveyn gözlemi (kıvam, sindirim, iştah notu)..." style="width:100%;padding:9px;border-radius:10px;border:1px solid #e6dfd5;font-size:12px;margin-bottom:8px;">
+          <div style="display:flex;gap:6px;">
+            <button type="button" onclick="mealSaveBabyFoodV61()" style="flex:1;padding:10px;border:none;border-radius:12px;background:#4c7c59;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">${editItem ? "Değişiklikleri Kaydet" : "Besini Kaydet"}</button>
+            ${editItem ? `<button type="button" onclick="mealCancelEditBabyFoodV61()" style="padding:10px 12px;border:1px solid #e6dfd5;border-radius:12px;background:#fff;font-size:12px;cursor:pointer;">İptal</button>` : ""}
+          </div>
+        </div>
+
+        <div style="display:flex;gap:5px;overflow-x:auto;margin-bottom:8px;">
+          ${["Tümü", ...BABY_CATEGORIES].map(cat => `
+            <button type="button" onclick="mealSetBabyCatFilterV61('${cat}')" style="padding:4px 9px;border-radius:999px;border:1px solid #e6dfd5;background:${babyCategoryFilter === cat ? '#2f5d3d' : '#fff'};color:${babyCategoryFilter === cat ? '#fff' : '#2c2825'};font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;">${cat}</button>
+          `).join("")}
+        </div>
+
+        ${filteredRecords.length === 0
+          ? `<div class="yd-card" style="font-size:12.5px;color:#6e685f;">Bu kategoride kayıtlı besin bulunmuyor.</div>`
+          : filteredRecords.map(r => `
+            <div class="yd-card" style="margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                  <strong style="font-size:13.5px;">${esc(r.foodName)}</strong>
+                  <span style="margin-left:6px;padding:2px 7px;border-radius:999px;background:#eef5f0;color:#2f5d3d;font-size:10.5px;font-weight:700;">${esc(r.category)}</span>
+                  <div style="font-size:11px;color:#6e685f;margin-top:2px;">📅 ${esc(r.triedDate)} · ${esc(r.reaction)}</div>
+                </div>
+                <div style="display:flex;gap:4px;">
+                  <button type="button" onclick="mealEditBabyFoodV61('${r.id}')" style="border:1px solid #e6dfd5;background:#fff;border-radius:8px;padding:3px 7px;font-size:11px;cursor:pointer;">Düzenle</button>
+                  <button type="button" onclick="mealDeleteBabyFoodV61('${r.id}')" style="border:none;background:#fdecec;color:#9b2c2c;border-radius:8px;padding:3px 7px;font-size:11px;cursor:pointer;">Sil</button>
+                </div>
+              </div>
+              ${r.notes ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#faf7f2;font-size:12px;color:#4a453e;">📝 ${esc(r.notes)}</div>` : ""}
+            </div>
+          `).join("")}
+      ` : ""}
+
+      ${babySubView === "recipes" ? `
+        <div class="yd-card" style="margin-bottom:10px;">
+          <div style="font-size:13.5px;font-weight:800;margin-bottom:6px;">🥣 Yaşa Uygun Ek Gıda Tarif Fikirleri</div>
+          <p style="font-size:11.5px;color:#6e685f;margin:0 0 8px;">Pediatrik güvenlik filtreli tarifler üretir. 12 ay altı için bal, tuz, şeker ve boğulma riskli sunumlar otomatik engellenir.</p>
+          <div style="display:flex;gap:6px;">
+            <select id="baby-recipe-cat" style="flex:1;padding:9px;border-radius:10px;border:1px solid #e6dfd5;font-size:12px;">
+              <option value="Genel">Kategori: Genel</option>
+              ${BABY_CATEGORIES.map(c => `<option value="${c}">${c} Ağırlıklı</option>`).join("")}
+            </select>
+            <button type="button" onclick="mealRunBabyRecipesV61()" style="padding:9px 14px;border:none;border-radius:12px;background:#4c7c59;color:#fff;font-weight:800;font-size:12px;cursor:pointer;" ${babyLoading ? "disabled" : ""}>
+              ${babyLoading ? "⏳ Hazırlanıyor..." : "✨ Tarif Öner"}
+            </button>
+          </div>
+        </div>
+
+        ${babyError ? `<div class="yd-card" style="background:#fdecec;color:#9b2c2c;font-size:12.5px;">⚠️ ${esc(babyError)}</div>` : ""}
+
+        ${babyResult && babyResult.safetyBlocked ? `
+          <div class="yd-card" style="background:#fff9f2;border:1px solid #f0d9b5;font-size:12.5px;color:#7a4f01;line-height:1.5;">
+            🛡️ <b>Pediatrik Güvenlik Kilidi:</b> ${esc(babyResult.guidance)}
+          </div>
+        ` : ""}
+
+        ${babyResult && !babyResult.safetyBlocked ? `
+          <div>
+            ${babyResult.safetyNote ? `<div class="yd-card" style="margin-bottom:10px;background:#eef5f0;font-size:12px;color:#2f5d3d;">🛡️ ${esc(babyResult.safetyNote)}</div>` : ""}
+            ${(babyResult.recipes || []).map(r => {
+              const isFav = favs.some(f => f.title === r.title);
+              return renderRecipeCard(r, "baby", isFav);
+            }).join("")}
+          </div>
+        ` : ""}
+      ` : ""}
+
+      ${babySubView === "favorites" ? `
+        <div>
+          ${favs.length === 0
+            ? `<div class="yd-card" style="font-size:12.5px;color:#6e685f;">Henüz favori bebek tarifi eklenmedi.</div>`
+            : favs.map(r => renderRecipeCard(r, "baby", true)).join("")}
+        </div>
+      ` : ""}
+    `;
+  }
+
+  window.renderMealAssistantV61 = function () {
+    let modal = document.getElementById("view-meal-assistant-v61");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "view-meal-assistant-v61";
+      document.body.appendChild(modal);
+    }
+    const st = window.YusufMealAssistant.getState();
+
+    modal.innerHTML = `
+      <div style="max-width:480px;margin:0 auto;">
+        <div class="yd-card" style="margin-bottom:10px;background:linear-gradient(145deg,#fff9f2 0%,#eef5f0 100%);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div>
+              <div style="font-size:16px;font-weight:800;color:#2c2825;">🍲 Akıllı Yemek Asistanı</div>
+              <div style="font-size:11px;color:#6e685f;">Kişiselleştirilmiş Aile &amp; Bebek Beslenme Rehberi</div>
+            </div>
+            <button type="button" onclick="closeMealAssistantV61()" class="pill" style="padding:5px 11px;font-size:11.5px;cursor:pointer;">← Kapat</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+            <button type="button" onclick="mealSwitchTabV61('family')" style="padding:9px;border-radius:12px;border:1.5px solid #d97736;background:${activeTab === 'family' ? '#d97736' : '#fff'};color:${activeTab === 'family' ? '#fff' : '#2c2825'};font-size:12px;font-weight:800;cursor:pointer;">🍽️ Aile Yemekleri</button>
+            <button type="button" onclick="mealSwitchTabV61('baby')" style="padding:9px;border-radius:12px;border:1.5px solid #4c7c59;background:${activeTab === 'baby' ? '#4c7c59' : '#fff'};color:${activeTab === 'baby' ? '#fff' : '#2c2825'};font-size:12px;font-weight:800;cursor:pointer;">👶 Yusuf'un Beslenmesi</button>
+          </div>
+        </div>
+        ${activeTab === "family" ? renderFamilyTab(st) : renderBabyTab(st)}
+      </div>`;
+  };
+
+  window.openMealAssistantV61 = function (tab, autoPrompt) {
+    activeTab = tab || "family";
+    let modal = document.getElementById("view-meal-assistant-v61");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "view-meal-assistant-v61";
+      document.body.appendChild(modal);
+    }
+    modal.style.cssText = "display:block !important;position:fixed;inset:0;z-index:9999;background:#f6f2eb;overflow-y:auto;padding:14px 14px 104px;";
+    window.renderMealAssistantV61();
+    if (autoPrompt && activeTab === "family") {
+      if (autoPrompt.includes("Haftalık")) familySubView = "weekly";
+      window.mealRunFamilyV61(autoPrompt);
+    }
+  };
+
+  window.closeMealAssistantV61 = function () {
+    const modal = document.getElementById("view-meal-assistant-v61");
+    if (modal) modal.style.display = "none";
+  };
+
+  window.mealSwitchTabV61 = function (t) {
+    activeTab = t;
+    window.renderMealAssistantV61();
+  };
+
+  window.mealSetFamilySubV61 = function (v) {
+    familySubView = v;
+    window.renderMealAssistantV61();
+  };
+
+  window.mealSetBabySubV61 = function (v) {
+    babySubView = v;
+    window.renderMealAssistantV61();
+  };
+
+  window.mealToggleIngV61 = function (ing) {
+    if (selectedIngredients.includes(ing)) {
+      selectedIngredients = selectedIngredients.filter(x => x !== ing);
+    } else {
+      selectedIngredients.push(ing);
+    }
+    window.renderMealAssistantV61();
+  };
+
+  window.mealAddCustomIngV61 = function () {
+    const inp = document.getElementById("meal-custom-ing");
+    if (!inp || !inp.value.trim()) return;
+    inp.value.split(",").map(s => s.trim()).filter(Boolean).forEach(item => {
+      if (!selectedIngredients.includes(item)) selectedIngredients.push(item);
+    });
+    inp.value = "";
+    window.renderMealAssistantV61();
+  };
+
+  window.mealClearIngV61 = function () {
+    selectedIngredients = [];
+    window.renderMealAssistantV61();
+  };
+
+  window.mealChangeFilterV61 = function () {
+    const t = document.getElementById("meal-type-sel");
+    const b = document.getElementById("meal-budget-sel");
+    if (t) selectedMealType = t.value;
+    if (b) selectedBudget = b.value;
+  };
+
+  window.mealSavePrefsV61 = function () {
+    window.YusufMealAssistant.updatePreferences({
+      allergies: document.getElementById("meal-pref-allergies")?.value || "",
+      dietaryRestrictions: document.getElementById("meal-pref-diet")?.value || "",
+      dislikedIngredients: document.getElementById("meal-pref-dislike")?.value || "",
+      preferredStyle: document.getElementById("meal-pref-style")?.value || "pratik ve ekonomik"
+    });
+    familySubView = "suggest";
+    window.renderMealAssistantV61();
+  };
+
+  window.mealToggleFavV61 = function (recipe, scope) {
+    window.YusufMealAssistant.toggleFavoriteRecipe(recipe, scope);
+    window.renderMealAssistantV61();
+  };
+
+  window.mealSaveCurrentPlanV61 = function () {
+    if (familyResult && Array.isArray(familyResult.weeklyPlan) && familyResult.weeklyPlan.length) {
+      window.YusufMealAssistant.saveWeeklyPlan(familyResult.weeklyPlan, "Haftalık Aile Menüsü");
+      familySubView = "weekly";
+      window.renderMealAssistantV61();
+    }
+  };
+
+  window.mealDeletePlanV61 = function (id) {
+    window.YusufMealAssistant.deleteWeeklyPlan(id);
+    window.renderMealAssistantV61();
+  };
+
+  window.mealRunFamilyV61 = async function (requestType) {
+    if (familyLoading) return;
+    familyLoading = true;
+    familyError = "";
+    window.renderMealAssistantV61();
+    const res = await window.YusufMealAssistant.generateFamilySuggestions({
+      requestType,
+      mealType: selectedMealType,
+      ingredients: selectedIngredients,
+      budgetOrStyle: selectedBudget
+    });
+    familyLoading = false;
+    if (!res.ok) {
+      familyError = res.error || "Tarif üretilemedi.";
+    } else {
+      familyResult = res.result;
+      if (requestType.includes("Haftalık") && Array.isArray(res.result.weeklyPlan) && res.result.weeklyPlan.length) {
+        window.YusufMealAssistant.saveWeeklyPlan(res.result.weeklyPlan, "Haftalık Aile Menüsü");
+      }
+    }
+    window.renderMealAssistantV61();
+  };
+
+  window.mealToggleBabyReadinessV61 = function (checked) {
+    window.YusufMealAssistant.setBabyReadiness(checked);
+    window.renderMealAssistantV61();
+  };
+
+  window.mealSaveBabyFoodV61 = function () {
+    const payload = {
+      foodName: document.getElementById("bf-name")?.value || "",
+      category: document.getElementById("bf-cat")?.value || "Sebze",
+      triedDate: document.getElementById("bf-date")?.value || new Date().toISOString().slice(0, 10),
+      reaction: document.getElementById("bf-reaction")?.value || "Sorunsuz",
+      notes: document.getElementById("bf-notes")?.value || ""
+    };
+    if (!payload.foodName.trim()) return;
+    if (babyEditingId) {
+      window.YusufMealAssistant.updateBabyFoodRecord(babyEditingId, payload);
+      babyEditingId = null;
+    } else {
+      window.YusufMealAssistant.addBabyFoodRecord(payload);
+    }
+    window.renderMealAssistantV61();
+  };
+
+  window.mealEditBabyFoodV61 = function (id) {
+    babyEditingId = id;
+    window.renderMealAssistantV61();
+  };
+
+  window.mealCancelEditBabyFoodV61 = function () {
+    babyEditingId = null;
+    window.renderMealAssistantV61();
+  };
+
+  window.mealDeleteBabyFoodV61 = function (id) {
+    window.YusufMealAssistant.deleteBabyFoodRecord(id);
+    window.renderMealAssistantV61();
+  };
+
+  window.mealSetBabyCatFilterV61 = function (cat) {
+    babyCategoryFilter = cat;
+    window.renderMealAssistantV61();
+  };
+
+  window.mealRunBabyRecipesV61 = async function () {
+    if (babyLoading) return;
+    babyLoading = true;
+    babyError = "";
+    const cat = document.getElementById("baby-recipe-cat")?.value || "Genel";
+    window.renderMealAssistantV61();
+    const res = await window.YusufMealAssistant.generateBabyRecipes({ category: cat });
+    babyLoading = false;
+    if (!res.ok) {
+      babyError = res.error || "Bebek tarifi üretilemedi.";
+    } else {
+      babyResult = res.result;
+    }
+    window.renderMealAssistantV61();
   };
 })();
 </script>
