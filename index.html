@@ -2629,6 +2629,36 @@
             </div>
           </div>
 
+
+          <!-- Gunluk Akilli Asistan (v48) -->
+          <div class="yd-card" id="yusufDailyAssistantCard48" style="background:linear-gradient(145deg,#fffdf9 0%,#f5f0e8 100%);">
+            <div class="yd-sec-head" style="margin-bottom:4px;">
+              <div>
+                <div style="font-size:15px;font-weight:800;color:var(--text);">🧠 Yusuf'un Günlük Asistanı</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:1px;">Bugün neler oluyor?</div>
+              </div>
+              <button type="button" style="background:none;border:none;color:var(--sage);font-size:11.5px;font-weight:800;cursor:pointer;padding:0;white-space:nowrap;" onclick="switchTab('stats')">Tüm değerlendirmeler →</button>
+            </div>
+            ${(function () {
+              const asst = Core && Core.getDailyAssistant ? Core.getDailyAssistant(today) : null;
+              if (!asst || !asst.hasEnoughData) {
+                const msg = (asst && asst.emptyMessage) || "Henüz değerlendirme yapmak için yeterli kayıt yok. Kayıtlar eklendikçe günlük değerlendirmeler oluşacak.";
+                return `<div style="margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--border);font-size:12.5px;color:var(--muted);line-height:1.45;">${msg}</div>`;
+              }
+              const bgMap = { sleep: "var(--lavender-bg)", feeding: "var(--sage-bg)", care: "var(--amber-bg)" };
+              const colMap = { sleep: "var(--lavender)", feeding: "var(--sage)", care: "var(--amber)" };
+              return `<div style="display:flex;flex-direction:column;gap:8px;margin-top:9px;">` + asst.items.map(it => `
+                <div style="padding:10px 12px;border-radius:15px;background:var(--card);border:1px solid var(--border);display:flex;flex-direction:column;gap:4px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span style="font-size:12.5px;font-weight:800;color:${colMap[it.category] || "var(--text)"};">${it.icon} ${it.title}</span>
+                    <button type="button" onclick="openSheet('${it.actionTarget}')" style="border:none;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;background:${bgMap[it.category] || "var(--soft)"};color:${colMap[it.category] || "var(--text)"};cursor:pointer;">${it.actionLabel} →</button>
+                  </div>
+                  <div style="font-size:12px;color:var(--text);line-height:1.45;">${it.text}</div>
+                </div>
+              `).join("") + `</div>`;
+            })()}
+          </div>
+
           <!-- 2. 24 Saatlik Dairesel Zaman Cizelgesi -->
           <div class="yd-card">
             <div class="yd-sec-head">

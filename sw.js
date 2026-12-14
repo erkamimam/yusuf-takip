@@ -1,4 +1,4 @@
-const CACHE_NAME = "yusuf-takip-pwa-v47";
+const CACHE_NAME = "yusuf-takip-pwa-v48";
 const CORE_ASSETS = [
   "./",
   "./index.html",

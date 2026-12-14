@@ -859,6 +859,170 @@
     };
   }
 
+
+  function fmtHoursMins(totalMin) {
+    const m = Math.max(0, Math.round(Number(totalMin || 0)));
+    const h = Math.floor(m / 60);
+    const rem = m % 60;
+    if (h > 0 && rem > 0) return `${h} saat ${rem} dakika`;
+    if (h > 0) return `${h} saat`;
+    return `${rem} dakika`;
+  }
+
+  function getDailyAssistant(refDateKey) {
+    const today = refDateKey || getTrDateKey();
+    const nowTs = Date.now();
+    const delSet = new Set((currentState.deletedIds || []).map(String));
+    const logs = (currentState.logs || []).filter(l => l && !delSet.has(String(l.id)));
+
+    const todayMetrics = computeCompletedDayMetrics(today);
+    const weekly = getWeeklySummary(today);
+    const sleepAn = getSleepAnalysis(today);
+    const feedAn = getFeedingAnalysis(today);
+    const latestSleep = getLatestCompletedSleep();
+
+    const todayFeeds = logs
+      .filter(l => l.type === "feeding" && (l.date || l.dateKey) === today)
+      .sort((a, b) => Number(b.endTs || b.ts || 0) - Number(a.endTs || a.ts || 0));
+
+    const allCompletedFeeds = logs
+      .filter(l => l.type === "feeding")
+      .sort((a, b) => Number(b.endTs || b.ts || 0) - Number(a.endTs || a.ts || 0));
+
+    const hasAnyCompleted = logs.length > 0 || todayMetrics.hasData;
+    if (!hasAnyCompleted) {
+      return {
+        hasEnoughData: false,
+        emptyMessage: "Henüz değerlendirme yapmak için yeterli kayıt yok. Kayıtlar eklendikçe günlük değerlendirmeler oluşacak.",
+        items: []
+      };
+    }
+
+    const items = [];
+
+    // 1. ONCELIK: UYKU DEGERLENDIRMESI
+    if (currentState.activeSleepStart) {
+      const startClock = getTrTimeStr(Number(currentState.activeSleepStart));
+      items.push({
+        category: "sleep",
+        icon: "😴",
+        title: "Uyku süreci devam ediyor",
+        text: `Uyku kaydı ${startClock} itibarıyla açık görünüyor. Uyku tamamlandığında günlük toplam ve uyanıklık süresi güncellenecek.`,
+        actionLabel: "Uyku kaydına git",
+        actionTarget: "sleep"
+      });
+    } else if (latestSleep && latestSleep.endTs) {
+      const elapsedMin = Math.max(0, Math.floor((nowTs - latestSleep.endTs) / 60000));
+      const endDate = getTrDateKey(latestSleep.endTs);
+      const dayPrefix = endDate === today ? `Bugün ${latestSleep.endClock}` : `${endDate} ${latestSleep.endClock}`;
+      let detailSentence = `Son uyku kaydından (${dayPrefix}) sonra ${elapsedMin} dakika (${fmtHoursMins(elapsedMin)}) geçti.`;
+
+      if (todayMetrics.sleepTotalMin > 0 && weekly.sleep.avgDailyMin !== null && weekly.sleep.activeDays >= 2) {
+        const diff = todayMetrics.sleepTotalMin - weekly.sleep.avgDailyMin;
+        if (Math.abs(diff) >= 25) {
+          detailSentence += ` Bugünkü toplam ${fmtHoursMins(todayMetrics.sleepTotalMin)} uyku, son ${weekly.sleep.activeDays} kayıtlı gün ortalamasının ${diff > 0 ? "üzerinde" : "altında"} yer alıyor.`;
+        } else {
+          detailSentence += ` Bugünkü toplam uyku (${fmtHoursMins(todayMetrics.sleepTotalMin)}) son ${weekly.sleep.activeDays} günlük ortalamaya yakın seyrediyor.`;
+        }
+      } else if (todayMetrics.sleepTotalMin > 0) {
+        detailSentence += ` Bugün toplam ${fmtHoursMins(todayMetrics.sleepTotalMin)} tamamlanmış uyku kaydedildi.`;
+      }
+
+      items.push({
+        category: "sleep",
+        icon: "🌙",
+        title: "Uyku durumu",
+        text: detailSentence,
+        actionLabel: "Uyku ekle / incele",
+        actionTarget: "sleep"
+      });
+    } else {
+      items.push({
+        category: "sleep",
+        icon: "🌙",
+        title: "Uyku kaydı bulunmuyor",
+        text: "Henüz tamamlanmış uyku kaydı girilmediği için uyanıklık süresi ve uyku tahmini oluşturulamıyor.",
+        actionLabel: "Uyku kaydı ekle",
+        actionTarget: "sleep"
+      });
+    }
+
+    // 2. ONCELIK: BESLENME DEGERLENDIRMESI
+    const lastFeed = todayFeeds[0] || allCompletedFeeds[0] || null;
+    if (lastFeed) {
+      const fEndTs = Number(lastFeed.endTs || lastFeed.ts || 0);
+      const fClock = lastFeed.endTime || lastFeed.time || "";
+      const fDate = lastFeed.date || lastFeed.dateKey || today;
+      const elapsedMin = fEndTs > 0 ? Math.max(0, Math.floor((nowTs - fEndTs) / 60000)) : null;
+
+      let feedText = fDate === today
+        ? `Son beslenme kaydı ${fClock} saatinde girildi${elapsedMin !== null ? ` (${fmtHoursMins(elapsedMin)} önce)` : ""}.`
+        : `Bugün henüz beslenme kaydı girilmedi; en son kayıt ${fDate} ${fClock} tarihinde görünüyor.`;
+
+      if (feedAn.hasEnoughData && weekly.feeding.activeDays >= 2 && weekly.feeding.avgDailyCount !== null) {
+        if (todayFeeds.length > 0 && Math.abs(todayFeeds.length - weekly.feeding.avgDailyCount) >= 2) {
+          feedText += ` Bugünkü ${todayFeeds.length} öğün, son ${weekly.feeding.activeDays} günün ${weekly.feeding.avgDailyCount} öğünlük ortalamasından farklı seyrediyor.`;
+        } else if (feedAn.avgIntervalMin) {
+          feedText += ` Son 7 günde kayıtlı günlerde ortalama ${fmtHoursMins(feedAn.avgIntervalMin)} aralıkla beslenme kaydedilmiş.`;
+        }
+      }
+
+      if (feedAn.leftPct !== null && feedAn.rightPct !== null && (feedAn.totalLeftMin + feedAn.totalRightMin) > 0) {
+        feedText += ` Emzirme sürelerinde sol taraf %${feedAn.leftPct}, sağ taraf %${feedAn.rightPct} oranında kaydedilmiş.`;
+      }
+
+      items.push({
+        category: "feeding",
+        icon: "🤱",
+        title: "Beslenme takibi",
+        text: feedText,
+        actionLabel: "Beslenme ekle",
+        actionTarget: "feeding"
+      });
+    } else {
+      items.push({
+        category: "feeding",
+        icon: "🤱",
+        title: "Beslenme kaydı bulunmuyor",
+        text: "Henüz tamamlanmış beslenme kaydı olmadığı için sıklık ve taraf dağılımı değerlendirilemiyor.",
+        actionLabel: "Beslenme ekle",
+        actionTarget: "feeding"
+      });
+    }
+
+    // 3. ONCELIK: GUNLUK BAKIM DEGERLENDIRMESI
+    const missingCare = [];
+    if (todayMetrics.wetDiapers === 0 && todayMetrics.poopCount === 0) missingCare.push("bez değişimi");
+    if (todayMetrics.tummyMin === 0) missingCare.push("karın üstü aktivitesi");
+    if (!todayMetrics.vitaminDone) missingCare.push("D vitamini");
+
+    const careParts = [];
+    if (todayMetrics.wetDiapers > 0 || todayMetrics.poopCount > 0) {
+      careParts.push(`Bugün ${todayMetrics.wetDiapers} ıslak bez${todayMetrics.poopCount > 0 ? ` ve ${todayMetrics.poopCount} kaka` : ""} kaydı girildi.`);
+    }
+    if (todayMetrics.tummyMin > 0) {
+      careParts.push(`Karın üstü aktivite süresi toplam ${todayMetrics.tummyMin} dakika olarak kaydedildi.`);
+    }
+    if (missingCare.length > 0) {
+      careParts.push(`Bugün ${missingCare.join(", ")} kaydı henüz bulunmuyor.`);
+    }
+
+    items.push({
+      category: "care",
+      icon: "🧷",
+      title: "Günlük bakım özeti",
+      text: careParts.join(" "),
+      actionLabel: missingCare.includes("bez değişimi") ? "Bez kaydı ekle" : "Karın üstü ekle",
+      actionTarget: missingCare.includes("bez değişimi") ? "diaper" : "tummy"
+    });
+
+    return {
+      hasEnoughData: true,
+      emptyMessage: "",
+      items: items.slice(0, 3)
+    };
+  }
+
   global.YusufCore = {
     LEGACY_STORAGE_KEY,
     BACKUP_STORAGE_KEY,
@@ -883,6 +1047,7 @@
     getFeedingAnalysis,
     getTrendAnalysis,
     getDailyInsights,
+    getDailyAssistant,
     pushToCloud,
     pullFromCloud
   };
