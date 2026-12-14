@@ -1301,6 +1301,239 @@
         <div id="ringSelectedInfo" style="margin-top:6px;font-size:12px;color:var(--muted);text-align:center;min-height:18px;">Halkadaki simgelere dokunarak kaydı inceleyebilirsiniz.</div>
       `;
     }
+
+    const DEVELOPMENT_0_12M = [
+      {
+        month: 1,
+        label: "0–1 Ay · Yenidoğan & Uyum",
+        physical: "Yüzüstü duruşta başını kısa süreli kaldırma ve yan yatarken başını çevirme; yumuşak/kontrollü kol-bacak hareketleri.",
+        cognitive: "Yakın mesafedeki (yaklaşık 20–30 cm) yüzlere ve yüksek kontrastlı şekillere odaklanma; yüksek/tanıdık seslere tepki.",
+        social: "Göz teması kurma, tanıdık sese veya kucağa alındığında sakinleşme ve farklı ağlama tonlarıyla ihtiyaç belirtme.",
+        exercises: [
+          "Gözetimli kısa karın üstü (tummy time) duruşları ve çene/baş çevirme desteği",
+          "Yakın mesafeden yüz teması ve yavaş sesli konuşma/ninni",
+          "Yavaş hareket eden kontrastlı kart/nesneyi gözle takip ettirme"
+        ]
+      },
+      {
+        month: 2,
+        label: "2. Ay · Sosyal Gülümseme & Baş Kontrolü",
+        physical: "Destekle tutulduğunda başı daha dik tutma; yüzüstü duruşta başı yukarı kaldırma ve elleri açıp kapama/ağıza götürme.",
+        cognitive: "Hareket eden nesneleri takip etme, sesin geldiği yöne başını çevirme ve tanıdık yüzleri/sesleri ayırt etme.",
+        social: "Kendiliğinden sosyal gülümseme, insanlara bakıp tepki verme ve oyun bittiğinde huzursuzlukla tepki gösterme.",
+        exercises: [
+          "Yüzüstü yatarken ön kol desteğiyle baş kaldırma oyunları",
+          "Karşılıklı gülümseme ve 'agu' seslerini taklit ederek sıra alma",
+          "Çıngırak veya yumuşak sesi sağa-sola oynatarak baş çevirme"
+        ]
+      },
+      {
+        month: 3,
+        label: "3. Ay · Elleri Keşfetme & Karşılıklı Sesleşme",
+        physical: "Yüzüstü ön kollara dayanıp göğsü kaldırma; elleri orta hatta birleştirme ve avuca verilen çıngırağı tutma.",
+        cognitive: "Ellerini ve nesneleri inceleme, tanıdık kişilere bakınca heyecanlanma ve tekrarlayan oyunları bekleme.",
+        social: "Sesli gülümseme ve kıkırdama, yüz ifadelerini (gülümseme/şaşkınlık) taklit etme denemeleri.",
+        exercises: [
+          "Sırtüstü yatarken ellerini orta hatta ve dizlerine doğru getirme",
+          "Ayna karşısında yüz ifadelerini ve sesleri birlikte keşfetme",
+          "Farklı dokulardaki güvenli oyuncakları avuçla kavratma"
+        ]
+      },
+      {
+        month: 4,
+        label: "4. Ay · Uzanma, Kavrama & Yuvarlanma Hazırlığı",
+        physical: "Başı sabit tutma, yüzüstü dirsek desteğiyle yükselme, tek elle oyuncağa uzanma ve yüzüstü/sırtüstü dönme denemeleri.",
+        cognitive: "El-göz koordinasyonuyla nesnelere uzanıp sallama/ağza götürme; sebep-sonuç (ses çıkarma) merakı.",
+        social: "Kahkaha atma, sesli tepkilerle etkileşimi sürdürme ve tanıdık kişilerle aktif oyun başlatma.",
+        exercises: [
+          "Uzanabileceği mesafeye oyuncak koyarak tek elle kavrama alıştırması",
+          "Yandan destekle güvenli yuvarlanma/dönme hareketlerini teşvik etme",
+          "Sıra alarak ses çıkarma ('ba', 'ga', sesli heceler) oyunları"
+        ]
+      },
+      {
+        month: 5,
+        label: "5. Ay · Aktif Hareket & Nesne İnceleme",
+        physical: "Destekle oturma dengesinin artması, bacaklara verilen ağırlıkta yaylanma/itme ve her iki yöne dönme girişimleri.",
+        cognitive: "Nesneleri hem gözle hem elle/ağızla çok yönlü inceleme, düşen veya uzağa giden nesneyi izleme.",
+        social: "Tanıdık yüzlerle yabancılara verilen tepkilerin ayrışması, aynada kendine bakıp gülümseme ve isme tepki verme.",
+        exercises: [
+          "Yastık/kucak desteğiyle kısa süreli oturma ve denge oyunları",
+          "Farklı ağırlık ve dokudaki nesneleri inceleme ve kavrama",
+          "Adıyla seslenme ve ce-ee (peek-a-boo) oyunları"
+        ]
+      },
+      {
+        month: 6,
+        label: "6. Ay · Elden Ele Geçirme & Oturma Denge Adımları",
+        physical: "İki yöne yuvarlanma, desteksiz kısa süreli oturma/tripod oturuş ve nesneyi bir elden diğerine geçirme.",
+        cognitive: "Kısmen gizlenen nesneyi arama, heceleri birleştirme ('ba-ba', 'da-da' gibi seslenmeler) ve çevreye yoğun merak.",
+        social: "Tanıdık kişilere bağlanma ve yabancı çekingenliği, duygularını (neşeli/bıkkın) ses ve bedenle belli etme.",
+        exercises: [
+          "Bir elindeki oyuncağı diğer eline geçirme oyunları",
+          "Önüne koyulan oyuncağa uzanırken destekli oturma alıştırması",
+          "Basit resimli kitaplarda sayfaya dokunma ve sesli isimlendirme"
+        ]
+      },
+      {
+        month: 7,
+        label: "7. Ay · İlerleme, Denge & Nesne Kalıcılığı Başlangıcı",
+        physical: "Otururken öne/yana uzanıp denge kurma, karın üstü sürünme/itme hareketleri ve destekli ayakta durma isteği.",
+        cognitive: "Düşen nesnenin nereye gittiğini takip etme, oyuncakları vurma/sallama ve tanıdık kelimelere tepki.",
+        social: "Anne-baba/bakım verenle güçlü bağ, tanıdık ses ve yüzlere gülümseme ve basit oyunlara katılma.",
+        exercises: [
+          "Ulaşılması için biraz uzağa oyuncak koyarak sürünme/uzanma teşviki",
+          "Örtü/kupa altına kısmen saklanan oyuncağı bulma oyunu",
+          "İki nesneyi birbirine vurma ve ses farkını dinleme"
+        ]
+      },
+      {
+        month: 8,
+        label: "8. Ay · Emekleme Hazırlığı & Etkileşim Oyunları",
+        physical: "Emekleme/emekleme pozisyonu veya sürünme ile yer değiştirme, desteksiz oturma süresinin uzaması.",
+        cognitive: "İki nesneyi aynı anda elde tutma, basit el hareketlerini/sesleri taklit etme ve isimle çağrılınca dönme.",
+        social: "Ayrılık/yabancı tepkilerinin belirginleşmesi, sevdiği kişiye uzanma ve alkış/el sallama gibi oyunlara tepki.",
+        exercises: [
+          "Güvenli alanda emekleme/sürünme parkuru ve engel aşma",
+          "İsimle seslenince bakma ve basit taklit oyunları",
+          "Oyuncağı kutuya koyup çıkarma etkinlikleri"
+        ]
+      },
+      {
+        month: 9,
+        label: "9. Ay · Ayağa Kalkmaya Tutunma & İnce Kavrama",
+        physical: "Mobilya/destekten tutunarak ayağa kalkma, oturma pozisyonuna geçme ve başparmak-işaret parmağıyla küçük nesneleri kavrama.",
+        cognitive: "Saklanan oyuncağı bulma, 'ce-ee' / el çırpma oyunlarına katılma ve nesneleri amacına uygun kullanma denemeleri.",
+        social: "İstediği nesneyi/kişiyi işaret etme veya uzanma, tanıdık kişiden ayrılırken huzursuzluk ve sarılma/yakınlık.",
+        exercises: [
+          "Güvenli alçak yüzeyden tutunarak ayağa kalkma ve oturma alıştırması",
+          "Büyük/güvenli parçalarla parmak ucu kavrama ve kutuya bırakma",
+          "El sallama ('bay bay') ve basit yönerge/oyun tekrarları"
+        ]
+      },
+      {
+        month: 10,
+        label: "10. Ay · Tutunarak Yürüme & İletişim Zenginleşmesi",
+        physical: "Desteğe tutunarak yana adımlama ('cruising') ve tek başına kısa süre ayakta durma denemeleri.",
+        cognitive: "İstenen nesneyi gösterme, tanıdık kelimeleri anlama ve farklı ses tonlarıyla anlamlı sesler çıkarma.",
+        social: "Sevdiği oyuncak/kişiyi tercih etme, oyun sırasında dikkat çekmek için ses/hareket tekrarlama.",
+        exercises: [
+          "Güvenli mobilya boyunca yan adımlarla ilerleme teşviki",
+          "Tanıdık nesnelerin adını söyleyip göstermesini/bakmasını isteme",
+          "Top yuvarlama veya karşılıklı nesne verme-alma oyunu"
+        ]
+      },
+      {
+        month: 11,
+        label: "11. Ay · Bağımsız Denge & Taklit",
+        physical: "Desteksiz ayakta durma süresinin artması, çömelip kalkma ve ilk bağımsız adımlara yaklaşma.",
+        cognitive: "Basit tek adımlı istekleri anlama, ev içi günlük hareketleri taklit etme ve farklı nesne işlevlerini keşfetme.",
+        social: "Sosyal etkileşimlerde aktif katılım, tanıdık kişilere sevgi gösterme ve yeni durumları gözlemleme.",
+        exercises: [
+          "Kısa mesafede ellerden/destekten yavaşça bırakarak denge oyunları",
+          "Basit günlük eylemleri (bardak/kaşık/kitap) birlikte deneme",
+          "Saklanan nesneyi bulma ve sesli kelime tekrarları"
+        ]
+      },
+      {
+        month: 12,
+        label: "12. Ay · İlk Adımlar & İlk Kelimeler",
+        physical: "Tutunarak yürüme, ilk adımlarını atma ve parmak ucuyla küçük lokma/nesneleri kontrollü alıp bırakma.",
+        cognitive: "İlk anlamlı kelimelerin ('anne/baba' dışında da basit kelimeler/sesler), ismine tepkinin ve sebep-sonuç anlayışının gelişmesi.",
+        social: "İşaret etme, el sallama, ilgi paylaşma ve güvenli bağlandığı kişiden destek alarak çevreyi keşfetme.",
+        exercises: [
+          "Güvenli alanda ilk adımlar ve denge oyunları",
+          "Resimli kitaplarda nesne adı sorma ve işaret etmeyi teşvik etme",
+          "Kısa ve net günlük ifadelerle karşılıklı sohbet"
+        ]
+      }
+    ];
+
+    function getYusufAgeInfo() {
+      const birthMs = new Date(2026, 6, 21).getTime(); // 21 Temmuz 2026
+      const nowMs = Date.now();
+      const diffDays = Math.max(0, Math.floor((nowMs - birthMs) / 86400000));
+      const months = Math.max(1, Math.min(12, Math.floor(diffDays / 30.4375) + 1));
+      const weeks = Math.max(1, Math.floor(diffDays / 7) + 1);
+      return { diffDays, months, weeks };
+    }
+
+    if (typeof selectedDevMonth === "undefined") {
+      var selectedDevMonth = getYusufAgeInfo().months;
+    }
+
+    function setDevMonth(m) {
+      selectedDevMonth = Math.max(1, Math.min(12, Number(m) || 1));
+      renderDevelopmentCard();
+    }
+
+    function toggleDevExercise(key, checked) {
+      if (!state.exerciseChecks || typeof state.exerciseChecks !== "object") {
+        state.exerciseChecks = {};
+      }
+      state.exerciseChecks[key] = Boolean(checked);
+      if (typeof renderDevelopmentCard === "function") renderDevelopmentCard();
+      if (typeof pushToSupabase === "function") pushToSupabase();
+    }
+
+    function renderDevelopmentCard() {
+      const viewHome = document.getElementById("view-home");
+      if (!viewHome) return;
+
+      let card = document.getElementById("devMilestonesCard");
+      if (!card) {
+        card = document.createElement("div");
+        card.id = "devMilestonesCard";
+        card.className = "card";
+        card.style.marginTop = "12px";
+        viewHome.appendChild(card);
+      }
+
+      const age = getYusufAgeInfo();
+      const item = DEVELOPMENT_0_12M.find(d => d.month === selectedDevMonth) || DEVELOPMENT_0_12M[3];
+      const checks = (state.exerciseChecks && typeof state.exerciseChecks === "object") ? state.exerciseChecks : {};
+
+      const exHtml = item.exercises.map((ex, i) => {
+        const key = `m${item.month}_e${i}`;
+        const done = Boolean(checks[key]);
+        return `
+          <label style="display:flex;align-items:flex-start;gap:8px;padding:7px 8px;border-radius:10px;background:${done ? "#f2f8f1" : "#faf7f2"};border:1px solid ${done ? "#cce0c8" : "#eee7dc"};cursor:pointer;font-size:12.5px;line-height:1.4;">
+            <input type="checkbox" ${done ? "checked" : ""} onchange="toggleDevExercise('${key}', this.checked)" style="margin-top:2px;" />
+            <span style="${done ? "text-decoration:line-through;color:#4f6b4b;" : ""}">${ex}</span>
+          </label>
+        `;
+      }).join("");
+
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <span class="tip-badge" style="margin:0;">0–12 Ay Gelişim & Egzersiz</span>
+          <span style="font-size:11.5px;color:var(--muted);">${age.weeks}. hafta · ${age.diffDays} gün</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <button type="button" onclick="setDevMonth(${item.month - 1})" ${item.month <= 1 ? "disabled" : ""} style="padding:6px 10px;border-radius:8px;border:1px solid #e2dbd0;background:#fff;font-weight:700;cursor:pointer;">‹ Önceki Ay</button>
+          <div style="font-size:13.5px;font-weight:800;text-align:center;">${item.label}</div>
+          <button type="button" onclick="setDevMonth(${item.month + 1})" ${item.month >= 12 ? "disabled" : ""} style="padding:6px 10px;border-radius:8px;border:1px solid #e2dbd0;background:#fff;font-weight:700;cursor:pointer;">Sonraki Ay ›</button>
+        </div>
+        <div style="display:grid;gap:7px;margin-bottom:10px;font-size:12.5px;line-height:1.45;">
+          <div style="padding:8px 10px;border-radius:10px;background:#fcfaf6;border:1px solid #f0e9de;">
+            <b>Fiziksel & Motor:</b> ${item.physical}
+          </div>
+          <div style="padding:8px 10px;border-radius:10px;background:#fcfaf6;border:1px solid #f0e9de;">
+            <b>Bilişsel & Duyu:</b> ${item.cognitive}
+          </div>
+          <div style="padding:8px 10px;border-radius:10px;background:#fcfaf6;border:1px solid #f0e9de;">
+            <b>Sosyal & İletişim:</b> ${item.social}
+          </div>
+        </div>
+        <div style="font-size:12px;font-weight:800;margin-bottom:6px;">Haftalık / Aylık Egzersiz Kontrol Listesi</div>
+        <div style="display:grid;gap:6px;margin-bottom:8px;">
+          ${exHtml}
+        </div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.4;">
+          Not: Her bebeğin gelişim hızı farklıdır; bu kartlar günlük gözlem ve oyun rehberi niteliğindedir, tıbbi değerlendirme yerine geçmez.
+        </div>
+      `;
+    }
 </script>
 
 </body>
