@@ -356,13 +356,8 @@
     }
     let dbCfg = loadDbCfg();
 
-    let state = loadState();
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
-      } catch { return structuredClone(defaultState); }
-    }
+    let state = structuredClone(defaultState);
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem("yusuf_state_cache"); } catch (_) {}
 
     async function pushToSupabase() {
       if (!dbCfg.url || !dbCfg.key) return;
@@ -405,7 +400,6 @@
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
           state = { ...defaultState, ...rows[0].payload };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           syncStatusText = "Supabase güncel";
           renderAll();
         } else {
@@ -419,7 +413,6 @@
     }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
       pushToSupabase();
     }
