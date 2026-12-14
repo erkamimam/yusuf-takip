@@ -38,3 +38,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v20 - instant sleep start/stop and UI update
 
 // yusuf-takip v21 - fix stopSleep ReferenceError and instant renderAll
+
+// yusuf-takip v22 - normalize feed side and instant UI sync

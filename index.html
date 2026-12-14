@@ -492,7 +492,7 @@
       const feedMin = feedLogs.reduce((a, b) => a + (b.durationMin || 0), 0);
       if (state.activeFeedStart && state.activeFeedSide) {
         const liveMin = Math.max(0, Math.round((Date.now() - state.activeFeedStart) / 60000));
-        document.getElementById("feedSummary").textContent = `${state.activeFeedSide === "L" ? "Sol" : "Sağ"} aktif (${liveMin} dk)`;
+        const sideLabel = (state.activeFeedSide === "L" || state.activeFeedSide === "Sol") ? "Sol" : "Sağ"; document.getElementById("feedSummary").textContent = `${sideLabel} aktif (${liveMin} dk)`;
         document.getElementById("feedSub").textContent = "Bitirmek için + dokunun";
       } else {
         document.getElementById("feedSummary").textContent = feedLogs.length ? `${feedLogs.length} öğün (${feedMin} dk)` : "--";
@@ -1026,28 +1026,38 @@
     }
 
     function quickStartFeed(side) {
-      state.activeFeedSide = side;
+      const normalizedSide = (side === "R" || side === "Sağ") ? "R" : "L";
+      state.activeFeedSide = normalizedSide;
       state.activeFeedStart = Date.now();
-      saveState();
+      if (typeof renderAll === "function") renderAll();
+      if (typeof renderLivePulseCard === "function") renderLivePulseCard();
+      if (typeof renderCircularTimeline === "function") renderCircularTimeline();
+      if (typeof pushToSupabase === "function") pushToSupabase();
     }
 
     function quickFinishFeed() {
       if (!state.activeFeedStart) return;
-      const side = state.activeFeedSide || "Sol";
-      const mins = Math.max(1, Math.round((Date.now() - state.activeFeedStart) / 60000));
+      const sideCode = (state.activeFeedSide === "R" || state.activeFeedSide === "Sağ") ? "R" : "L";
+      const sideLabel = sideCode === "R" ? "Sağ" : "Sol";
+      const nowMs = Date.now();
+      const mins = Math.min(1440, Math.max(1, Math.round((nowMs - Number(state.activeFeedStart)) / 60000)));
       state.logs.push({
-        id: Date.now(),
+        id: nowMs,
         type: "feeding",
-        title: `Emzirme (${side})`,
+        title: `Emzirme (${sideLabel})`,
         detail: `${mins} dk`,
         durationMin: mins,
         time: nowTimeStr(),
-        ts: Date.now()
+        ts: Number(state.activeFeedStart),
+        endTs: nowMs
       });
-      state.lastSide = side === "Sağ" ? "R" : "L";
+      state.lastSide = sideCode;
       state.activeFeedSide = null;
       state.activeFeedStart = null;
-      saveState();
+      if (typeof renderAll === "function") renderAll();
+      if (typeof renderLivePulseCard === "function") renderLivePulseCard();
+      if (typeof renderCircularTimeline === "function") renderCircularTimeline();
+      if (typeof pushToSupabase === "function") pushToSupabase();
     }
 
     function quickDiaper(dtype) {
@@ -1114,10 +1124,11 @@
         }
       }
 
+      const activeSideLabel = (state.activeFeedSide === "R" || state.activeFeedSide === "Sağ") ? "Sağ" : "Sol";
       const feedActionHtml = state.activeFeedStart
-        ? `<button type="button" onclick="quickFinishFeed()" style="padding:8px 10px;border-radius:10px;border:none;background:#2f6f3e;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">✓ Emzirmeyi Bitir (${state.activeFeedSide || "Sol"})</button>`
-        : `<button type="button" onclick="quickStartFeed('Sol')" style="padding:8px 10px;border-radius:10px;border:1px solid #cfe0cc;background:#f3f9f2;color:#2c5e24;font-size:12px;font-weight:700;cursor:pointer;">💧 Sol Emzir</button>
-           <button type="button" onclick="quickStartFeed('Sağ')" style="padding:8px 10px;border-radius:10px;border:1px solid #cfe0cc;background:#f3f9f2;color:#2c5e24;font-size:12px;font-weight:700;cursor:pointer;">💧 Sağ Emzir</button>`;
+        ? `<button type="button" onclick="quickFinishFeed(); return false;" style="padding:8px 10px;border-radius:10px;border:none;background:#2f6f3e;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">✓ Emzirmeyi Bitir (${activeSideLabel})</button>`
+        : `<button type="button" onclick="quickStartFeed('L'); return false;" style="padding:8px 10px;border-radius:10px;border:1px solid #cfe0cc;background:#f3f9f2;color:#2c5e24;font-size:12px;font-weight:700;cursor:pointer;">💧 Sol Emzir</button>
+           <button type="button" onclick="quickStartFeed('R'); return false;" style="padding:8px 10px;border-radius:10px;border:1px solid #cfe0cc;background:#f3f9f2;color:#2c5e24;font-size:12px;font-weight:700;cursor:pointer;">💧 Sağ Emzir</button>`;
 
       const sleepActionHtml = state.activeSleepStart
         ? `<button type="button" onclick="stopSleep(); return false;" style="padding:8px 10px;border-radius:10px;border:none;background:#d97706;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">☀️ Uyandı (Bitir)</button>`
