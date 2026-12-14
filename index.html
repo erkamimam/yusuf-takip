@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script id="sw-force-reset-v88">
+(function(){
+  if ("caches" in window) {
+    caches.keys().then(keys => keys.forEach(k => { if (!k.includes("v88")) caches.delete(k); }));
+  }
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update()));
+  }
+})();
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#f6f1ea" />
@@ -337,7 +347,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=87"></script>
+  <script src="yusuf-core.js?v=88"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
