@@ -322,7 +322,7 @@
     <button type="button" class="nav-btn" id="nav-timeline" onclick="switchTab('timeline')"><span>📋</span><span>Zaman Çizelgesi</span></button>
     <button type="button" class="nav-btn" id="nav-stats" onclick="switchTab('stats')"><span>📊</span><span>İstatistikler</span></button>
   <a id="gunlerBottomBtn" href="./gunler.html" style="text-decoration:none;color:inherit;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 10px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;"><span style="font-size:16px;line-height:1;">📅</span><span>Günler</span></a>
-    <button type="button" class="nav-btn" id="nav-ai-hub" data-tab="ai-hub" onclick="window.openYusufAiHub()"><span>✨</span><span>AI</span></button>
+    <button type="button" class="nav-btn" id="nav-ai-hub" data-tab="ai-hub"><span>✨</span><span>AI</span></button>
   </nav>
 
   <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)">
@@ -3775,7 +3775,7 @@
   };
 })();
 </script>
-<script id="yusuf-ai-hub-v80">
+<script id="yusuf-ai-hub-v81">
 (function () {
   let aiHubMainTab = "yusuf";
   let aiPeriod = 7;
@@ -3847,7 +3847,7 @@
               ${r.texture ? ` · 🥄 ${esc(r.texture)}` : ""}
             </div>
           </div>
-          <button type="button" onclick=\x27window.aiHubToggleFav80(${rJson}, "${scope}")\x27 style="border:1px solid #e6dfd5;background:${isFav ? "#fdecec" : "#faf7f2"};border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;cursor:pointer;">
+          <button type="button" onclick='window.aiHubToggleFav80(${rJson}, "${scope}")' style="border:1px solid #e6dfd5;background:${isFav ? "#fdecec" : "#faf7f2"};border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;cursor:pointer;">
             ${isFav ? "❤️ Favoride" : "🤍 Favorile"}
           </button>
         </div>
@@ -3900,11 +3900,11 @@
 
       <div class="yd-card">
         <div class="yd-sec-head">
-          <span class="yd-sec-title">💬 Yusuf\x27a Sor</span>
+          <span class="yd-sec-title">💬 Yusuf'a Sor</span>
           ${aiMessages.length ? `<button type="button" onclick="window.aiHubClearChat80()" style="background:none;border:none;font-size:11px;color:#6e685f;cursor:pointer;">Temizle</button>` : ""}
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;">
-          ${presets.map(q => `<button type="button" onclick="window.aiHubAsk80(\x27${esc(q)}\x27)" style="border:1px solid #e6dfd5;background:#faf7f2;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:700;color:#2c2825;cursor:pointer;text-align:left;">${esc(q)}</button>`).join("")}
+          ${presets.map(q => `<button type="button" onclick="window.aiHubAsk80('${esc(q)}')" style="border:1px solid #e6dfd5;background:#faf7f2;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:700;color:#2c2825;cursor:pointer;text-align:left;">${esc(q)}</button>`).join("")}
         </div>
         <div style="display:flex;flex-direction:column;gap:7px;max-height:300px;overflow-y:auto;margin-bottom:9px;">
           ${aiMessages.length === 0
@@ -3933,8 +3933,8 @@
 
     return `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
-        <button type="button" onclick="window.aiHubSetMealSub80(\x27family\x27)" style="padding:8px;border-radius:12px;border:1.5px solid #d97736;background:${mealSubTab === "family" ? "#d97736" : "#fff"};color:${mealSubTab === "family" ? "#fff" : "#2c2825"};font-size:11.5px;font-weight:800;cursor:pointer;">🍽️ Aile Yemekleri</button>
-        <button type="button" onclick="window.aiHubSetMealSub80(\x27baby\x27)" style="padding:8px;border-radius:12px;border:1.5px solid #4c7c59;background:${mealSubTab === "baby" ? "#4c7c59" : "#fff"};color:${mealSubTab === "baby" ? "#fff" : "#2c2825"};font-size:11.5px;font-weight:800;cursor:pointer;">👶 Yusuf\x27un Beslenmesi</button>
+        <button type="button" onclick="window.aiHubSetMealSub80('family')" style="padding:8px;border-radius:12px;border:1.5px solid #d97736;background:${mealSubTab === "family" ? "#d97736" : "#fff"};color:${mealSubTab === "family" ? "#fff" : "#2c2825"};font-size:11.5px;font-weight:800;cursor:pointer;">🍽️ Aile Yemekleri</button>
+        <button type="button" onclick="window.aiHubSetMealSub80('baby')" style="padding:8px;border-radius:12px;border:1.5px solid #4c7c59;background:${mealSubTab === "baby" ? "#4c7c59" : "#fff"};color:${mealSubTab === "baby" ? "#fff" : "#2c2825"};font-size:11.5px;font-weight:800;cursor:pointer;">👶 Yusuf'un Beslenmesi</button>
       </div>
       ${mealSubTab === "family" ? renderFamilyBody(st) : renderBabyBody(st)}
     `;
@@ -3945,10 +3945,10 @@
     const prefs = st.FamilyMealPreferences;
     return `
       <div style="display:flex;gap:5px;margin-bottom:9px;overflow-x:auto;">
-        <button type="button" onclick="window.aiHubSetFamilyView80(\x27suggest\x27)" style="padding:5px 10px;border-radius:999px;border:1px solid #d97736;background:${familySubView === "suggest" ? "#d97736" : "#fff"};color:${familySubView === "suggest" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">✨ Tarif Öner</button>
-        <button type="button" onclick="window.aiHubSetFamilyView80(\x27weekly\x27)" style="padding:5px 10px;border-radius:999px;border:1px solid #d97736;background:${familySubView === "weekly" ? "#d97736" : "#fff"};color:${familySubView === "weekly" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">📅 Haftalık (${st.WeeklyMealPlans.length})</button>
-        <button type="button" onclick="window.aiHubSetFamilyView80(\x27favorites\x27)" style="padding:5px 10px;border-radius:999px;border:1px solid #d97736;background:${familySubView === "favorites" ? "#d97736" : "#fff"};color:${familySubView === "favorites" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">❤️ Favoriler (${favs.length})</button>
-        <button type="button" onclick="window.aiHubSetFamilyView80(\x27prefs\x27)" style="padding:5px 10px;border-radius:999px;border:1px solid #d97736;background:${familySubView === "prefs" ? "#d97736" : "#fff"};color:${familySubView === "prefs" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">⚙️ Tercihler</button>
+        <button type="button" onclick="window.aiHubSetFamilyView80('suggest')" style="padding:5px 10px;border-radius:999px;border:1px solid #d97736;background:${familySubView === "suggest" ? "#d97736" : "#fff"};color:${familySubView === "suggest" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">✨ Tarif Öner</button>
+        <button type="button" onclick="window.aiHubSetFamilyView80('weekly')" style="padding:5px 10px;border-radius:999px;border:1px solid #d97736;background:${familySubView === "weekly" ? "#d97736" : "#fff"};color:${familySubView === "weekly" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">📅 Haftalık (${st.WeeklyMealPlans.length})</button>
+        <button type="button" onclick="window.aiHubSetFamilyView80('favorites')" style="padding:5px 10px;border-radius:999px;border:1px solid #d97736;background:${familySubView === "favorites" ? "#d97736" : "#fff"};color:${familySubView === "favorites" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">❤️ Favoriler (${favs.length})</button>
+        <button type="button" onclick="window.aiHubSetFamilyView80('prefs')" style="padding:5px 10px;border-radius:999px;border:1px solid #d97736;background:${familySubView === "prefs" ? "#d97736" : "#fff"};color:${familySubView === "prefs" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">⚙️ Tercihler</button>
       </div>
 
       ${familySubView === "prefs" ? `
@@ -3972,7 +3972,7 @@
 
       ${familySubView === "weekly" ? `
         <div class="yd-card" style="margin-bottom:9px;">
-          <button type="button" onclick="window.aiHubRunFamily80(\x27Haftalık yemek menüsü hazırla\x27)" style="width:100%;padding:9px;border:none;border-radius:12px;background:#d97736;color:#fff;font-weight:800;font-size:12px;cursor:pointer;" ${familyLoading ? "disabled" : ""}>
+          <button type="button" onclick="window.aiHubRunFamily80('Haftalık yemek menüsü hazırla')" style="width:100%;padding:9px;border:none;border-radius:12px;background:#d97736;color:#fff;font-weight:800;font-size:12px;cursor:pointer;" ${familyLoading ? "disabled" : ""}>
             ${familyLoading ? "⏳ Menü Hazırlanıyor..." : "✨ Yeni 7 Günlük Menü Oluştur"}
           </button>
         </div>
@@ -3980,7 +3980,7 @@
           <div class="yd-card" style="margin-bottom:9px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
               <strong style="font-size:12.5px;">${esc(plan.note)} (${esc(plan.createdAt.slice(0, 10))})</strong>
-              <button type="button" onclick="window.aiHubDeletePlan80(\x27${plan.id}\x27)" style="border:none;background:#fdecec;color:#9b2c2c;border-radius:8px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;">Sil</button>
+              <button type="button" onclick="window.aiHubDeletePlan80('${plan.id}')" style="border:none;background:#fdecec;color:#9b2c2c;border-radius:8px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;">Sil</button>
             </div>
             ${(plan.days || []).map(d => `
               <div style="padding:6px 8px;border-radius:10px;background:#faf7f2;border:1px solid #e6dfd5;margin-bottom:5px;font-size:11.5px;">
@@ -3999,7 +3999,7 @@
           <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px;">
             ${QUICK_INGREDIENTS.map(ing => {
               const active = selectedIngredients.includes(ing);
-              return `<button type="button" onclick="window.aiHubToggleIng80(\x27${ing}\x27)" style="padding:4px 8px;border-radius:999px;border:1px solid ${active ? "#4c7c59" : "#e6dfd5"};background:${active ? "#eef5f0" : "#faf7f2"};font-size:11px;font-weight:700;color:${active ? "#2f5d3d" : "#2c2825"};cursor:pointer;">${active ? "✓ " : "+ "}${ing}</button>`;
+              return `<button type="button" onclick="window.aiHubToggleIng80('${ing}')" style="padding:4px 8px;border-radius:999px;border:1px solid ${active ? "#4c7c59" : "#e6dfd5"};background:${active ? "#eef5f0" : "#faf7f2"};font-size:11px;font-weight:700;color:${active ? "#2f5d3d" : "#2c2825"};cursor:pointer;">${active ? "✓ " : "+ "}${ing}</button>`;
             }).join("")}
           </div>
           <div style="display:flex;gap:5px;margin-bottom:7px;">
@@ -4021,8 +4021,8 @@
             </select>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
-            <button type="button" onclick="window.aiHubRunFamily80(\x27Bugün ne pişirsem?\x27)" style="padding:9px;border:none;border-radius:12px;background:#d97736;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;" ${familyLoading ? "disabled" : ""}>🥘 Bugün Ne Pişirsem?</button>
-            <button type="button" onclick="window.aiHubRunFamily80(\x27Evdeki malzemelerle yemek öner\x27)" style="padding:9px;border:none;border-radius:12px;background:#4c7c59;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;" ${familyLoading ? "disabled" : ""}>🧺 Malzemelerle Öner</button>
+            <button type="button" onclick="window.aiHubRunFamily80('Bugün ne pişirsem?')" style="padding:9px;border:none;border-radius:12px;background:#d97736;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;" ${familyLoading ? "disabled" : ""}>🥘 Bugün Ne Pişirsem?</button>
+            <button type="button" onclick="window.aiHubRunFamily80('Evdeki malzemelerle yemek öner')" style="padding:9px;border:none;border-radius:12px;background:#4c7c59;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;" ${familyLoading ? "disabled" : ""}>🧺 Malzemelerle Öner</button>
           </div>
         </div>
         ${familyLoading ? `<div class="yd-card" style="text-align:center;color:#d97736;font-weight:800;font-size:12px;">⏳ Tarifler hazırlanıyor...</div>` : ""}
@@ -4059,9 +4059,9 @@
       </div>
 
       <div style="display:flex;gap:5px;margin-bottom:9px;">
-        <button type="button" onclick="window.aiHubSetBabyView80(\x27tracker\x27)" style="padding:5px 10px;border-radius:999px;border:1px solid #4c7c59;background:${babySubView === "tracker" ? "#4c7c59" : "#fff"};color:${babySubView === "tracker" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;cursor:pointer;">📝 Denenen Besinler</button>
-        <button type="button" onclick="window.aiHubSetBabyView80(\x27recipes\x27)" style="padding:5px 10px;border-radius:999px;border:1px solid #4c7c59;background:${babySubView === "recipes" ? "#4c7c59" : "#fff"};color:${babySubView === "recipes" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;cursor:pointer;">🥣 Yaşa Uygun Tarif</button>
-        <button type="button" onclick="window.aiHubSetBabyView80(\x27favorites\x27)" style="padding:5px 10px;border-radius:999px;border:1px solid #4c7c59;background:${babySubView === "favorites" ? "#4c7c59" : "#fff"};color:${babySubView === "favorites" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;cursor:pointer;">❤️ Favoriler (${favs.length})</button>
+        <button type="button" onclick="window.aiHubSetBabyView80('tracker')" style="padding:5px 10px;border-radius:999px;border:1px solid #4c7c59;background:${babySubView === "tracker" ? "#4c7c59" : "#fff"};color:${babySubView === "tracker" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;cursor:pointer;">📝 Denenen Besinler</button>
+        <button type="button" onclick="window.aiHubSetBabyView80('recipes')" style="padding:5px 10px;border-radius:999px;border:1px solid #4c7c59;background:${babySubView === "recipes" ? "#4c7c59" : "#fff"};color:${babySubView === "recipes" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;cursor:pointer;">🥣 Yaşa Uygun Tarif</button>
+        <button type="button" onclick="window.aiHubSetBabyView80('favorites')" style="padding:5px 10px;border-radius:999px;border:1px solid #4c7c59;background:${babySubView === "favorites" ? "#4c7c59" : "#fff"};color:${babySubView === "favorites" ? "#fff" : "#2c2825"};font-size:11px;font-weight:800;cursor:pointer;">❤️ Favoriler (${favs.length})</button>
       </div>
 
       ${babySubView === "tracker" ? `
@@ -4088,7 +4088,7 @@
           </div>
         </div>
         <div style="display:flex;gap:4px;overflow-x:auto;margin-bottom:7px;">
-          ${["Tümü", ...BABY_CATEGORIES].map(cat => `<button type="button" onclick="window.aiHubSetBabyCat80(\x27${cat}\x27)" style="padding:4px 8px;border-radius:999px;border:1px solid #e6dfd5;background:${babyCategoryFilter === cat ? "#2f5d3d" : "#fff"};color:${babyCategoryFilter === cat ? "#fff" : "#2c2825"};font-size:10.5px;font-weight:700;white-space:nowrap;cursor:pointer;">${cat}</button>`).join("")}
+          ${["Tümü", ...BABY_CATEGORIES].map(cat => `<button type="button" onclick="window.aiHubSetBabyCat80('${cat}')" style="padding:4px 8px;border-radius:999px;border:1px solid #e6dfd5;background:${babyCategoryFilter === cat ? "#2f5d3d" : "#fff"};color:${babyCategoryFilter === cat ? "#fff" : "#2c2825"};font-size:10.5px;font-weight:700;white-space:nowrap;cursor:pointer;">${cat}</button>`).join("")}
         </div>
         ${filteredRecords.length === 0
           ? `<div class="yd-card" style="font-size:12px;color:#6e685f;">Kayıtlı besin bulunmuyor.</div>`
@@ -4101,8 +4101,8 @@
                   <div style="font-size:10.5px;color:#6e685f;margin-top:2px;">📅 ${esc(r.triedDate)} · ${esc(r.reaction)}</div>
                 </div>
                 <div style="display:flex;gap:4px;">
-                  <button type="button" onclick="window.aiHubEditBaby80(\x27${r.id}\x27)" style="border:1px solid #e6dfd5;background:#fff;border-radius:7px;padding:2px 6px;font-size:10.5px;cursor:pointer;">Düzenle</button>
-                  <button type="button" onclick="window.aiHubDeleteBaby80(\x27${r.id}\x27)" style="border:none;background:#fdecec;color:#9b2c2c;border-radius:7px;padding:2px 6px;font-size:10.5px;cursor:pointer;">Sil</button>
+                  <button type="button" onclick="window.aiHubEditBaby80('${r.id}')" style="border:1px solid #e6dfd5;background:#fff;border-radius:7px;padding:2px 6px;font-size:10.5px;cursor:pointer;">Düzenle</button>
+                  <button type="button" onclick="window.aiHubDeleteBaby80('${r.id}')" style="border:none;background:#fdecec;color:#9b2c2c;border-radius:7px;padding:2px 6px;font-size:10.5px;cursor:pointer;">Sil</button>
                 </div>
               </div>
               ${r.notes ? `<div style="margin-top:5px;padding:5px 7px;border-radius:8px;background:#faf7f2;font-size:11.5px;">📝 ${esc(r.notes)}</div>` : ""}
@@ -4153,8 +4153,8 @@
             <button type="button" onclick="window.closeYusufAiHub()" style="border:1px solid #e6dfd5;background:#fff;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">← Ana Sayfa</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
-            <button type="button" onclick="window.aiHubSwitchMain80(\x27yusuf\x27)" style="padding:9px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiHubMainTab === "yusuf" ? "#6b5b95" : "#fff"};color:${aiHubMainTab === "yusuf" ? "#fff" : "#2c2825"};font-size:12px;font-weight:800;cursor:pointer;">💬 Yusuf AI</button>
-            <button type="button" onclick="window.aiHubSwitchMain80(\x27meal\x27)" style="padding:9px;border-radius:12px;border:1.5px solid #4c7c59;background:${aiHubMainTab === "meal" ? "#4c7c59" : "#fff"};color:${aiHubMainTab === "meal" ? "#fff" : "#2c2825"};font-size:12px;font-weight:800;cursor:pointer;">🍲 Yemek Asistanı</button>
+            <button type="button" onclick="window.aiHubSwitchMain80('yusuf')" style="padding:9px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiHubMainTab === "yusuf" ? "#6b5b95" : "#fff"};color:${aiHubMainTab === "yusuf" ? "#fff" : "#2c2825"};font-size:12px;font-weight:800;cursor:pointer;">💬 Yusuf AI</button>
+            <button type="button" onclick="window.aiHubSwitchMain80('meal')" style="padding:9px;border-radius:12px;border:1.5px solid #4c7c59;background:${aiHubMainTab === "meal" ? "#4c7c59" : "#fff"};color:${aiHubMainTab === "meal" ? "#fff" : "#2c2825"};font-size:12px;font-weight:800;cursor:pointer;">🍲 Yemek Asistanı</button>
           </div>
         </div>
         ${aiHubMainTab === "yusuf" ? renderYusufAiSection() : renderMealSection()}
@@ -4311,6 +4311,24 @@
     else babyResult = res.result;
     window.renderYusufAiHub80();
   };
+}
+  function bindAiBtn81() {
+    const btn = document.getElementById("nav-ai-hub");
+    if (btn && !btn.dataset.bound81) {
+      btn.dataset.bound81 = "1";
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.openYusufAiHub("yusuf");
+      });
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindAiBtn81);
+  } else {
+    bindAiBtn81();
+  }
+  setInterval(bindAiBtn81, 500);
 })();
 </script>
 </body>
