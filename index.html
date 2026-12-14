@@ -337,7 +337,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=76"></script>
+  <script src="yusuf-core.js?v=84"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -3775,7 +3775,176 @@
   };
 })();
 </script>
-<script id="yusuf-ai-hub-v83">
+<script id="yusuf-meal-embedded-v84">
+window.YusufMealAssistant = (function () {
+  const STORAGE_KEY = "yusuf_meal_assistant_state_v1";
+  const BIRTH_DATE = "2026-07-21";
+
+  function defaultState() {
+    return {
+      FamilyMealPreferences: {
+        allergies: "",
+        dietaryRestrictions: "",
+        dislikedIngredients: "",
+        preferredStyle: "pratik ve ekonomik"
+      },
+      SavedRecipes: [],
+      WeeklyMealPlans: [],
+      BabyReadiness: { confirmed: false, confirmedAt: null },
+      BabyFoodRecords: []
+    };
+  }
+
+  function getState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      return Object.assign(defaultState(), JSON.parse(raw));
+    } catch (_) {
+      return defaultState();
+    }
+  }
+
+  function saveState(st) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+  }
+
+  function getBabyProfile() {
+    const b = new Date(BIRTH_DATE + "T00:00:00");
+    const now = new Date();
+    const diffDays = Math.max(0, Math.floor((now - b) / 86400000));
+    const ageMonths = Math.floor(diffDays / 30.4375);
+    const remDays = Math.max(0, Math.round(diffDays - ageMonths * 30.4375));
+    return { birthDate: BIRTH_DATE, diffDays, ageMonths, remDays };
+  }
+
+  async function callAiPrompt(promptText) {
+    if (!window.YusufCore || typeof window.YusufCore.askYusufAi !== "function") {
+      return { ok: false, error: "YusufCore modülü hazır değil." };
+    }
+    return await window.YusufCore.askYusufAi({ mode: "chat", question: promptText, periodDays: 7 });
+  }
+
+  function parseJsonBlock(text) {
+    try {
+      const m = String(text || "").match(/\{[\s\S]*\}/);
+      if (m) return JSON.parse(m[0]);
+    } catch (_) {}
+    return null;
+  }
+
+  return {
+    getState,
+    getBabyProfile,
+    updatePreferences(prefs) {
+      const st = getState();
+      st.FamilyMealPreferences = Object.assign(st.FamilyMealPreferences, prefs);
+      saveState(st);
+    },
+    toggleFavoriteRecipe(recipe, scope) {
+      const st = getState();
+      const idx = st.SavedRecipes.findIndex(r => r.title === recipe.title && r.scope === scope);
+      if (idx >= 0) st.SavedRecipes.splice(idx, 1);
+      else st.SavedRecipes.unshift(Object.assign({}, recipe, { scope }));
+      saveState(st);
+    },
+    saveWeeklyPlan(days, note) {
+      const st = getState();
+      st.WeeklyMealPlans.unshift({ id: "wp_" + Date.now(), createdAt: new Date().toISOString(), note, days });
+      saveState(st);
+    },
+    deleteWeeklyPlan(id) {
+      const st = getState();
+      st.WeeklyMealPlans = st.WeeklyMealPlans.filter(p => p.id !== id);
+      saveState(st);
+    },
+    setBabyReadiness(confirmed) {
+      const st = getState();
+      st.BabyReadiness = { confirmed: !!confirmed, confirmedAt: confirmed ? new Date().toISOString() : null };
+      saveState(st);
+    },
+    addBabyFoodRecord(rec) {
+      const st = getState();
+      st.BabyFoodRecords.unshift(Object.assign({ id: "bf_" + Date.now() }, rec));
+      saveState(st);
+    },
+    updateBabyFoodRecord(id, rec) {
+      const st = getState();
+      const idx = st.BabyFoodRecords.findIndex(r => r.id === id);
+      if (idx >= 0) st.BabyFoodRecords[idx] = Object.assign({}, st.BabyFoodRecords[idx], rec);
+      saveState(st);
+    },
+    deleteBabyFoodRecord(id) {
+      const st = getState();
+      st.BabyFoodRecords = st.BabyFoodRecords.filter(r => r.id !== id);
+      saveState(st);
+    },
+    async generateFamilySuggestions({ requestType, mealType, ingredients, budgetOrStyle }) {
+      const st = getState();
+      const p = st.FamilyMealPreferences;
+      const isWeekly = String(requestType || "").includes("Haftalık");
+      const prompt = isWeekly
+        ? `Türk mutfağına uygun 7 günlük aile yemek menüsü oluştur. Tercih: ${budgetOrStyle}. Alerji: ${p.allergies || "yok"}, Kısıtlama: ${p.dietaryRestrictions || "yok"}, Sevilmeyen: ${p.dislikedIngredients || "yok"}. SADECE şu JSON formatında yanıt ver: {"weeklyPlan":[{"day":"Pazartesi","breakfast":"...","lunch":"...","dinner":"..."}]}`
+        : `Türk mutfağına uygun 2 adet ${mealType} tarifi öner. İstek: ${requestType}. Malzemeler: ${ingredients.join(", ") || "serbest"}. Tarz: ${budgetOrStyle}. Alerji: ${p.allergies || "yok"}, Sevilmeyen: ${p.dislikedIngredients || "yok"}. SADECE şu JSON formatında yanıt ver: {"summary":"kısa özet","recipes":[{"title":"...","mealType":"${mealType}","prepMinutes":25,"costLevel":"Ekonomik","shortDesc":"...","ingredients":["..."],"steps":["..."]}]}`;
+      const res = await callAiPrompt(prompt);
+      if (!res.ok) return { ok: false, error: res.error };
+      const parsed = parseJsonBlock(res.answer);
+      if (parsed) return { ok: true, result: parsed };
+      return {
+        ok: true,
+        result: {
+          summary: "AI Önerisi",
+          recipes: [{
+            title: requestType,
+            mealType,
+            prepMinutes: 25,
+            costLevel: budgetOrStyle,
+            shortDesc: res.answer,
+            ingredients: ingredients.length ? ingredients : ["Evdeki temel malzemeler"],
+            steps: ["Yukarıdaki özet adımlara göre hazırlayın."]
+          }]
+        }
+      };
+    },
+    async generateBabyRecipes({ category }) {
+      const st = getState();
+      const prof = getBabyProfile();
+      if (prof.ageMonths < 6 && !st.BabyReadiness.confirmed) {
+        return {
+          ok: true,
+          result: {
+            safetyBlocked: true,
+            guidance: `Yusuf şu an ${prof.ageMonths} aylık ${prof.remDays} günlük. Dünya Sağlık Örgütü ve pediatri rehberlerine göre ilk 6 ay yalnızca anne sütü/formül önerilir. Hekim onayıyla ek gıdaya geçtiyseniz yukarıdaki 'Ebeveyn Hazır Oluş Onayı' kutucuğunu işaretleyin.`
+          }
+        };
+      }
+      const tried = st.BabyFoodRecords.map(r => r.foodName).join(", ");
+      const prompt = `${prof.ageMonths} aylık bebek için ${category} kategorisinde 2 adet şekersiz, tuzsuz, püre/pütürlü uygun ek gıda tarifi ver. Daha önce denenenler: ${tried || "henüz yok"}. SADECE şu JSON formatında yanıt ver: {"safetyNote":"3 gün kuralına dikkat edin.","recipes":[{"title":"...","ageRange":"${prof.ageMonths}+ ay","texture":"Püre","prepMinutes":15,"shortDesc":"...","safetyTip":"...","ingredients":["..."],"steps":["..."]}]}`;
+      const res = await callAiPrompt(prompt);
+      if (!res.ok) return { ok: false, error: res.error };
+      const parsed = parseJsonBlock(res.answer);
+      if (parsed) return { ok: true, result: parsed };
+      return {
+        ok: true,
+        result: {
+          safetyNote: "Yeni besinleri 3 gün kuralıyla tek tek deneyin.",
+          recipes: [{
+            title: `${prof.ageMonths}+ Ay ${category} Tarifi`,
+            ageRange: `${prof.ageMonths}+ ay`,
+            texture: "Yumuşak Püre",
+            prepMinutes: 15,
+            shortDesc: res.answer,
+            safetyTip: "Tuz, şeker ve bal eklemeyin.",
+            ingredients: ["Mevsim sebzesi/meyvesi"],
+            steps: ["Buharda yumuşatıp çatalla ezin."]
+          }]
+        }
+      };
+    }
+  };
+})();
+</script>
+<script id="yusuf-ai-hub-v84">
 (function () {
   
   // Hatasiz Supabase localStorage esitleme
