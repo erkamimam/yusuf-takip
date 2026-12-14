@@ -1534,6 +1534,16 @@
         </div>
       `;
     }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", () => {
+        if (typeof renderDevelopmentCard === "function") renderDevelopmentCard();
+      });
+    } else {
+      setTimeout(() => {
+        if (typeof renderDevelopmentCard === "function") renderDevelopmentCard();
+      }, 100);
+    }
 </script>
 
 </body>
