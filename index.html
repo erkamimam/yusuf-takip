@@ -3278,6 +3278,19 @@
           btn.onclick = function () { openDevCenter54(); };
           nav.appendChild(btn);
         }
+        if (nav && !nav.querySelector('[data-tab="ai-hub"]')) {
+          const aiBtn = document.createElement("button");
+          aiBtn.type = "button";
+          aiBtn.className = "nav-btn";
+          aiBtn.setAttribute("data-tab", "ai-hub");
+          aiBtn.innerHTML = `<span style="font-size:18px;">✨</span><span style="font-size:10.5px;font-weight:700;">AI</span>`;
+          aiBtn.onclick = function () {
+            if (typeof window.openAiHubTabV75 === "function") window.openAiHubTabV75("yusuf");
+            else if (typeof window.openAiHubTabV74 === "function") window.openAiHubTabV74("yusuf");
+            else if (typeof window.openAiHubTabV70 === "function") window.openAiHubTabV70("yusuf");
+          };
+          nav.appendChild(aiBtn);
+        }
 
         const data = Core.getDevelopmentCenterData(selectedPeriod49);
         const age = data.ageInfo;
@@ -3815,42 +3828,6 @@
   }
   setTimeout(bootV70, 300);
   setTimeout(bootV70, 900);
-})();
-</script>
-<script id="yusuf-ai-bottom-fix-v77">
-(function(){
-  function ensureAiTab(){
-    const gelisim = Array.from(document.querySelectorAll("button,a,div")).find(el => el.children.length <= 3 && el.textContent && el.textContent.trim().endsWith("Gelişim") && el.parentElement && el.parentElement.children.length >= 4);
-    if (!gelisim) return;
-    const nav = gelisim.parentElement;
-    nav.style.display = "flex";
-    nav.style.flexWrap = "nowrap";
-    if (nav.querySelector("#nav-tab-ai-v77")) return;
-    const btn = gelisim.cloneNode(true);
-    btn.id = "nav-tab-ai-v77";
-    btn.classList.remove("active");
-    btn.innerHTML = "<span style=\"display:block;font-size:18px;line-height:1.1;\">✨</span><span style=\"font-size:10px;\">AI</span>";
-    btn.onclick = function(e){
-      e.preventDefault(); e.stopPropagation();
-      if (typeof window.openAiHubTabV75 === "function") window.openAiHubTabV75("yusuf");
-      else if (typeof window.openAiHubTabV74 === "function") window.openAiHubTabV74("yusuf");
-      else if (typeof window.openAiHubTabV70 === "function") window.openAiHubTabV70("yusuf");
-    };
-    Array.from(nav.children).forEach(c => {
-      c.style.flex = "1 1 0";
-      c.style.minWidth = "0";
-      c.style.fontSize = "10px";
-      c.addEventListener("click", () => {
-        const v = document.querySelector("[id^=\"view-ai-hub-\"]");
-        if (v) v.style.display = "none";
-      });
-    });
-    btn.style.flex = "1 1 0";
-    btn.style.minWidth = "0";
-    nav.appendChild(btn);
-  }
-  setInterval(ensureAiTab, 400);
-  document.addEventListener("DOMContentLoaded", ensureAiTab);
 })();
 </script>
 </body>
