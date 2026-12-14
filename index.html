@@ -969,6 +969,5 @@
     setInterval(renderPrediction, 30000);
   </script>
 
-<div style="padding:8px 16px 24px;text-align:center;"><button id="resetLocalBtn" type="button" onclick="if(confirm('Tüm kayıtlar sıfırlansın mı? (Supabase bağlantınız korunur)')){localStorage.removeItem('yusuf_takip_v2');localStorage.removeItem('yusuf_state_cache');state=structuredClone(defaultState);saveState();if(window.caches){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}setTimeout(()=>location.reload(),300);}" style="padding:6px 10px;border-radius:10px;border:1px solid #e5b8b8;background:#fff5f5;color:#9b1c1c;font-size:12px;font-weight:700;cursor:pointer;">🗑 Verileri Sıfırla</button></div>
 </body>
 </html>
