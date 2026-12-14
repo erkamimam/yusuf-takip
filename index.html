@@ -383,6 +383,8 @@
         syncStatusText = "Çevrimdışı (yerel)";
       }
       renderBadge();
+      if (typeof renderLivePulseCard === "function") renderLivePulseCard();
+      if (typeof renderCircularTimeline === "function") renderCircularTimeline();
     }
 
     async function pullFromSupabase() {
@@ -735,14 +737,25 @@
 
     function startSleep() { state.activeSleepStart = Date.now(); if (typeof renderAll === 'function') renderAll(); if (typeof renderLivePulseCard === 'function') renderLivePulseCard(); if (typeof renderCircularTimeline === 'function') renderCircularTimeline(); if (typeof pushToSupabase === 'function') pushToSupabase(); if (typeof closeSheet === 'function') closeSheet(); }
     function stopSleep() {
-      const min = Math.max(1, Math.round((Date.now() - state.activeSleepStart) / 60000));
+      if (!state.activeSleepStart) return;
+      const startMs = Number(state.activeSleepStart);
+      const min = Math.min(1440, Math.max(1, Math.round((Date.now() - startMs) / 60000)));
+      const nowMs = Date.now();
       state.logs.push({
-        id: Date.now(), type: "sleep", title: "Uyku",
-        detail: `${min} dk sürdü`, durationMin: min,
-        time: nowTimeStr(), wakeTimestamp: Date.now()
+        id: nowMs,
+        type: "sleep",
+        title: "Uyku",
+        detail: `${min} dk sürdü`,
+        durationMin: min,
+        time: nowTimeStr(),
+        ts: startMs,
+        endTs: nowMs,
+        wakeTimestamp: nowMs
       });
       state.activeSleepStart = null;
-      saveState(); closeSheet();
+      if (typeof renderAll === "function") renderAll();
+      if (typeof pushToSupabase === "function") pushToSupabase();
+      if (typeof closeSheet === "function") closeSheet();
     }
     function savePastSleep() {
       const startVal = document.getElementById("psStart").value;
