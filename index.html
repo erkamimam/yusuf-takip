@@ -402,6 +402,7 @@
           state = { ...defaultState, ...rows[0].payload };
           syncStatusText = "Supabase güncel";
           renderAll();
+    renderLivePulseCard();
         } else {
           syncStatusText = "Supabase bağlı";
           await pushToSupabase();
@@ -966,8 +967,157 @@
 
     renderAll();
     pullFromSupabase();
-    setInterval(renderPrediction, 30000);
-  </script>
+    setInterval(() => { renderPrediction(); renderLivePulseCard(); }, 15000);
+  
+    function parseLogMinutesAgo(log) {
+      if (!log) return null;
+      if (log.endTs) return Math.max(0, Math.round((Date.now() - Number(log.endTs)) / 60000));
+      if (log.ts) return Math.max(0, Math.round((Date.now() - Number(log.ts)) / 60000));
+      if (log.time && /^\d{1,2}:\d{2}$/.test(log.time.trim())) {
+        const [hh, mm] = log.time.trim().split(":").map(Number);
+        const now = new Date();
+        const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+        if (candidate.getTime() > Date.now()) candidate.setDate(candidate.getDate() - 1);
+        return Math.max(0, Math.round((Date.now() - candidate.getTime()) / 60000));
+      }
+      return null;
+    }
+
+    function fmtAgo(mins) {
+      if (mins === null || mins === undefined) return "Kayıt yok";
+      if (mins < 1) return "Az önce";
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return h > 0 ? `${h}sa ${m}dk` : `${m}dk`;
+    }
+
+    function quickStartFeed(side) {
+      state.activeFeedSide = side;
+      state.activeFeedStart = Date.now();
+      saveState();
+    }
+
+    function quickFinishFeed() {
+      if (!state.activeFeedStart) return;
+      const side = state.activeFeedSide || "Sol";
+      const mins = Math.max(1, Math.round((Date.now() - state.activeFeedStart) / 60000));
+      state.logs.push({
+        id: Date.now(),
+        type: "feeding",
+        title: `Emzirme (${side})`,
+        detail: `${mins} dk`,
+        durationMin: mins,
+        time: nowTimeStr(),
+        ts: Date.now()
+      });
+      state.lastSide = side === "Sağ" ? "R" : "L";
+      state.activeFeedSide = null;
+      state.activeFeedStart = null;
+      saveState();
+    }
+
+    function quickDiaper(dtype) {
+      const label = dtype === "both" ? "Çiş + Kaka" : (dtype === "dirty" ? "Kaka" : "Çiş");
+      state.logs.push({
+        id: Date.now(),
+        type: "diaper",
+        title: `Bez · ${label}`,
+        detail: label,
+        wet: dtype !== "dirty" ? 1 : 0,
+        dirty: dtype !== "wet",
+        time: nowTimeStr(),
+        ts: Date.now()
+      });
+      saveState();
+    }
+
+    function renderLivePulseCard() {
+      let host = document.getElementById("livePulseCard");
+      if (!host) {
+        const viewHome = document.getElementById("view-home");
+        if (!viewHome) return;
+        host = document.createElement("div");
+        host.id = "livePulseCard";
+        host.className = "card";
+        const predCard = document.getElementById("predCard");
+        if (predCard && predCard.parentNode === viewHome) {
+          predCard.insertAdjacentElement("afterend", host);
+        } else {
+          viewHome.prepend(host);
+        }
+      }
+
+      const logs = Array.isArray(state.logs) ? state.logs : [];
+      const lastSleep = [...logs].reverse().find(l => l.type === "sleep");
+      const lastFeed = [...logs].reverse().find(l => l.type === "feeding");
+      const lastDiaper = [...logs].reverse().find(l => l.type === "diaper");
+
+      const sleepAgo = fmtAgo(parseLogMinutesAgo(lastSleep));
+      const feedAgo = fmtAgo(parseLogMinutesAgo(lastFeed));
+      const diaperAgo = fmtAgo(parseLogMinutesAgo(lastDiaper));
+
+      let statusBadge = "Uyanık Penceresi";
+      let timerText = "";
+      let nextNapText = "Tahmini sıradaki uyku: ~1sa 45dk – 2sa 30dk içinde";
+
+      if (state.activeSleepStart) {
+        const sMins = Math.max(0, Math.round((Date.now() - state.activeSleepStart) / 60000));
+        statusBadge = "Uykuda";
+        timerText = `Uyuyor · ${fmtAgo(sMins)}`;
+        nextNapText = "Uyandığında yeni uyanıklık penceresi başlar";
+      } else {
+        const awakeMins = parseLogMinutesAgo(lastSleep);
+        if (awakeMins !== null) {
+          timerText = `Uyanık · ${fmtAgo(awakeMins)}`;
+          const remMin = Math.max(0, 120 - awakeMins);
+          const eta = new Date(Date.now() + remMin * 60000);
+          const etaStr = eta.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+          nextNapText = remMin > 0
+            ? `Tahmini uyku ~${etaStr} (${fmtAgo(remMin)} sonra)`
+            : "Uyku penceresi doldu — yorgunluk işaretlerini izleyin";
+        } else {
+          timerText = "Henüz kayıt yok";
+        }
+      }
+
+      const feedActionHtml = state.activeFeedStart
+        ? `<button type="button" onclick="quickFinishFeed()" style="padding:8px 10px;border-radius:10px;border:none;background:#2f6f3e;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">✓ Emzirmeyi Bitir (${state.activeFeedSide || "Sol"})</button>`
+        : `<button type="button" onclick="quickStartFeed('Sol')" style="padding:8px 10px;border-radius:10px;border:1px solid #cfe0cc;background:#f3f9f2;color:#2c5e24;font-size:12px;font-weight:700;cursor:pointer;">💧 Sol Emzir</button>
+           <button type="button" onclick="quickStartFeed('Sağ')" style="padding:8px 10px;border-radius:10px;border:1px solid #cfe0cc;background:#f3f9f2;color:#2c5e24;font-size:12px;font-weight:700;cursor:pointer;">💧 Sağ Emzir</button>`;
+
+      const sleepActionHtml = state.activeSleepStart
+        ? `<button type="button" onclick="stopSleep()" style="padding:8px 10px;border-radius:10px;border:none;background:#6b5b95;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">☀️ Uyandı</button>`
+        : `<button type="button" onclick="startSleep()" style="padding:8px 10px;border-radius:10px;border:none;background:#6b5b95;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">🌙 Uyudu</button>`;
+
+      host.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <span class="tip-badge" style="margin:0;">${statusBadge}</span>
+          <span style="font-size:13px;font-weight:700;">${timerText}</span>
+        </div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:10px;">${nextNapText}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;text-align:center;">
+          <div style="background:var(--surface-soft,#f6f2eb);border-radius:12px;padding:8px;">
+            <div style="font-size:11px;color:var(--muted);">Son Uyku</div>
+            <div style="font-size:13px;font-weight:700;margin-top:2px;">${sleepAgo}</div>
+          </div>
+          <div style="background:var(--surface-soft,#f6f2eb);border-radius:12px;padding:8px;">
+            <div style="font-size:11px;color:var(--muted);">Son Emzirme</div>
+            <div style="font-size:13px;font-weight:700;margin-top:2px;">${feedAgo}</div>
+          </div>
+          <div style="background:var(--surface-soft,#f6f2eb);border-radius:12px;padding:8px;">
+            <div style="font-size:11px;color:var(--muted);">Son Bez</div>
+            <div style="font-size:13px;font-weight:700;margin-top:2px;">${diaperAgo}</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${sleepActionHtml}
+          ${feedActionHtml}
+          <button type="button" onclick="quickDiaper('wet')" style="padding:8px 10px;border-radius:10px;border:1px solid #ebd5e3;background:#fdf5fa;color:#8a3b68;font-size:12px;font-weight:700;cursor:pointer;">🧷 Çiş</button>
+          <button type="button" onclick="quickDiaper('both')" style="padding:8px 10px;border-radius:10px;border:1px solid #ebd5e3;background:#fdf5fa;color:#8a3b68;font-size:12px;font-weight:700;cursor:pointer;">🧷 Çiş+Kaka</button>
+        </div>
+      `;
+    }
+</script>
 
 </body>
 </html>
