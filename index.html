@@ -2355,5 +2355,43 @@
     })();
   </script>
 
+
+  <script id="yusuf-v40-core-lock">
+    (function () {
+      if (!window.YusufCore) return;
+      // Tek bir ortak referans kullan
+      state = window.YusufCore.getState();
+
+      window.saveState = function () {
+        window.YusufCore.setState(state);
+        state = window.YusufCore.getState();
+        if (typeof renderAll === "function") renderAll();
+        if (typeof renderV39Dashboard === "function") renderV39Dashboard();
+        window.YusufCore.pushToCloud(function (st) {
+          syncStatusText = st;
+          if (typeof renderV39Dashboard === "function") renderV39Dashboard();
+        });
+      };
+
+      window.pushToSupabase = function () {
+        window.saveState();
+      };
+
+      window.pullFromSupabase = async function () {
+        const merged = await window.YusufCore.pullFromCloud(function (updated) {
+          state = updated;
+          if (typeof renderAll === "function") renderAll();
+          if (typeof renderV39Dashboard === "function") renderV39Dashboard();
+        }, function (st) {
+          syncStatusText = st;
+          if (typeof renderV39Dashboard === "function") renderV39Dashboard();
+        });
+        state = merged;
+        if (typeof renderAll === "function") renderAll();
+        if (typeof renderV39Dashboard === "function") renderV39Dashboard();
+      };
+    })();
+  </script>
+
 </body>
 </html>
