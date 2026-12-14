@@ -1473,6 +1473,7 @@
       }
       state.exerciseChecks[key] = Boolean(checked);
       if (typeof renderDevelopmentCard === "function") renderDevelopmentCard();
+      if (typeof arrangeHomeLayout === "function") arrangeHomeLayout();
       if (typeof pushToSupabase === "function") pushToSupabase();
     }
 
@@ -1543,6 +1544,88 @@
       setTimeout(() => {
         if (typeof renderDevelopmentCard === "function") renderDevelopmentCard();
       }, 100);
+    }
+
+    function getLatestLogInfo(type) {
+      const logs = Array.isArray(state.logs) ? state.logs : [];
+      const found = [...logs].reverse().find(l => l && l.type === type);
+      if (!found) return { agoText: "Kayıt yok", subText: "—" };
+      const agoMins = typeof parseLogMinutesAgo === "function" ? parseLogMinutesAgo(found) : null;
+      const agoText = agoMins !== null ? (typeof fmtAgo === "function" ? fmtAgo(agoMins) : `${agoMins} dk`) : (found.time || "Kaydedildi");
+      const subText = found.time ? `${found.time}${found.detail ? " · " + found.detail : ""}` : (found.detail || "");
+      return { agoText, subText };
+    }
+
+    function arrangeHomeLayout() {
+      const viewHome = document.getElementById("view-home");
+      if (!viewHome) return;
+
+      const ringCard = document.getElementById("circularTimelineCard");
+      const pulseCard = document.getElementById("livePulseCard");
+      const devCard = document.getElementById("devMilestonesCard");
+
+      // 1. Yusuf baslik blogunu en ustte tut, hemen altina 24 Saatlik Halka gelsin
+      const firstEl = viewHome.firstElementChild;
+      if (ringCard && firstEl && ringCard.previousElementSibling !== firstEl) {
+        firstEl.insertAdjacentElement("afterend", ringCard);
+      }
+
+      // 2. Son Uyku / Son Emzirme / Son Bez setini 24 Saatlik Halka icinde guncelle
+      if (ringCard) {
+        const lastSleep = state.activeSleepStart
+          ? { agoText: "Şu an uykuda", subText: `Başladı: ${nowTimeStr(new Date(Number(state.activeSleepStart)))}` }
+          : getLatestLogInfo("sleep");
+
+        const lastFeed = state.activeFeedStart
+          ? {
+              agoText: `${(state.activeFeedSide === "R" || state.activeFeedSide === "Sağ") ? "Sağ" : "Sol"} aktif`,
+              subText: `Başladı: ${nowTimeStr(new Date(Number(state.activeFeedStart)))}`
+            }
+          : getLatestLogInfo("feeding");
+
+        const lastDiaper = getLatestLogInfo("diaper");
+
+        let summaryStrip = document.getElementById("ringLastSetsStrip");
+        if (!summaryStrip) {
+          summaryStrip = document.createElement("div");
+          summaryStrip.id = "ringLastSetsStrip";
+          summaryStrip.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #efe9e1;";
+          const infoBox = document.getElementById("ringSelectedInfo");
+          if (infoBox && infoBox.parentNode === ringCard) {
+            infoBox.insertAdjacentElement("beforebegin", summaryStrip);
+          } else {
+            ringCard.appendChild(summaryStrip);
+          }
+        }
+
+        summaryStrip.innerHTML = `
+          <div style="background:#faf7f2;border:1px solid #ede6dc;border-radius:10px;padding:8px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);">Son Uyku</div>
+            <div style="font-size:13px;font-weight:800;margin-top:2px;">${lastSleep.agoText}</div>
+            <div style="font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${lastSleep.subText}</div>
+          </div>
+          <div style="background:#faf7f2;border:1px solid #ede6dc;border-radius:10px;padding:8px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);">Son Emzirme</div>
+            <div style="font-size:13px;font-weight:800;margin-top:2px;">${lastFeed.agoText}</div>
+            <div style="font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${lastFeed.subText}</div>
+          </div>
+          <div style="background:#faf7f2;border:1px solid #ede6dc;border-radius:10px;padding:8px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);">Son Bez</div>
+            <div style="font-size:13px;font-weight:800;margin-top:2px;">${lastDiaper.agoText}</div>
+            <div style="font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${lastDiaper.subText}</div>
+          </div>
+        `;
+      }
+
+      // 3. Kisayol kartini (livePulseCard) 24 Saatlik Halkanin hemen altina al
+      if (ringCard && pulseCard && pulseCard.previousElementSibling !== ringCard) {
+        ringCard.insertAdjacentElement("afterend", pulseCard);
+      }
+
+      // 4. Gelisim kartini kisayol kartinin hemen altina al
+      if (pulseCard && devCard && devCard.previousElementSibling !== pulseCard) {
+        pulseCard.insertAdjacentElement("afterend", devCard);
+      }
     }
 </script>
 
