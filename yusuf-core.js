@@ -218,6 +218,18 @@
     };
   }
 
+  function buildSupabaseHeaders(key, extra = {}) {
+    const cleanKey = String(key || "").trim();
+    const headers = {
+      "apikey": cleanKey,
+      ...extra
+    };
+    if (cleanKey.startsWith("eyJ")) {
+      headers["Authorization"] = `Bearer ${cleanKey}`;
+    }
+    return headers;
+  }
+
   async function pushToCloud(onStatus) {
     const cfg = getDbConfig();
     if (!cfg) {
@@ -235,7 +247,6 @@
         headers: {
           "Content-Type": "application/json",
           "apikey": cfg.key,
-          "Authorization": `Bearer ${cfg.key}`,
           "Prefer": "resolution=merge-duplicates,return=minimal"
         },
         body: JSON.stringify([{
@@ -268,8 +279,7 @@
       const res = await fetch(`${cfg.url}/rest/v1/${cfg.table}?id=eq.${encodeURIComponent(cfg.rowId)}&select=payload,updated_at`, {
         headers: {
           "apikey": cfg.key,
-          "Authorization": `Bearer ${cfg.key}`
-        }
+          }
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const rows = await res.json();
@@ -1540,8 +1550,7 @@
         headers: {
           "Content-Type": "application/json",
           "apikey": cfg.key,
-          "Authorization": `Bearer ${cfg.key}`
-        },
+          },
         body: JSON.stringify({ mode, question, periodDays, context }),
         signal: controller.signal
       });
