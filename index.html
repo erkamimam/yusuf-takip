@@ -296,7 +296,7 @@
 
     <div id="view-stats" class="hidden">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><h2 style="margin:4px 0 4px;font-size:22px;">İstatistikler</h2></div>
-      <div style="color:var(--muted);font-size:13px;margin-bottom:12px;">Yusuf · 10–14 Aralık 2026 Rapor Referansı + Canlı Kayıtlar</div>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:12px;">Yusuf · Canlı Kayıt İstatistikleri</div>
       <div class="seg-wrap">
         <button class="seg-btn active" onclick="setStatTab('sleep', this)">Uyku</button>
         <button class="seg-btn" onclick="setStatTab('feeding', this)">Beslenme</button>
@@ -346,11 +346,7 @@
       lastSide: "R",
       growth: null,
       milestones: [false,false,false,false,false,false,false,false,false,false,false,false],
-      logs: [
-        { id: 1, type: "sleep", title: "Gece Uykusu (Referans)", detail: "11 sa 6 dk · 5 gece uyanması (10–14 Ara ort.)", durationMin: 666, time: "10–14 Ara" },
-        { id: 2, type: "feeding", title: "Emzirme Ortalaması (Referans)", detail: "Günde 9 öğün · Ort. 1 sa 9 dk/gün", durationMin: 69, time: "10–14 Ara" },
-        { id: 3, type: "diaper", title: "Bez Durumu (Referans)", detail: "Ort. 5 ıslak/gün · Çoğunlukla yeşil, yumuşak kaka", wet: 5, dirty: true, time: "10–14 Ara" }
-      ]
+      logs: []
     };
 
     function loadDbCfg() {
@@ -924,45 +920,40 @@
 
     function renderStats() {
       const body = document.getElementById("statsBody");
+      const logs = Array.isArray(state.logs) ? state.logs : [];
+      const fmtMin = (m) => {
+        const h = Math.floor(m / 60);
+        const r = m % 60;
+        return h > 0 ? `${h} sa ${r} dk` : `${r} dk`;
+      };
+
       if (activeStat === "sleep") {
-        const refDays = [
-          { d: "Per", n: 85, s: 24 },
-          { d: "Cum", n: 75, s: 22 },
-          { d: "Cmt", n: 64, s: 20 },
-          { d: "Paz", n: 84, s: 26 },
-          { d: "Pzt", n: 8, s: 10 }
-        ];
+        const sleepLogs = logs.filter(l => l.type === "sleep");
+        const totalMin = sleepLogs.reduce((acc, l) => acc + (Number(l.durationMin) || 0), 0);
         body.innerHTML = `
           <div class="card">
-            <div class="pred-label">RAPOR ÖZETİ (10–14 ARALIK 2026)</div>
-            <div style="font-size:15px;font-weight:700;margin-bottom:6px;">Ort. 11 sa 30 dk/gün · Gece 11 sa 6 dk · Kestirme 2 sa 37 dk</div>
-            <div style="font-size:13px;color:var(--muted);">Gece uyanma ortalaması: 5 kez/gece</div>
-            <div class="bars">
-              ${refDays.map(x => `
-                <div class="bar-col">
-                  <div class="bar-stack">
-                    <div class="bar-night" style="height:${x.n}px;"></div>
-                    <div class="bar-nap" style="height:${x.s}px;"></div>
-                  </div>
-                  <div class="bar-day">${x.d}</div>
-                </div>
-              `).join("")}
-            </div>
+            <div class="pred-label">UYKU ÖZETİ (CANLI KAYITLAR)</div>
+            <div style="font-size:15px;font-weight:700;margin-bottom:6px;">${sleepLogs.length} uyku kaydı · Toplam ${fmtMin(totalMin)}</div>
+            <div style="font-size:13px;color:var(--muted);">${sleepLogs.length === 0 ? "Henüz uyku kaydı yok. Yarın sabahtan itibaren kayıtlar burada toplanacak." : "Zaman Çizelgesi sekmesinden kayıtları düzenleyip silebilirsiniz."}</div>
           </div>
         `;
       } else if (activeStat === "feeding") {
+        const feedLogs = logs.filter(l => l.type === "feeding");
+        const totalMin = feedLogs.reduce((acc, l) => acc + (Number(l.durationMin) || 0), 0);
         body.innerHTML = `
           <div class="card">
-            <div class="pred-label">BESLENME ÖZETİ</div>
-            <div style="font-size:15px;font-weight:700;">Rapor ortalaması: 9 öğün/gün · 1 sa 9 dk/gün</div>
-            <p class="tip-text" style="margin-top:8px;">Eklediğiniz yeni emzirme ve biberon kayıtları Zaman Çizelgesi sekmesinde listelenir.</p>
+            <div class="pred-label">BESLENME ÖZETİ (CANLI KAYITLAR)</div>
+            <div style="font-size:15px;font-weight:700;">${feedLogs.length} beslenme kaydı · Toplam ${fmtMin(totalMin)}</div>
+            <p class="tip-text" style="margin-top:8px;">${feedLogs.length === 0 ? "Henüz beslenme kaydı bulunmuyor." : "Eklediğiniz emzirme ve biberon kayıtları Zaman Çizelgesi sekmesinde listelenir."}</p>
           </div>
         `;
       } else {
+        const diaperLogs = logs.filter(l => l.type === "diaper");
+        const vitLogs = logs.filter(l => l.type === "vitamin" || (l.title && l.title.toLowerCase().includes("vitamin")));
         body.innerHTML = `
           <div class="card">
-            <div class="pred-label">BEZ & D VİTAMİNİ</div>
-            <div style="font-size:15px;font-weight:700;">Ort. 5 ıslak bez/gün · Çoğunlukla yeşil, yumuşak kaka</div>
+            <div class="pred-label">BEZ & BAKIM (CANLI KAYITLAR)</div>
+            <div style="font-size:15px;font-weight:700;">${diaperLogs.length} bez kaydı · ${vitLogs.length} D vitamini kaydı</div>
             <p class="tip-text" style="margin-top:8px;">D vitamini dozlarını düzenli saatte kaydetmeyi sürdürün; olağandışı değişimlerde doktorunuza danışın.</p>
           </div>
         `;
@@ -985,6 +976,6 @@
     setInterval(renderPrediction, 30000);
   </script>
 
-<div style="padding:8px 16px 24px;text-align:center;"><button id="resetLocalBtn" type="button" onclick="if(confirm('Yerel veriler ve önbellek silinsin mi?')){localStorage.clear();if(window.caches){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}setTimeout(()=>location.reload(),200);}" style="padding:6px 10px;border-radius:10px;border:1px solid #e5b8b8;background:#fff5f5;color:#9b1c1c;font-size:12px;font-weight:700;cursor:pointer;">🗑 Lokal Sıfırla</button></div>
+<div style="padding:8px 16px 24px;text-align:center;"><button id="resetLocalBtn" type="button" onclick="if(confirm('Tüm kayıtlar sıfırlansın mı? (Supabase bağlantınız korunur)')){localStorage.removeItem('yusuf_takip_v2');localStorage.removeItem('yusuf_state_cache');state=structuredClone(defaultState);saveState();if(window.caches){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}setTimeout(()=>location.reload(),300);}" style="padding:6px 10px;border-radius:10px;border:1px solid #e5b8b8;background:#fff5f5;color:#9b1c1c;font-size:12px;font-weight:700;cursor:pointer;">🗑 Verileri Sıfırla</button></div>
 </body>
 </html>
