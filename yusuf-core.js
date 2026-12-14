@@ -201,7 +201,7 @@
   const DEFAULT_SB_CFG = {
     url: "https://mgkplqxwmnvhikymvcrn.supabase.co",
     key: "sb_publishable_FkQV78ZQjJRTfTwkKsCj4w_ra33UA_J",
-    table: "baby_tracker_state",
+    table: "yusuf_state",
     rowId: "yusuf-erkam"
   };
 
