@@ -302,7 +302,8 @@
       <div id="timelineList"></div>
     </div>
 
-    <div id="view-stats" class="hidden">
+    <div id="view-development" class="hidden" style="display:none;max-width:480px;margin:0 auto;padding:12px 14px 96px;"></div>
+<div id="view-stats" class="hidden">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><h2 style="margin:4px 0 4px;font-size:22px;">İstatistikler</h2></div>
       <div style="color:var(--muted);font-size:13px;margin-bottom:12px;">Yusuf · Canlı Kayıt İstatistikleri</div>
       <div class="seg-wrap">
@@ -2801,7 +2802,7 @@
           <!-- 8. Gelisim ve Saglik -->
           <div class="yd-card">
             <div class="yd-sec-head">
-              <span class="yd-sec-title">Gelişim ve Sağlık</span><button type="button" style="background:var(--sage-bg);border:none;color:var(--sage);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;" onclick="switchTab('development')">Gelişim Merkezi →</button>
+              <span class="yd-sec-title">Gelişim ve Sağlık</span><button type="button" style="background:var(--sage-bg);border:none;color:var(--sage);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;" onclick="openDevCenter54()">Gelişim Merkezi →</button>
               <button type="button" style="background:none;border:none;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;" onclick="nextTip46()">Sonraki ipucu →</button>
             </div>
             <div class="yd-health-pills">
@@ -3199,6 +3200,53 @@
         if (typeof window.renderDash46 === "function") window.renderDash46();
       };
 
+      
+      window.openDevCenter54 = function () {
+        try {
+          if (typeof window.renderDevelopmentCenter === "function") {
+            window.renderDevelopmentCenter();
+          }
+        } catch (e) {
+          console.error(e);
+        }
+        // Tum ana sekmeleri gizle
+        document.querySelectorAll('[id^="view-"], .view, main > section').forEach(el => {
+          if (el.id !== "view-development") {
+            el.dataset.prevDisplay54 = el.style.display || "";
+            el.style.display = "none";
+            el.classList.remove("active");
+          }
+        });
+        const vd = document.getElementById("view-development");
+        if (vd) {
+          vd.style.cssText = "display:block !important;max-width:480px;margin:0 auto;padding:12px 14px 100px;position:relative;z-index:10;";
+          vd.classList.add("active");
+          if (!vd.innerHTML.trim()) {
+            vd.innerHTML = '<div class="yd-card"><div class="yd-sec-title">🌱 Gelişim Merkezi</div><p style="font-size:13px;">İçerik yükleniyor...</p></div>';
+          }
+        }
+        window.scrollTo(0, 0);
+      };
+
+      // Mevcut alt menu butonlarina basildiginda view-development'i kapat
+      document.addEventListener("click", function (ev) {
+        const btn = ev.target.closest("button, a");
+        if (!btn) return;
+        const txt = (btn.textContent || "").trim();
+        if (txt.includes("Ana Sayfa") || txt.includes("Zaman Çizelgesi") || txt.includes("İstatistikler") || btn.getAttribute("onclick")?.includes("switchTab")) {
+          const vd = document.getElementById("view-development");
+          if (vd) {
+            vd.style.display = "none";
+            vd.classList.remove("active");
+          }
+          document.querySelectorAll('[id^="view-"]').forEach(el => {
+            if (el.id !== "view-development" && el.dataset.prevDisplay54 !== undefined) {
+              el.style.display = el.dataset.prevDisplay54;
+            }
+          });
+        }
+      }, true);
+
       window.renderDevelopmentCenter = function () {
         const Core = window.YusufCore;
         if (!Core || !Core.getDevelopmentCenterData) return;
@@ -3222,7 +3270,7 @@
           btn.className = "nav-btn";
           btn.setAttribute("data-tab", "development");
           btn.innerHTML = `<span style="font-size:18px;">🌱</span><span style="font-size:10.5px;font-weight:700;">Gelişim</span>`;
-          btn.onclick = function () { switchTab("development"); };
+          btn.onclick = function () { openDevCenter54(); };
           nav.appendChild(btn);
         }
 
