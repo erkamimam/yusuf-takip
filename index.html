@@ -408,7 +408,14 @@
           return;
         }
         if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
-          state = { ...defaultState, ...rows[0].payload };
+          const remote = rows[0].payload;
+          const mergedLogs = mergeLogsById(state.logs, remote.logs);
+          state = {
+            ...defaultState,
+            ...remote,
+            logs: mergedLogs,
+            exerciseChecks: { ...(remote.exerciseChecks || {}), ...(state.exerciseChecks || {}) }
+          };
           try { localStorage.setItem("yusuf_state_backup", JSON.stringify(state)); } catch (_) {}
           syncStatusText = "Supabase güncel";
           renderAll();
@@ -427,10 +434,7 @@
 
     var lastLocalMutationAt = 0;
     function saveState() {
-      lastLocalMutationAt = Date.now();
-      try { localStorage.setItem("yusuf_state_backup", JSON.stringify(state)); } catch (_) {}
-      renderAll();
-      pushToSupabase();
+      commitState();
     }
 
     function renderBadge() {
@@ -1754,6 +1758,82 @@
           </button>
         </div>
       `;
+    }
+
+    /* === FAZ 1: MERKEZI VERI & SENKRONIZASYON KATMANI === */
+    function toLocalDateKey(tsOrDate) {
+      const d = tsOrDate ? new Date(tsOrDate) : new Date();
+      if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function normalizeLogsSchema(logs) {
+      if (!Array.isArray(logs)) return [];
+      const seen = new Set();
+      const out = [];
+      for (const raw of logs) {
+        if (!raw || typeof raw !== "object") continue;
+        const id = raw.id || `${raw.type || "log"}-${raw.ts || raw.time || out.length}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const tsNum = Number(raw.ts || raw.endTs || raw.wakeTimestamp || (typeof raw.id === "number" ? raw.id : 0));
+        const dateKey = raw.dateKey || (tsNum > 1700000000000 ? toLocalDateKey(tsNum) : toLocalDateKey(Date.now()));
+        out.push({ ...raw, id, dateKey });
+      }
+      return out;
+    }
+
+    function mergeLogsById(localLogs, remoteLogs) {
+      const map = new Map();
+      normalizeLogsSchema(remoteLogs).forEach(item => map.set(String(item.id), item));
+      normalizeLogsSchema(localLogs).forEach(item => map.set(String(item.id), item));
+      return Array.from(map.values()).sort((a, b) => {
+        const ta = Number(a.ts || a.endTs || (typeof a.id === "number" ? a.id : 0));
+        const tb = Number(b.ts || b.endTs || (typeof b.id === "number" ? b.id : 0));
+        return ta - tb;
+      });
+    }
+
+    function commitState(mutatorFn) {
+      if (typeof mutatorFn === "function") mutatorFn(state);
+      state.logs = normalizeLogsSchema(state.logs);
+      lastLocalMutationAt = Date.now();
+      try { localStorage.setItem("yusuf_state_backup", JSON.stringify(state)); } catch (_) {}
+      if (typeof renderAll === "function") renderAll();
+      if (typeof pushToSupabase === "function") pushToSupabase();
+    }
+
+    function finalizeHomeHierarchy() {
+      const viewHome = document.getElementById("view-home");
+      if (!viewHome) return;
+
+      // Eski 0/12 gelisim kutucugunu gizle (altta tam 0-12 ay gelisim karti var)
+      const oldMileVal = document.getElementById("mileVal");
+      if (oldMileVal) {
+        const oldRow = oldMileVal.closest(".row-card, .card, .stat-card, div[onclick]");
+        if (oldRow && oldRow.id !== "devMilestonesCard") oldRow.style.display = "none";
+      }
+
+      // Tekrarlayan ara karti gizle
+      const oldPulse = document.getElementById("livePulseCard");
+      if (oldPulse) oldPulse.style.display = "none";
+
+      const ringCard = document.getElementById("circularTimelineCard");
+      const dock = document.getElementById("compactActionDock");
+      const grid = viewHome.querySelector(".grid");
+      const devCard = document.getElementById("devMilestonesCard");
+
+      // Net sira: Baslik -> 24 Saatlik Halka -> 4'lu Aksiyon Cubugu -> Gunluk Izgara -> 0-12 Ay Gelisim
+      let cursor = viewHome.firstElementChild;
+      [ringCard, dock, grid, devCard].forEach(el => {
+        if (el && cursor && el !== cursor) {
+          cursor.insertAdjacentElement("afterend", el);
+          cursor = el;
+        }
+      });
     }
 </script>
 

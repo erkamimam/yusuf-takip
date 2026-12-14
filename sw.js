@@ -58,3 +58,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v31 - prevent pullFromSupabase race condition overwriting new local entries
 
 // yusuf-takip v32 - enforce button type=button, localStorage backup, and mutation lock
+
+// yusuf-takip v33 - Faz 1 unified commitState, id-based log merge, and clean home hierarchy
