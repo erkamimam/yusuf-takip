@@ -213,7 +213,7 @@
     return {
       url,
       key,
-      table: String(raw.table || DEFAULT_SB_CFG.table).trim(),
+      table: "yusuf_state",
       rowId: String(raw.rowId || DEFAULT_SB_CFG.rowId).trim()
     };
   }
