@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Yusuf · Gün Gün Kayıtlar</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --card: #ffffff;
+      --text: #1f1c18;
+      --muted: #6f675e;
+      --accent: #c87d32;
+      --accent-soft: #f5e6d6;
+      --border: #e6dfd5;
+      --ok: #2e7d4f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 16px 48px;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .title-box h1 { margin: 0; font-size: 21px; }
+    .sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 8px 12px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .day-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 10px 12px; margin-bottom: 14px; gap: 8px;
+    }
+    .day-nav input[type="date"] {
+      border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px;
+      font-size: 14px; font-family: inherit; background: var(--bg); color: var(--text);
+    }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
+    .chip {
+      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px; margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stat { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+    .stat .lbl { font-size: 12px; color: var(--muted); }
+    .stat .val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .note-box {
+      margin-top: 10px; background: var(--accent-soft); color: #5c3814;
+      padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45;
+    }
+    .log-item {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 10px 0; border-bottom: 1px solid var(--border); gap: 10px;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px;
+      border-radius: 999px; background: var(--accent-soft); color: #7a4918; margin-right: 6px;
+    }
+    .form-row { display: grid; grid-template-columns: 95px 115px 1fr; gap: 8px; margin-bottom: 8px; }
+    input, select, textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 10px; font-size: 14px; font-family: inherit; background: #fff;
+    }
+    .status { font-size: 12px; color: var(--ok); font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-box">
+      <h1>Yusuf · Gün Gün Kayıtlar</h1>
+      <div class="sub" id="ageLine">21 Temmuz 2026 doğumlu · Yükleniyor...</div>
+    </div>
+    <a class="btn" href="./index.html">← Ana Ekran</a>
+  </header>
+
+  <div class="day-nav">
+    <button class="btn" id="prevDay">◀ Önceki</button>
+    <input type="date" id="datePicker" />
+    <button class="btn" id="nextDay">Sonraki ▶</button>
+  </div>
+
+  <div class="chips" id="quickDays"></div>
+
+  <div class="card">
+    <h2 id="dayHeading">Günlük Özet</h2>
+    <div class="grid" id="summaryGrid"></div>
+    <div class="note-box" id="dayNote" style="display:none;"></div>
+  </div>
+
+  <div class="card">
+    <h2>O Günün Saatli Kayıtları</h2>
+    <div id="logsList"></div>
+  </div>
+
+  <div class="card">
+    <h2>Seçili Güne Yeni Kayıt Ekle</h2>
+    <div class="form-row">
+      <input type="time" id="newTime" value="09:00" />
+      <select id="newType">
+        <option value="sleep">Uyku</option>
+        <option value="feed">Beslenme</option>
+        <option value="diaper">Bez</option>
+        <option value="care">Bakım / İlaç</option>
+        <option value="note">Not</option>
+      </select>
+      <input type="text" id="newTitle" placeholder="Başlık (örn. D vitamini, Emzirme, Kestirme)" />
+    </div>
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="newDetail" placeholder="Detay / süre / not (isteğe bağlı)" />
+      <button class="btn btn-primary" id="addBtn">Ekle</button>
+    </div>
+    <div class="status" id="syncStatus" style="margin-top:8px;"></div>
+  </div>
+</div>
+
+<script>
+  const BIRTH_DATE = "2026-07-21";
+  const DEFAULT_URL = "https://mgkplqxwmnvhikymvcrn.supabase.co";
+  const DEFAULT_KEY_ID = "yusuf-erkam";
+
+  function calcAgeText(birthIso, refIso) {
+    const b = new Date(birthIso + "T00:00:00");
+    const r = new Date((refIso || new Date().toISOString().slice(0, 10)) + "T00:00:00");
+    let months = (r.getFullYear() - b.getFullYear()) * 12 + (r.getMonth() - b.getMonth());
+    let anchor = new Date(b.getFullYear(), b.getMonth() + months, b.getDate());
+    if (anchor > r) {
+      months -= 1;
+      anchor = new Date(b.getFullYear(), b.getMonth() + months, b.getDate());
+    }
+    const days = Math.max(0, Math.round((r - anchor) / 86400000));
+    return `${months} ay ${days} günlük`;
+  }
+
+  function formatMin(min) {
+    if (!min) return "—";
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return h > 0 ? `${h} sa ${m} dk` : `${m} dk`;
+  }
+
+  function findSupabaseConfig() {
+    let url = DEFAULT_URL, anonKey = "", recordId = DEFAULT_KEY_ID;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      const v = localStorage.getItem(k) || "";
+      if (v.startsWith("sb_publishable_") || v.startsWith("eyJ")) anonKey = v;
+      try {
+        const obj = JSON.parse(v);
+        if (obj && typeof obj === "object") {
+          if (obj.url && obj.url.includes("supabase.co")) url = obj.url;
+          if (obj.supabaseUrl && obj.supabaseUrl.includes("supabase.co")) url = obj.supabaseUrl;
+          if (obj.key || obj.anonKey || obj.publishableKey) anonKey = obj.key || obj.anonKey || obj.publishableKey;
+          if (obj.id || obj.recordId || obj.syncId) recordId = obj.id || obj.recordId || obj.syncId;
+        }
+      } catch (_) {}
+    }
+    return { url, anonKey, recordId };
+  }
+
+  let appState = { birthDate: BIRTH_DATE, dailySummaries: {}, logs: [] };
+  let selectedDate = "2026-12-14";
+
+  function loadLocal() {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      try {
+        const obj = JSON.parse(localStorage.getItem(k));
+        if (obj && (obj.logs || obj.dailySummaries || obj.birthDate)) {
+          appState = { ...appState, ...obj, birthDate: BIRTH_DATE };
+          break;
+        }
+      } catch (_) {}
+    }
+  }
+
+  async function pullSupabase() {
+    const cfg = findSupabaseConfig();
+    if (!cfg.anonKey) {
+      document.getElementById("syncStatus").textContent = "Yerel önbellekten gösteriliyor (Ana ekrandan ☁️ ile bağlanabilirsiniz).";
+      return;
+    }
+    try {
+      const res = await fetch(`${cfg.url}/rest/v1/yusuf_state?id=eq.${encodeURIComponent(cfg.recordId)}&select=payload`, {
+        headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` }
+      });
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows[0]?.payload) {
+        appState = { ...appState, ...rows[0].payload, birthDate: BIRTH_DATE };
+        localStorage.setItem("yusuf_state_cache", JSON.stringify(appState));
+        document.getElementById("syncStatus").textContent = "Supabase güncel (" + cfg.recordId + ")";
+        render();
+      }
+    } catch (e) {
+      document.getElementById("syncStatus").textContent = "Supabase okuma hatası: " + e.message;
+    }
+  }
+
+  async function pushSupabase() {
+    localStorage.setItem("yusuf_state_cache", JSON.stringify(appState));
+    const cfg = findSupabaseConfig();
+    if (!cfg.anonKey) return;
+    try {
+      await fetch(`${cfg.url}/rest/v1/yusuf_state`, {
+        method: "POST",
+        headers: {
+          apikey: cfg.anonKey,
+          Authorization: `Bearer ${cfg.anonKey}`,
+          "Content-Type": "application/json",
+          Prefer: "resolution=merge-duplicates"
+        },
+        body: JSON.stringify({ id: cfg.recordId, payload: appState, updated_at: new Date().toISOString() })
+      });
+      document.getElementById("syncStatus").textContent = "Supabase'e kaydedildi.";
+    } catch (e) {
+      document.getElementById("syncStatus").textContent = "Kayıt hatası: " + e.message;
+    }
+  }
+
+  function shiftDate(iso, delta) {
+    const d = new Date(iso + "T00:00:00");
+    d.setDate(d.getDate() + delta);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function render() {
+    document.getElementById("datePicker").value = selectedDate;
+    document.getElementById("ageLine").textContent =
+      `21 Temmuz 2026 doğumlu · Bugün ${calcAgeText(BIRTH_DATE)} · Seçili gün: ${calcAgeText(BIRTH_DATE, selectedDate)}`;
+
+    const presetDates = ["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14"];
+    const allDates = Array.from(new Set([...presetDates, ...Object.keys(appState.dailySummaries || {}), ...(appState.logs || []).map(l => l.date)])).sort();
+    const chipsEl = document.getElementById("quickDays");
+    chipsEl.innerHTML = allDates.map(d => {
+      const label = new Date(d + "T00:00:00").toLocaleDateString("tr-TR", { day: "2-digit", month: "short", weekday: "short" });
+      return `<button class="chip ${d === selectedDate ? "active" : ""}" onclick="selectDate('${d}')">${label}</button>`;
+    }).join("");
+
+    const s = (appState.dailySummaries || {})[selectedDate] || {};
+    const dayTitle = new Date(selectedDate + "T00:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" });
+    document.getElementById("dayHeading").textContent = `${dayTitle} · Özet`;
+
+    document.getElementById("summaryGrid").innerHTML = `
+      <div class="stat"><div class="lbl">Toplam Uyku</div><div class="val">${formatMin(s.sleepTotalMin)}</div></div>
+      <div class="stat"><div class="lbl">Gece / Kestirme</div><div class="val">${formatMin(s.nightSleepMin)} / ${formatMin(s.napSleepMin)}</div></div>
+      <div class="stat"><div class="lbl">Beslenme / Emzirme</div><div class="val">${s.feedsCount ? s.feedsCount + " öğün" : "—"} · ${formatMin(s.nursingMin)}</div></div>
+      <div class="stat"><div class="lbl">Islak Bez / Kaka</div><div class="val">${s.wetDiapers ? s.wetDiapers + " bez" : "—"} ${s.poopNote ? "· " + s.poopNote : ""}</div></div>
+    `;
+
+    const noteEl = document.getElementById("dayNote");
+    if (s.note) {
+      noteEl.style.display = "block";
+      noteEl.textContent = s.note;
+    } else {
+      noteEl.style.display = "none";
+    }
+
+    const typeMap = { sleep: "Uyku", feed: "Beslenme", diaper: "Bez", care: "Bakım/İlaç", note: "Not" };
+    const dayLogs = (appState.logs || []).filter(l => l.date === selectedDate).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+    const logsEl = document.getElementById("logsList");
+    if (!dayLogs.length) {
+      logsEl.innerHTML = `<div style="color:var(--muted); font-size:13px;">Bu gün için saatli kayıt girilmemiş.</div>`;
+    } else {
+      logsEl.innerHTML = dayLogs.map(l => `
+        <div class="log-item">
+          <div>
+            <div><span class="badge">${l.time || "--:--"}</span><strong>${l.title || typeMap[l.type] || "Kayıt"}</strong></div>
+            ${l.detail ? `<div style="font-size:13px; color:var(--muted); margin-top:3px;">${l.detail}</div>` : ""}
+          </div>
+          <button class="btn" style="padding:4px 8px; font-size:12px;" onclick="removeLog('${l.id}')">Sil</button>
+        </div>
+      `).join("");
+    }
+  }
+
+  window.selectDate = (d) => { selectedDate = d; render(); };
+  window.removeLog = async (id) => {
+    appState.logs = (appState.logs || []).filter(l => l.id !== id);
+    render();
+    await pushSupabase();
+  };
+
+  document.getElementById("prevDay").onclick = () => { selectedDate = shiftDate(selectedDate, -1); render(); };
+  document.getElementById("nextDay").onclick = () => { selectedDate = shiftDate(selectedDate, 1); render(); };
+  document.getElementById("datePicker").onchange = (e) => { if (e.target.value) { selectedDate = e.target.value; render(); } };
+  document.getElementById("addBtn").onclick = async () => {
+    const title = document.getElementById("newTitle").value.trim();
+    if (!title) return;
+    appState.logs = appState.logs || [];
+    appState.logs.push({
+      id: "log-" + Date.now(),
+      date: selectedDate,
+      time: document.getElementById("newTime").value || "09:00",
+      type: document.getElementById("newType").value,
+      title,
+      detail: document.getElementById("newDetail").value.trim()
+    });
+    document.getElementById("newTitle").value = "";
+    document.getElementById("newDetail").value = "";
+    render();
+    await pushSupabase();
+  };
+
+  loadLocal();
+  render();
+  pullSupabase();
+</script>
+</body>
+</html>
