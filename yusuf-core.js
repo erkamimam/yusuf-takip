@@ -431,6 +431,434 @@
     }, onStatus);
   }
 
+
+  // =========================================================================
+  // AKILLI ANALIZ MOTORU (FAZ 1) - Cevrimdisi, Gercek Kayit Bazli Analiz
+  // =========================================================================
+
+  function computeCompletedDayMetrics(dk) {
+    const prevDk = shiftDateKey(dk, -1);
+    const delSet = new Set((currentState.deletedIds || []).map(String));
+    const logs = (currentState.logs || []).filter(l => l && !delSet.has(String(l.id)));
+
+    let hasAnyRecord = false;
+    let sleepTotalMin = 0;
+    let nightSleepMin = 0;
+    let napSleepMin = 0;
+    let sleepCount = 0;
+    let feedsCount = 0;
+    let nursingMin = 0;
+    let leftMin = 0;
+    let rightMin = 0;
+    let wetDiapers = 0;
+    let poopCount = 0;
+    let tummyMin = 0;
+    let vitaminDone = false;
+
+    logs.forEach(l => {
+      const logDate = l.date || l.dateKey;
+      const dur = Math.max(0, Number(l.durationMin || 0));
+
+      if (l.type === "sleep") {
+        const stMin = parseClockToMin(l.time);
+        if (logDate === dk) {
+          hasAnyRecord = true;
+          sleepCount += 1;
+          if (stMin !== null && dur > 0 && stMin + dur > 1440) {
+            const todayPortion = 1440 - stMin;
+            sleepTotalMin += todayPortion;
+            nightSleepMin += todayPortion;
+          } else {
+            sleepTotalMin += dur;
+            if (stMin !== null && (stMin >= 1200 || stMin < 420)) nightSleepMin += dur;
+            else napSleepMin += dur;
+          }
+        } else if (logDate === prevDk && stMin !== null && dur > 0 && stMin + dur > 1440) {
+          hasAnyRecord = true;
+          const spilloverMin = Math.min(dur, (stMin + dur) - 1440);
+          sleepTotalMin += spilloverMin;
+          nightSleepMin += spilloverMin;
+        }
+      }
+
+      if (logDate === dk) {
+        hasAnyRecord = true;
+        if (l.type === "feeding") {
+          feedsCount += 1;
+          nursingMin += dur;
+          if (Number(l.leftMin) > 0) leftMin += Number(l.leftMin);
+          else if ((l.title || "").includes("Sol") && !Number(l.rightMin)) leftMin += dur;
+          if (Number(l.rightMin) > 0) rightMin += Number(l.rightMin);
+          else if ((l.title || "").includes("Sağ") && !Number(l.leftMin)) rightMin += dur;
+        } else if (l.type === "diaper") {
+          wetDiapers += Number(l.wet !== undefined ? l.wet : 1);
+          if (l.dirty) poopCount += 1;
+        } else if (l.type === "tummy") {
+          tummyMin += dur;
+        } else if (l.type === "vitamin") {
+          vitaminDone = true;
+        }
+      }
+    });
+
+    const manual = (currentState.dailySummaries && currentState.dailySummaries[dk]) || {};
+    if (manual.note) hasAnyRecord = true;
+
+    return {
+      dateKey: dk,
+      hasData: hasAnyRecord,
+      sleepTotalMin,
+      nightSleepMin,
+      napSleepMin,
+      sleepCount,
+      feedsCount,
+      nursingMin,
+      leftMin,
+      rightMin,
+      wetDiapers,
+      poopCount,
+      tummyMin,
+      vitaminDone
+    };
+  }
+
+  function getWindowDays(refDateKey, count, offsetBack) {
+    const endKey = shiftDateKey(refDateKey || getTrDateKey(), -(offsetBack || 0));
+    const days = [];
+    for (let i = count - 1; i >= 0; i--) {
+      const dk = shiftDateKey(endKey, -i);
+      days.push(computeCompletedDayMetrics(dk));
+    }
+    return days;
+  }
+
+  function avgOf(arr, selector) {
+    if (!arr.length) return null;
+    const sum = arr.reduce((acc, item) => acc + Number(selector(item) || 0), 0);
+    return Math.round((sum / arr.length) * 10) / 10;
+  }
+
+  function getWeeklySummary(refDateKey) {
+    const today = refDateKey || getTrDateKey();
+    const days = getWindowDays(today, 7, 0);
+    const recordedDaysList = days.filter(d => d.hasData);
+    const recordedDays = recordedDaysList.length;
+    const missingDays = 7 - recordedDays;
+
+    const sleepDays = recordedDaysList.filter(d => d.sleepTotalMin > 0);
+    const feedDays = recordedDaysList.filter(d => d.feedsCount > 0);
+    const diaperDays = recordedDaysList.filter(d => d.wetDiapers > 0 || d.poopCount > 0);
+    const tummyDays = recordedDaysList.filter(d => d.tummyMin > 0);
+
+    // Gunler arasi uyku degisimi (kayitli son iki gun arasinda)
+    let sleepDayDeltaMin = null;
+    if (sleepDays.length >= 2) {
+      const prevD = sleepDays[sleepDays.length - 2];
+      const lastD = sleepDays[sleepDays.length - 1];
+      sleepDayDeltaMin = lastD.sleepTotalMin - prevD.sleepTotalMin;
+    }
+
+    const totalLeftMin = recordedDaysList.reduce((a, b) => a + b.leftMin, 0);
+    const totalRightMin = recordedDaysList.reduce((a, b) => a + b.rightMin, 0);
+
+    let sufficiencyLevel = "insufficient";
+    let sufficiencyLabel = "Yetersiz veri (0/7 gün)";
+    if (recordedDays >= 5) {
+      sufficiencyLevel = "high";
+      sufficiencyLabel = `Yüksek veri yeterliliği (${recordedDays}/7 gün)`;
+    } else if (recordedDays >= 2) {
+      sufficiencyLevel = "partial";
+      sufficiencyLabel = `Kısmi veri (${recordedDays}/7 gün · ${missingDays} gün eksik)`;
+    } else if (recordedDays === 1) {
+      sufficiencyLevel = "minimal";
+      sufficiencyLabel = "Sınırlı veri (1/7 gün · 6 gün eksik)";
+    }
+
+    return {
+      periodStart: days[0].dateKey,
+      periodEnd: days[6].dateKey,
+      days,
+      recordedDays,
+      missingDays,
+      sufficiencyLevel,
+      sufficiencyLabel,
+      sleep: {
+        activeDays: sleepDays.length,
+        totalMin: sleepDays.reduce((a, b) => a + b.sleepTotalMin, 0),
+        dayMin: sleepDays.reduce((a, b) => a + b.napSleepMin, 0),
+        nightMin: sleepDays.reduce((a, b) => a + b.nightSleepMin, 0),
+        avgDailyMin: sleepDays.length ? Math.round(avgOf(sleepDays, d => d.sleepTotalMin)) : null,
+        dayOverDayDeltaMin: sleepDayDeltaMin
+      },
+      feeding: {
+        activeDays: feedDays.length,
+        totalCount: feedDays.reduce((a, b) => a + b.feedsCount, 0),
+        totalNursingMin: feedDays.reduce((a, b) => a + b.nursingMin, 0),
+        totalLeftMin,
+        totalRightMin,
+        hasSideSplit: (totalLeftMin + totalRightMin) > 0,
+        avgDailyCount: feedDays.length ? avgOf(feedDays, d => d.feedsCount) : null,
+        avgDailyNursingMin: feedDays.length ? Math.round(avgOf(feedDays, d => d.nursingMin)) : null
+      },
+      care: {
+        activeDays: diaperDays.length,
+        totalWet: recordedDaysList.reduce((a, b) => a + b.wetDiapers, 0),
+        totalPoop: recordedDaysList.reduce((a, b) => a + b.poopCount, 0),
+        avgDailyWet: diaperDays.length ? avgOf(diaperDays, d => d.wetDiapers) : null,
+        avgDailyPoop: diaperDays.length ? avgOf(diaperDays, d => d.poopCount) : null,
+        tummyActiveDays: tummyDays.length,
+        totalTummyMin: tummyDays.reduce((a, b) => a + b.tummyMin, 0),
+        avgDailyTummyMin: tummyDays.length ? Math.round(avgOf(tummyDays, d => d.tummyMin)) : null
+      }
+    };
+  }
+
+  function getSleepAnalysis(refDateKey) {
+    const today = refDateKey || getTrDateKey();
+    const startWindow = shiftDateKey(today, -6);
+    const delSet = new Set((currentState.deletedIds || []).map(String));
+
+    const weekSleeps = (currentState.logs || [])
+      .filter(l => l && l.type === "sleep" && !delSet.has(String(l.id)))
+      .map(l => {
+        const date = l.date || l.dateKey || today;
+        const stMin = parseClockToMin(l.time);
+        const dur = Math.max(0, Number(l.durationMin || 0));
+        const startTs = Number(l.ts) || Date.parse(`${date}T${l.time || "00:00"}:00+03:00`) || 0;
+        const endTs = Number(l.endTs) || (dur > 0 ? startTs + dur * 60000 : startTs);
+        const endClock = (l.endTime && /^\d{1,2}:\d{2}/.test(l.endTime))
+          ? l.endTime.slice(0, 5)
+          : (stMin !== null && dur > 0 ? formatMinToClock(stMin + dur) : getTrTimeStr(endTs));
+        const isNight = stMin !== null ? (stMin >= 1200 || stMin < 420) : false;
+        return { id: l.id, date, startTime: l.time, endTime: endClock, durationMin: dur, startTs, endTs, isNight };
+      })
+      .filter(s => s.date >= startWindow && s.date <= today)
+      .sort((a, b) => a.startTs - b.startTs);
+
+    if (!weekSleeps.length) {
+      return {
+        hasEnoughData: false,
+        sessionCount: 0,
+        napCount: 0,
+        nightCount: 0,
+        avgDurationMin: null,
+        avgWakeIntervalMin: null,
+        typicalBedtime: null,
+        typicalWakeTime: null,
+        latestSleep: getLatestCompletedSleep()
+      };
+    }
+
+    // Uyaniklik araliklari (ayni gun icindeki ardisik uykular arasi)
+    const wakeIntervals = [];
+    for (let i = 1; i < weekSleeps.length; i++) {
+      const prev = weekSleeps[i - 1];
+      const curr = weekSleeps[i];
+      const gapMin = Math.round((curr.startTs - prev.endTs) / 60000);
+      if (gapMin >= 30 && gapMin <= 420) {
+        wakeIntervals.push(gapMin);
+      }
+    }
+
+    const naps = weekSleeps.filter(s => !s.isNight);
+    const nights = weekSleeps.filter(s => s.isNight);
+    const validDurs = weekSleeps.filter(s => s.durationMin > 0);
+
+    const nightStarts = nights.map(n => {
+      const m = parseClockToMin(n.startTime);
+      if (m === null) return null;
+      return m < 720 ? m + 1440 : m;
+    }).filter(v => v !== null);
+
+    const morningWakes = nights.map(n => parseClockToMin(n.endTime)).filter(m => m !== null && m >= 300 && m <= 660);
+
+    return {
+      hasEnoughData: validDurs.length >= 1,
+      sessionCount: weekSleeps.length,
+      napCount: naps.length,
+      nightCount: nights.length,
+      avgDurationMin: validDurs.length ? Math.round(avgOf(validDurs, s => s.durationMin)) : null,
+      avgNapMin: naps.length ? Math.round(avgOf(naps, s => s.durationMin)) : null,
+      avgNightMin: nights.length ? Math.round(avgOf(nights, s => s.durationMin)) : null,
+      avgWakeIntervalMin: wakeIntervals.length ? Math.round(avgOf(wakeIntervals, x => x)) : null,
+      typicalBedtime: nightStarts.length ? formatMinToClock(avgOf(nightStarts, x => x)) : null,
+      typicalWakeTime: morningWakes.length ? formatMinToClock(avgOf(morningWakes, x => x)) : null,
+      latestSleep: getLatestCompletedSleep()
+    };
+  }
+
+  function getFeedingAnalysis(refDateKey) {
+    const today = refDateKey || getTrDateKey();
+    const startWindow = shiftDateKey(today, -6);
+    const delSet = new Set((currentState.deletedIds || []).map(String));
+
+    const weekFeeds = (currentState.logs || [])
+      .filter(l => l && l.type === "feeding" && !delSet.has(String(l.id)))
+      .map(l => {
+        const date = l.date || l.dateKey || today;
+        const ts = Number(l.ts) || Date.parse(`${date}T${l.time || "00:00"}:00+03:00`) || 0;
+        const dur = Math.max(0, Number(l.durationMin || 0));
+        let lMin = Number(l.leftMin || 0);
+        let rMin = Number(l.rightMin || 0);
+        if (!lMin && !rMin && dur > 0) {
+          if ((l.title || "").includes("Sol")) lMin = dur;
+          else if ((l.title || "").includes("Sağ")) rMin = dur;
+        }
+        return { id: l.id, date, time: l.time, ts, durationMin: dur, leftMin: lMin, rightMin: rMin };
+      })
+      .filter(f => f.date >= startWindow && f.date <= today)
+      .sort((a, b) => a.ts - b.ts);
+
+    if (!weekFeeds.length) {
+      return {
+        hasEnoughData: false,
+        sessionCount: 0,
+        avgIntervalMin: null,
+        avgSessionMin: null,
+        leftPct: null,
+        rightPct: null,
+        totalLeftMin: 0,
+        totalRightMin: 0
+      };
+    }
+
+    const intervals = [];
+    for (let i = 1; i < weekFeeds.length; i++) {
+      if (weekFeeds[i].date === weekFeeds[i - 1].date) {
+        const diff = Math.round((weekFeeds[i].ts - weekFeeds[i - 1].ts) / 60000);
+        if (diff >= 20 && diff <= 480) intervals.push(diff);
+      }
+    }
+
+    const totalLeftMin = weekFeeds.reduce((a, b) => a + b.leftMin, 0);
+    const totalRightMin = weekFeeds.reduce((a, b) => a + b.rightMin, 0);
+    const sideTotal = totalLeftMin + totalRightMin;
+    const durFeeds = weekFeeds.filter(f => f.durationMin > 0);
+
+    return {
+      hasEnoughData: true,
+      sessionCount: weekFeeds.length,
+      avgIntervalMin: intervals.length ? Math.round(avgOf(intervals, x => x)) : null,
+      avgSessionMin: durFeeds.length ? Math.round(avgOf(durFeeds, f => f.durationMin)) : null,
+      totalLeftMin,
+      totalRightMin,
+      leftPct: sideTotal > 0 ? Math.round((totalLeftMin / sideTotal) * 100) : null,
+      rightPct: sideTotal > 0 ? Math.round((totalRightMin / sideTotal) * 100) : null
+    };
+  }
+
+  function getTrendAnalysis(refDateKey) {
+    const today = refDateKey || getTrDateKey();
+    const currWeek = getWeeklySummary(today);
+    const prevDays = getWindowDays(today, 7, 7);
+    const prevRecorded = prevDays.filter(d => d.hasData);
+
+    if (currWeek.recordedDays < 2 || prevRecorded.length < 2) {
+      return {
+        comparable: false,
+        reason: prevRecorded.length < 2
+          ? `Önceki 7 günlük dönemde yalnızca ${prevRecorded.length} gün kayıt bulunduğu için dönem karşılaştırması oluşturulmadı.`
+          : `Mevcut 7 günlük dönemde yalnızca ${currWeek.recordedDays} gün kayıt bulunduğu için dönem karşılaştırması oluşturulmadı.`,
+        currentRecordedDays: currWeek.recordedDays,
+        previousRecordedDays: prevRecorded.length
+      };
+    }
+
+    const prevSleepDays = prevRecorded.filter(d => d.sleepTotalMin > 0);
+    const prevFeedDays = prevRecorded.filter(d => d.feedsCount > 0);
+    const prevTummyDays = prevRecorded.filter(d => d.tummyMin > 0);
+
+    const prevAvgSleep = prevSleepDays.length ? Math.round(avgOf(prevSleepDays, d => d.sleepTotalMin)) : null;
+    const prevAvgFeed = prevFeedDays.length ? avgOf(prevFeedDays, d => d.feedsCount) : null;
+    const prevAvgTummy = prevTummyDays.length ? Math.round(avgOf(prevTummyDays, d => d.tummyMin)) : null;
+
+    return {
+      comparable: true,
+      currentRecordedDays: currWeek.recordedDays,
+      previousRecordedDays: prevRecorded.length,
+      sleepDeltaMin: (currWeek.sleep.avgDailyMin !== null && prevAvgSleep !== null)
+        ? currWeek.sleep.avgDailyMin - prevAvgSleep
+        : null,
+      feedDeltaCount: (currWeek.feeding.avgDailyCount !== null && prevAvgFeed !== null)
+        ? Math.round((currWeek.feeding.avgDailyCount - prevAvgFeed) * 10) / 10
+        : null,
+      tummyDeltaMin: (currWeek.care.avgDailyTummyMin !== null && prevAvgTummy !== null)
+        ? currWeek.care.avgDailyTummyMin - prevAvgTummy
+        : null
+    };
+  }
+
+  function getDailyInsights(refDateKey) {
+    const today = refDateKey || getTrDateKey();
+    const todayMetrics = computeCompletedDayMetrics(today);
+    const weekly = getWeeklySummary(today);
+    const latestSleep = getLatestCompletedSleep();
+    const nowTs = Date.now();
+    const insights = [];
+
+    if (!todayMetrics.hasData && weekly.recordedDays === 0) {
+      return {
+        hasEnoughData: false,
+        items: ["Henüz analiz oluşturmak için yeterli kayıt bulunmuyor. Günlük kayıtlar eklendikçe özet ve karşılaştırmalar otomatik oluşur."]
+      };
+    }
+
+    // 1. Uyku degerlendirmesi
+    if (todayMetrics.sleepTotalMin > 0) {
+      const h = Math.floor(todayMetrics.sleepTotalMin / 60), m = todayMetrics.sleepTotalMin % 60;
+      const durTxt = h > 0 ? `${h} sa ${m} dk` : `${m} dk`;
+      if (weekly.sleep.avgDailyMin !== null && weekly.sleep.activeDays >= 2) {
+        const diff = todayMetrics.sleepTotalMin - weekly.sleep.avgDailyMin;
+        if (Math.abs(diff) >= 20) {
+          insights.push(`Bugünkü tamamlanmış uyku toplamı (${durTxt}), kayıt girilen son ${weekly.sleep.activeDays} günün ortalamasının ${Math.abs(diff)} dk ${diff > 0 ? "üzerinde" : "altında"} seyrediyor.`);
+        } else {
+          insights.push(`Bugünkü tamamlanmış uyku toplamı (${durTxt}), son ${weekly.sleep.activeDays} günlük ortalamaya yakın seyrediyor.`);
+        }
+      } else {
+        insights.push(`Bugün toplam ${durTxt} tamamlanmış uyku kaydedildi.`);
+      }
+    } else {
+      insights.push("Bugün henüz tamamlanmış uyku kaydı girilmedi.");
+    }
+
+    // 2. Son uykudan itibaren gecen sure
+    if (!currentState.activeSleepStart && latestSleep && latestSleep.endTs) {
+      const elapsedMin = Math.max(0, Math.floor((nowTs - latestSleep.endTs) / 60000));
+      if (elapsedMin < 720) {
+        const eh = Math.floor(elapsedMin / 60), em = elapsedMin % 60;
+        insights.push(`Son uyanış (${latestSleep.endClock}) üzerinden ${eh > 0 ? `${eh} sa ${em} dk` : `${em} dk`} geçti.`);
+      }
+    }
+
+    // 3. Beslenme degerlendirmesi
+    if (todayMetrics.feedsCount > 0) {
+      if (weekly.feeding.avgDailyCount !== null && weekly.feeding.activeDays >= 2) {
+        insights.push(`Bugün ${todayMetrics.feedsCount} beslenme kaydı girildi (kayıtlı son ${weekly.feeding.activeDays} gün ortalaması: ${weekly.feeding.avgDailyCount} öğün/gün).`);
+      } else {
+        insights.push(`Bugün ${todayMetrics.feedsCount} beslenme kaydı bulunuyor.`);
+      }
+    } else {
+      insights.push("Bugün henüz tamamlanmış beslenme kaydı bulunmuyor.");
+    }
+
+    // 4. Karin ustu & bakim durumu
+    if (todayMetrics.tummyMin > 0) {
+      insights.push(`Bugün ${todayMetrics.tummyMin} dk karın üstü aktivite kaydedildi.`);
+    } else {
+      insights.push("Bugün henüz karın üstü aktivite kaydı girilmedi.");
+    }
+
+    // 5. Eksik gun bilgilendirmesi
+    if (weekly.missingDays > 0 && weekly.recordedDays > 0) {
+      insights.push(`Son 7 takvim gününün ${weekly.recordedDays} gününde kayıt mevcut (${weekly.missingDays} günde kayıt girilmemiş; ortalamalar yalnızca kayıtlı günlerden hesaplanır).`);
+    }
+
+    return {
+      hasEnoughData: true,
+      items: insights
+    };
+  }
+
   global.YusufCore = {
     LEGACY_STORAGE_KEY,
     BACKUP_STORAGE_KEY,
@@ -450,6 +878,11 @@
     deleteLog,
     computeDaySummary,
     getLatestCompletedSleep,
+    getWeeklySummary,
+    getSleepAnalysis,
+    getFeedingAnalysis,
+    getTrendAnalysis,
+    getDailyInsights,
     pushToCloud,
     pullFromCloud
   };

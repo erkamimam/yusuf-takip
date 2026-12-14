@@ -2616,7 +2616,17 @@
               <span>${longDate}</span>
               <span class="yd-sync-badge">● ${typeof syncStatusText !== "undefined" ? syncStatusText : "Hazır"}</span>
             </div>
-            <div class="yd-personal-strip">${personalLines.join("<br>")}</div>
+            <div class="yd-personal-strip">
+              ${(function () {
+                const ins = Core && Core.getDailyInsights ? Core.getDailyInsights(today) : null;
+                const lines = (ins && ins.items && ins.items.length) ? ins.items.slice(0, 3) : personalLines;
+                return lines.map(x => `<div>• ${x}</div>`).join("");
+              })()}
+              <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:11px;color:var(--muted);">${Core && Core.getWeeklySummary ? Core.getWeeklySummary(today).sufficiencyLabel : ""}</span>
+                <button type="button" style="background:none;border:none;color:var(--sage);font-size:11.5px;font-weight:800;cursor:pointer;padding:0;" onclick="switchTab('stats')">Akıllı Analiz →</button>
+              </div>
+            </div>
           </div>
 
           <!-- 2. 24 Saatlik Dairesel Zaman Cizelgesi -->
@@ -2792,6 +2802,209 @@
           renderDash46();
         }
       }, 1000);
+    })();
+  </script>
+
+
+  <script id="yusuf-v47-smart-analysis">
+    (function () {
+      function fmtMin(min) {
+        if (min === null || min === undefined || Number.isNaN(Number(min))) return "Veri yok";
+        const m = Math.round(Number(min));
+        if (m === 0) return "0 dk";
+        const sign = m < 0 ? "-" : "";
+        const abs = Math.abs(m);
+        const h = Math.floor(abs / 60), rem = abs % 60;
+        return sign + (h > 0 ? `${h} sa ${rem} dk` : `${rem} dk`);
+      }
+
+      function fmtDeltaMin(delta) {
+        if (delta === null || delta === undefined) return "Karşılaştırma için yetersiz veri";
+        if (Math.abs(delta) < 10) return "Önceki döneme yakın seyrediyor";
+        return `${delta > 0 ? "+" : ""}${fmtMin(delta)} (${delta > 0 ? "artış" : "azalış"})`;
+      }
+
+      window.renderSmartAnalysisScreen = function () {
+        const statsView = document.getElementById("view-stats");
+        if (!statsView || !window.YusufCore || !window.YusufCore.getWeeklySummary) return;
+
+        let host = document.getElementById("smartAnalysisHost47");
+        if (!host) {
+          host = document.createElement("div");
+          host.id = "smartAnalysisHost47";
+          host.style.cssText = "display:flex;flex-direction:column;gap:12px;margin-bottom:16px;";
+          statsView.prepend(host);
+        }
+
+        const Core = window.YusufCore;
+        const today = Core.getTrDateKey();
+        const weekly = Core.getWeeklySummary(today);
+        const sleepAn = Core.getSleepAnalysis(today);
+        const feedAn = Core.getFeedingAnalysis(today);
+        const trendAn = Core.getTrendAnalysis(today);
+        const dailyIns = Core.getDailyInsights(today);
+
+        const maxSleepBar = Math.max(60, ...weekly.days.map(d => d.sleepTotalMin || 0));
+        const maxFeedBar = Math.max(1, ...weekly.days.map(d => d.feedsCount || 0));
+
+        const badgeBg = weekly.sufficiencyLevel === "high" ? "var(--sage-bg)" : (weekly.sufficiencyLevel === "insufficient" ? "var(--rose-bg)" : "var(--amber-bg)");
+        const badgeCol = weekly.sufficiencyLevel === "high" ? "var(--sage)" : (weekly.sufficiencyLevel === "insufficient" ? "var(--rose)" : "var(--amber)");
+
+        host.innerHTML = `
+          <!-- 8. Veri Yeterliligi Gostergesi & 1. Haftalik Genel Degerlendirme -->
+          <div class="yd-card" style="background:linear-gradient(145deg,#fffdf9 0%,#f2ece1 100%);">
+            <div class="yd-sec-head">
+              <span class="yd-sec-title">🧠 Akıllı Analiz · Son 7 Gün</span>
+              <span style="padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;background:${badgeBg};color:${badgeCol};">${weekly.sufficiencyLabel}</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+              Dönem: <strong>${weekly.periodStart}</strong> – <strong>${weekly.periodEnd}</strong> · Ortalamalar yalnızca kayıt girilen <strong>${weekly.recordedDays} gün</strong> üzerinden hesaplanır.
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:1.45;">
+              ${dailyIns.items.map(line => `<div>• ${line}</div>`).join("")}
+            </div>
+          </div>
+
+          <!-- 2. Uyku Analizi -->
+          <div class="yd-card">
+            <div class="yd-sec-head">
+              <span class="yd-sec-title" style="color:var(--lavender);">😴 Uyku Analizi (Son 7 Gün)</span>
+              <span style="font-size:11px;color:var(--muted);">${weekly.sleep.activeDays} kayıtlı gün</span>
+            </div>
+            ${!sleepAn.hasEnoughData
+              ? `<div style="font-size:13px;color:var(--muted);">Son 7 günde analiz edilecek uyku kaydı bulunmuyor.</div>`
+              : `
+                <div class="yd-sum-grid" style="margin-bottom:8px;">
+                  <div class="yd-sum-item sleep"><span class="yd-sum-lbl">Günlük Ortalama</span><span class="yd-sum-val">${fmtMin(weekly.sleep.avgDailyMin)}</span><span class="yd-sum-sub">Gündüz: ${fmtMin(weekly.sleep.dayMin)} · Gece: ${fmtMin(weekly.sleep.nightMin)}</span></div>
+                  <div class="yd-sum-item sleep"><span class="yd-sum-lbl">Ort. Uyanıklık Aralığı</span><span class="yd-sum-val">${sleepAn.avgWakeIntervalMin ? fmtMin(sleepAn.avgWakeIntervalMin) : "Yetersiz veri"}</span><span class="yd-sum-sub">Tahmin penceresi: 105–150 dk</span></div>
+                </div>
+                <div style="font-size:12px;color:var(--muted);line-height:1.45;">
+                  • Toplam <strong>${sleepAn.sessionCount} uyku oturumu</strong> (${sleepAn.napCount} gündüz, ${sleepAn.nightCount} gece) · Ortalama oturum: <strong>${fmtMin(sleepAn.avgDurationMin)}</strong>.<br>
+                  ${sleepAn.typicalBedtime ? `• Gece uyku başlangıcı ortalaması: <strong>${sleepAn.typicalBedtime}</strong>${sleepAn.typicalWakeTime ? ` · Sabah uyanış ortalaması: <strong>${sleepAn.typicalWakeTime}</strong>` : ""}.<br>` : ""}
+                  ${weekly.sleep.dayOverDayDeltaMin !== null ? `• Kayıtlı son iki gün arası değişim: <strong>${weekly.sleep.dayOverDayDeltaMin > 0 ? "+" : ""}${fmtMin(weekly.sleep.dayOverDayDeltaMin)}</strong>.` : ""}
+                </div>
+              `}
+          </div>
+
+          <!-- 3. Beslenme Analizi -->
+          <div class="yd-card">
+            <div class="yd-sec-head">
+              <span class="yd-sec-title" style="color:var(--sage);">🤱 Beslenme Analizi (Son 7 Gün)</span>
+              <span style="font-size:11px;color:var(--muted);">${weekly.feeding.activeDays} kayıtlı gün</span>
+            </div>
+            ${!feedAn.hasEnoughData
+              ? `<div style="font-size:13px;color:var(--muted);">Son 7 günde analiz edilecek beslenme kaydı bulunmuyor.</div>`
+              : `
+                <div class="yd-sum-grid" style="margin-bottom:8px;">
+                  <div class="yd-sum-item feed"><span class="yd-sum-lbl">Günlük Ort. Öğün</span><span class="yd-sum-val">${weekly.feeding.avgDailyCount} öğün</span><span class="yd-sum-sub">Toplam: ${weekly.feeding.totalCount} öğün</span></div>
+                  <div class="yd-sum-item feed"><span class="yd-sum-lbl">Günlük Ort. Süre</span><span class="yd-sum-val">${fmtMin(weekly.feeding.avgDailyNursingMin)}</span><span class="yd-sum-sub">${feedAn.avgIntervalMin ? `Öğün arası ort: ${fmtMin(feedAn.avgIntervalMin)}` : "Aralık verisi sınırlı"}</span></div>
+                </div>
+                <div style="font-size:12px;color:var(--muted);line-height:1.45;">
+                  ${feedAn.leftPct !== null
+                    ? `• Taraf dağılımı: <strong>Sol %${feedAn.leftPct}</strong> (${fmtMin(feedAn.totalLeftMin)}) · <strong>Sağ %${feedAn.rightPct}</strong> (${fmtMin(feedAn.totalRightMin)}).`
+                    : "• Kayıtlarda taraf süresi ayrımı bulunmuyor."}
+                </div>
+              `}
+          </div>
+
+          <!-- 4. Bez ve Bakim Analizi & 5. Karin Ustu Aktivite Analizi -->
+          <div class="yd-card">
+            <div class="yd-sec-head">
+              <span class="yd-sec-title" style="color:var(--rose);">🧷 Bez, Bakım & 💪 Karın Üstü</span>
+              <span style="font-size:11px;color:var(--muted);">${weekly.recordedDays}/7 gün aktif</span>
+            </div>
+            <div class="yd-sum-grid">
+              <div class="yd-sum-item diaper">
+                <span class="yd-sum-lbl">Bez Değişimi (7 Gün)</span>
+                <span class="yd-sum-val">${weekly.care.activeDays ? `${weekly.care.totalWet} ıslak · ${weekly.care.totalPoop} kaka` : "Kayıt yok"}</span>
+                <span class="yd-sum-sub">${weekly.care.avgDailyWet !== null ? `Günlük ort: ${weekly.care.avgDailyWet} ıslak` : "Veri bekleniyor"}</span>
+              </div>
+              <div class="yd-sum-item tummy">
+                <span class="yd-sum-lbl">Karın Üstü Aktivite</span>
+                <span class="yd-sum-val">${weekly.care.tummyActiveDays ? fmtMin(weekly.care.totalTummyMin) : "Kayıt yok"}</span>
+                <span class="yd-sum-sub">${weekly.care.avgDailyTummyMin !== null ? `Kayıtlı gün ort: ${fmtMin(weekly.care.avgDailyTummyMin)}` : "Veri bekleniyor"}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Son 7 Gunun Grafikleri (Uyku & Beslenme) -->
+          <div class="yd-card">
+            <div class="yd-sec-head">
+              <span class="yd-sec-title">📊 Son 7 Gün Grafikleri</span>
+              <span style="font-size:11px;color:var(--muted);">Boş günler kesikli gösterilir</span>
+            </div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--lavender);margin-bottom:4px;">Günlük Uyku Süresi</div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);align-items:end;gap:6px;height:86px;padding:6px 0 12px;border-bottom:1px solid var(--border);">
+              ${weekly.days.map(d => {
+                const [yy, mm, dd] = d.dateKey.split("-").map(Number);
+                const lbl = new Date(yy, mm - 1, dd).toLocaleDateString("tr-TR", { weekday: "short" }).slice(0, 2);
+                const hPx = d.hasData && d.sleepTotalMin > 0 ? Math.max(8, Math.round((d.sleepTotalMin / maxSleepBar) * 54)) : 6;
+                const hrsTxt = d.sleepTotalMin > 0 ? (d.sleepTotalMin / 60).toFixed(1) + "s" : (d.hasData ? "0" : "–");
+                return `
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+                    <span style="font-size:9.5px;color:var(--muted);">${hrsTxt}</span>
+                    <div style="width:100%;max-width:24px;height:${hPx}px;border-radius:7px 7px 3px 3px;background:${d.hasData ? "var(--lavender)" : "transparent"};border:${d.hasData ? "none" : "1px dashed var(--border)"};"></div>
+                    <span style="font-size:10px;font-weight:700;color:var(--muted);">${lbl}</span>
+                  </div>`;
+              }).join("")}
+            </div>
+
+            <div style="font-size:11.5px;font-weight:700;color:var(--sage);margin:10px 0 4px;">Günlük Beslenme Öğünü</div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);align-items:end;gap:6px;height:78px;padding-top:4px;">
+              ${weekly.days.map(d => {
+                const [yy, mm, dd] = d.dateKey.split("-").map(Number);
+                const lbl = new Date(yy, mm - 1, dd).toLocaleDateString("tr-TR", { weekday: "short" }).slice(0, 2);
+                const hPx = d.hasData && d.feedsCount > 0 ? Math.max(8, Math.round((d.feedsCount / maxFeedBar) * 46)) : 6;
+                const cntTxt = d.hasData ? String(d.feedsCount) : "–";
+                return `
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+                    <span style="font-size:9.5px;color:var(--muted);">${cntTxt}</span>
+                    <div style="width:100%;max-width:24px;height:${hPx}px;border-radius:7px 7px 3px 3px;background:${d.hasData ? "var(--sage)" : "transparent"};border:${d.hasData ? "none" : "1px dashed var(--border)"};"></div>
+                    <span style="font-size:10px;font-weight:700;color:var(--muted);">${lbl}</span>
+                  </div>`;
+              }).join("")}
+            </div>
+          </div>
+
+          <!-- 7. Onceki Donemle Karsilastirma -->
+          <div class="yd-card">
+            <div class="yd-sec-head">
+              <span class="yd-sec-title">⇄ Önceki 7 Günle Karşılaştırma</span>
+              <span style="font-size:11px;color:var(--muted);">${trendAn.currentRecordedDays}g vs ${trendAn.previousRecordedDays}g</span>
+            </div>
+            ${!trendAn.comparable
+              ? `<div style="font-size:12.5px;color:var(--muted);line-height:1.45;">${trendAn.reason}</div>`
+              : `
+                <div style="font-size:12.5px;line-height:1.6;">
+                  <div>• Günlük uyku ortalaması: <strong>${fmtDeltaMin(trendAn.sleepDeltaMin)}</strong></div>
+                  <div>• Günlük beslenme ortalaması: <strong>${trendAn.feedDeltaCount !== null ? `${trendAn.feedDeltaCount > 0 ? "+" : ""}${trendAn.feedDeltaCount} öğün/gün` : "Yetersiz veri"}</strong></div>
+                  <div>• Günlük karın üstü ortalaması: <strong>${fmtDeltaMin(trendAn.tummyDeltaMin)}</strong></div>
+                </div>
+              `}
+          </div>
+        `;
+      };
+
+      // Mevcut renderDash46 ve switchTab ile otomatik guncelleme baglantisi
+      if (typeof window.renderDash46 === "function") {
+        const origDash = window.renderDash46;
+        window.renderDash46 = function () {
+          origDash();
+          try { window.renderSmartAnalysisScreen(); } catch (_) {}
+        };
+      }
+      if (typeof window.switchTab === "function") {
+        const origSwitch = window.switchTab;
+        window.switchTab = function (tab) {
+          origSwitch(tab);
+          if (tab === "stats") {
+            try { window.renderSmartAnalysisScreen(); } catch (_) {}
+          }
+        };
+      }
+      setTimeout(() => {
+        try { window.renderSmartAnalysisScreen(); } catch (_) {}
+      }, 150);
     })();
   </script>
 
