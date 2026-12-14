@@ -176,7 +176,7 @@
   }
 
   let appState = { birthDate: BIRTH_DATE, dailySummaries: {}, logs: [] };
-  let selectedDate = "2026-12-14";
+  let selectedDate = "2026-12-15";
 
   function loadLocal() {
     for (let i = 0; i < localStorage.length; i++) {
@@ -254,7 +254,7 @@
     document.getElementById("ageLine").textContent =
       `21 Temmuz 2026 doğumlu · Bugün ${calcAgeText(BIRTH_DATE)} · Seçili gün: ${calcAgeText(BIRTH_DATE, selectedDate)}`;
 
-    const presetDates = ["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14"];
+    const presetDates = ["2026-12-15"];
     const allDates = Array.from(new Set([...presetDates, ...Object.keys(appState.dailySummaries || {}), ...(appState.logs || []).map(l => l.date)])).sort();
     const chipsEl = document.getElementById("quickDays");
     chipsEl.innerHTML = allDates.map(d => {

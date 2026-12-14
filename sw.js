@@ -22,3 +22,7 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v13 - remove reset button
 
 // yusuf-takip v14 - force clean index.html
+
+// yusuf-takip v15 - clean preset dates and cache
+
+// yusuf-takip v15 - clean preset dates and cache
