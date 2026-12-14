@@ -34,3 +34,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v18 - 24h circular timeline ring
 
 // yusuf-takip v19 - keep Yusuf header at top above circular timeline
+
+// yusuf-takip v20 - instant sleep start/stop and UI update

@@ -733,7 +733,7 @@
     function backdropClose(e) { if (e.target.id === "modalBackdrop") closeSheet(); }
     function togglePastBox(id) { document.getElementById(id).classList.toggle("hidden"); }
 
-    function startSleep() { state.activeSleepStart = Date.now(); saveState(); closeSheet(); }
+    function startSleep() { state.activeSleepStart = Date.now(); if (typeof renderAll === 'function') renderAll(); if (typeof renderLivePulseCard === 'function') renderLivePulseCard(); if (typeof renderCircularTimeline === 'function') renderCircularTimeline(); if (typeof pushToSupabase === 'function') pushToSupabase(); if (typeof closeSheet === 'function') closeSheet(); }
     function stopSleep() {
       const min = Math.max(1, Math.round((Date.now() - state.activeSleepStart) / 60000));
       state.logs.push({
@@ -1107,8 +1107,8 @@
            <button type="button" onclick="quickStartFeed('Sağ')" style="padding:8px 10px;border-radius:10px;border:1px solid #cfe0cc;background:#f3f9f2;color:#2c5e24;font-size:12px;font-weight:700;cursor:pointer;">💧 Sağ Emzir</button>`;
 
       const sleepActionHtml = state.activeSleepStart
-        ? `<button type="button" onclick="stopSleep()" style="padding:8px 10px;border-radius:10px;border:none;background:#6b5b95;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">☀️ Uyandı</button>`
-        : `<button type="button" onclick="startSleep()" style="padding:8px 10px;border-radius:10px;border:none;background:#6b5b95;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">🌙 Uyudu</button>`;
+        ? `<button type="button" onclick="stopSleep(); return false;" style="padding:8px 10px;border-radius:10px;border:none;background:#d97706;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">☀️ Uyandı (Bitir)</button>`
+        : `<button type="button" onclick="startSleep(); return false;" style="padding:8px 10px;border-radius:10px;border:none;background:#6b5b95;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">🌙 Uyudu</button>`;
 
       host.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
