@@ -32,3 +32,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v17 - fix extreme sleep duration calculation
 
 // yusuf-takip v18 - 24h circular timeline ring
+
+// yusuf-takip v19 - keep Yusuf header at top above circular timeline

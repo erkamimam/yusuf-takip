@@ -1194,11 +1194,11 @@
         card.id = "circularTimelineCard";
         card.className = "card";
         card.style.marginBottom = "12px";
-        const pulse = document.getElementById("livePulseCard");
-        if (pulse && pulse.parentNode === viewHome) {
-          pulse.insertAdjacentElement("beforebegin", card);
+        const firstChild = viewHome.firstElementChild;
+        if (firstChild) {
+          firstChild.insertAdjacentElement("afterend", card);
         } else {
-          viewHome.prepend(card);
+          viewHome.appendChild(card);
         }
       }
 
