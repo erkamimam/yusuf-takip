@@ -333,7 +333,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js"></script>
+  <script src="yusuf-core.js?v=56"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -3553,213 +3553,205 @@
 
 <div id="view-ai" style="display:none;max-width:480px;margin:0 auto;padding:12px 14px 104px;"></div>
 
-  <script id="yusuf-v55-ai-module">
-    (function () {
-      let aiMessages55 = [];
-      let aiPeriod55 = 7;
-      let aiLoading55 = false;
+  
 
-      function escAi(str) {
-        return String(str || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-      }
+<script id="yusuf-v56-ai-module">
+(function () {
+  let aiMessages56 = [];
+  let aiPeriod56 = 7;
+  let aiLoading56 = false;
 
-      function formatAiText(raw) {
-        return escAi(raw)
-          .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-          .replace(/
-/g, "<br>");
-      }
+  function escAi(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
 
-      function renderMiniChart55(series) {
-        if (!Array.isArray(series) || !series.length) return "";
-        const slice = series.slice(-7);
-        const maxSleep = Math.max(60, ...slice.map(x => Number(x.sleepMin || 0)));
-        return `
-          <div style="margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--border);">
-            <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;">Son 7 Günlük Uyku Dağılımı (dk)</div>
-            <div style="display:grid;grid-template-columns:repeat(${slice.length},1fr);gap:5px;align-items:end;height:56px;">
-              ${slice.map(d => {
-                const h = d.sleepMin > 0 ? Math.max(10, Math.round((d.sleepMin / maxSleep) * 44)) : 4;
-                const col = d.hasData ? "var(--lavender)" : "var(--border)";
-                return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
-                  <div title="${d.date}: ${d.sleepMin} dk" style="width:100%;height:${h}px;background:${col};border-radius:5px;"></div>
-                  <span style="font-size:9.5px;color:var(--muted);">${d.date.slice(8)}</span>
-                </div>`;
-              }).join("")}
+  function formatAiText(raw) {
+    return escAi(raw)
+      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+      .split("\n").join("<br>");
+  }
+
+  function renderMiniChart56(series) {
+    if (!Array.isArray(series) || !series.length) return "";
+    const slice = series.slice(-7);
+    const maxSleep = Math.max(60, ...slice.map(x => Number(x.sleepMin || 0)));
+    return `
+      <div style="margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--border);">
+        <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;">Son 7 Günlük Uyku Dağılımı (dk)</div>
+        <div style="display:grid;grid-template-columns:repeat(${slice.length},1fr);gap:5px;align-items:end;height:56px;">
+          ${slice.map(d => {
+            const h = d.sleepMin > 0 ? Math.max(10, Math.round((d.sleepMin / maxSleep) * 44)) : 4;
+            const col = d.hasData ? "var(--lavender)" : "var(--border)";
+            return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+              <div title="${d.date}: ${d.sleepMin} dk" style="width:100%;height:${h}px;background:${col};border-radius:5px;"></div>
+              <span style="font-size:9.5px;color:var(--muted);">${d.date.slice(8)}</span>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>`;
+  }
+
+  window.renderYusufAiView55 = function () {
+    const container = document.getElementById("view-ai");
+    const Core = window.YusufCore;
+    if (!container) return;
+
+    const ctx = (Core && typeof Core.buildAiContextPayload === "function") ? Core.buildAiContextPayload() : null;
+    const win = ctx ? (aiPeriod56 === 30 ? ctx.windows.last30Days : ctx.windows.last7Days) : null;
+    const prevWin = ctx ? (aiPeriod56 === 30 ? ctx.windows.previous30Days : ctx.windows.previous7Days) : null;
+
+    const presets = [
+      "Son 7 günde uyku düzeni nasıldı?",
+      "En uzun uyku hangi gündü?",
+      "Geçen haftaya göre ne değişti?",
+      "Bugün hangi aktiviteleri yapabiliriz?"
+    ];
+
+    container.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="yd-card" style="background:linear-gradient(145deg,#f7f4fc 0%,#eef5f0 100%);">
+          <div class="yd-sec-head">
+            <div>
+              <div style="font-size:16px;font-weight:800;color:var(--lavender);">✨ Yusuf AI</div>
+              <div style="font-size:11.5px;color:var(--muted);">Kayıtlara dayalı yapay zekâ değerlendirmesi</div>
             </div>
-          </div>`;
-      }
+            <button type="button" class="pill" style="padding:4px 10px;font-size:11px;" onclick="closeYusufAi55()">← Ana Sayfa</button>
+          </div>
 
-      window.renderYusufAiView55 = function () {
-        const container = document.getElementById("view-ai");
-        const Core = window.YusufCore;
-        if (!container || !Core) return;
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px;">
+            <button type="button" onclick="runAiPeriodAnalysis55(7)" style="padding:9px;border-radius:12px;border:1.5px solid ${aiPeriod56 === 7 ? "var(--lavender)" : "var(--border)"};background:${aiPeriod56 === 7 ? "var(--lavender)" : "var(--card)"};color:${aiPeriod56 === 7 ? "#fff" : "var(--text)"};font-size:12px;font-weight:800;cursor:pointer;">📊 Son 7 Gün Analizi</button>
+            <button type="button" onclick="runAiPeriodAnalysis55(30)" style="padding:9px;border-radius:12px;border:1.5px solid ${aiPeriod56 === 30 ? "var(--lavender)" : "var(--border)"};background:${aiPeriod56 === 30 ? "var(--lavender)" : "var(--card)"};color:${aiPeriod56 === 30 ? "#fff" : "var(--text)"};font-size:12px;font-weight:800;cursor:pointer;">📅 Son 30 Gün Analizi</button>
+          </div>
 
-        const ctx = Core.buildAiContextPayload ? Core.buildAiContextPayload() : null;
-        const win = ctx ? (aiPeriod55 === 30 ? ctx.windows.last30Days : ctx.windows.last7Days) : null;
-        const prevWin = ctx ? (aiPeriod55 === 30 ? ctx.windows.previous30Days : ctx.windows.previous7Days) : null;
+          ${win ? `
+            <div class="yd-sum-grid" style="margin-top:9px;">
+              <div class="yd-sum-item" style="background:var(--card);border:1px solid var(--border);">
+                <span class="yd-sum-lbl">😴 Ort. Günlük Uyku</span>
+                <span class="yd-sum-val">${win.sleep.avgDailyMin !== null ? win.sleep.avgDailyMin + " dk" : "Veri yok"}</span>
+                <span class="yd-sum-sub">Önceki ${aiPeriod56} gün: ${prevWin && prevWin.sleep.avgDailyMin !== null ? prevWin.sleep.avgDailyMin + " dk" : "—"}</span>
+              </div>
+              <div class="yd-sum-item" style="background:var(--card);border:1px solid var(--border);">
+                <span class="yd-sum-lbl">🤱 Ort. Beslenme</span>
+                <span class="yd-sum-val">${win.feeding.avgDailyCount !== null ? win.feeding.avgDailyCount + " öğün" : "Veri yok"}</span>
+                <span class="yd-sum-sub">Kayıtlı gün: ${win.activeDays}/${aiPeriod56} (${win.missingDays} eksik)</span>
+              </div>
+            </div>
+            ${renderMiniChart56(win.dailySeries)}
+          ` : ""}
+        </div>
 
-        const presets = [
-          "Son 7 günde uyku düzeni nasıldı?",
-          "En uzun uyku hangi gündü?",
-          "Geçen haftaya göre ne değişti?",
-          "Bugün hangi aktiviteleri yapabiliriz?"
-        ];
+        <div class="yd-card">
+          <div class="yd-sec-head">
+            <span class="yd-sec-title">💬 Yusuf'a Sor</span>
+            ${aiMessages56.length ? `<button type="button" onclick="clearYusufAiChat55()" style="background:none;border:none;font-size:11px;color:var(--muted);cursor:pointer;">Temizle</button>` : ""}
+          </div>
 
-        container.innerHTML = `
-          <div style="display:flex;flex-direction:column;gap:12px;">
-            <!-- Ust Baslik ve Donem Analizi Karti -->
-            <div class="yd-card" style="background:linear-gradient(145deg,#f7f4fc 0%,#eef5f0 100%);">
-              <div class="yd-sec-head">
-                <div>
-                  <div style="font-size:16px;font-weight:800;color:var(--lavender);">✨ Yusuf AI</div>
-                  <div style="font-size:11.5px;color:var(--muted);">Kayıtlara dayalı yapay zekâ değerlendirmesi</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+            ${presets.map(q => `
+              <button type="button" onclick="sendYusufAiQuestion55('${escAi(q)}')" style="border:1px solid var(--border);background:var(--bg);border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:700;color:var(--text);cursor:pointer;text-align:left;">${escAi(q)}</button>
+            `).join("")}
+          </div>
+
+          <div id="yusuf-ai-chat-feed" style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;margin-bottom:10px;">
+            ${aiMessages56.length === 0
+              ? `<div style="padding:10px 12px;border-radius:14px;background:var(--bg);font-size:12.5px;color:var(--muted);line-height:1.45;">Hazır sorulardan birini seçin veya kendi sorunuzu yazın.</div>`
+              : aiMessages56.map(m => `
+                <div style="padding:10px 12px;border-radius:14px;background:${m.role === "user" ? "var(--lavender-bg)" : (m.isError ? "#fdecec" : "var(--bg)")};border:1px solid var(--border);font-size:12.5px;line-height:1.5;color:${m.isError ? "#9b2c2c" : "var(--text)"};">
+                  <div style="font-size:10.5px;font-weight:800;margin-bottom:3px;color:${m.role === "user" ? "var(--lavender)" : "var(--sage)"};">${m.role === "user" ? "Siz" : "✨ Yusuf AI"}</div>
+                  <div>${formatAiText(m.text)}</div>
                 </div>
-                <button type="button" class="pill" style="padding:4px 10px;font-size:11px;" onclick="closeYusufAi55()">← Ana Sayfa</button>
-              </div>
+              `).join("")}
+            ${aiLoading56 ? `<div style="padding:10px 12px;border-radius:14px;background:var(--bg);font-size:12px;color:var(--lavender);font-weight:700;">⏳ Kayıtlar inceleniyor...</div>` : ""}
+          </div>
 
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px;">
-                <button type="button" onclick="runAiPeriodAnalysis55(7)" style="padding:9px;border-radius:12px;border:1.5px solid ${aiPeriod55 === 7 ? "var(--lavender)" : "var(--border)"};background:${aiPeriod55 === 7 ? "var(--lavender)" : "var(--card)"};color:${aiPeriod55 === 7 ? "#fff" : "var(--text)"};font-size:12px;font-weight:800;cursor:pointer;">📊 Son 7 Gün Analizi</button>
-                <button type="button" onclick="runAiPeriodAnalysis55(30)" style="padding:9px;border-radius:12px;border:1.5px solid ${aiPeriod55 === 30 ? "var(--lavender)" : "var(--border)"};background:${aiPeriod55 === 30 ? "var(--lavender)" : "var(--card)"};color:${aiPeriod55 === 30 ? "#fff" : "var(--text)"};font-size:12px;font-weight:800;cursor:pointer;">📅 Son 30 Gün Analizi</button>
-              </div>
+          <form onsubmit="submitYusufAiForm55(event)" style="display:flex;gap:6px;">
+            <input type="text" id="yusuf-ai-input-55" placeholder="Sorunuzu yazın..." style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);font-size:12.5px;" ${aiLoading56 ? "disabled" : ""}>
+            <button type="submit" class="yd-live-btn" style="flex:0 0 auto;background:var(--lavender);" ${aiLoading56 ? "disabled" : ""}>Sor</button>
+          </form>
+        </div>
+      </div>`;
+  };
 
-              ${win ? `
-                <div class="yd-sum-grid" style="margin-top:9px;">
-                  <div class="yd-sum-item" style="background:var(--card);border:1px solid var(--border);">
-                    <span class="yd-sum-lbl">😴 Ort. Günlük Uyku</span>
-                    <span class="yd-sum-val">${win.sleep.avgDailyMin !== null ? win.sleep.avgDailyMin + " dk" : "Veri yok"}</span>
-                    <span class="yd-sum-sub">Önceki ${aiPeriod55} gün: ${prevWin && prevWin.sleep.avgDailyMin !== null ? prevWin.sleep.avgDailyMin + " dk" : "—"}</span>
-                  </div>
-                  <div class="yd-sum-item" style="background:var(--card);border:1px solid var(--border);">
-                    <span class="yd-sum-lbl">🤱 Ort. Beslenme</span>
-                    <span class="yd-sum-val">${win.feeding.avgDailyCount !== null ? win.feeding.avgDailyCount + " öğün" : "Veri yok"}</span>
-                    <span class="yd-sum-sub">Kayıtlı gün: ${win.activeDays}/${aiPeriod55} (${win.missingDays} eksik)</span>
-                  </div>
-                </div>
-                ${renderMiniChart55(win.dailySeries)}
-              ` : ""}
+  window.openYusufAi55 = function (initialQuestion) {
+    document.querySelectorAll('[id^="view-"]').forEach(el => {
+      if (el.id !== "view-ai") el.style.display = "none";
+    });
+    let vAi = document.getElementById("view-ai");
+    if (!vAi) {
+      vAi = document.createElement("div");
+      vAi.id = "view-ai";
+      document.body.appendChild(vAi);
+    }
+    vAi.style.cssText = "display:block !important;max-width:480px;margin:0 auto;padding:12px 14px 104px;";
+    window.renderYusufAiView55();
+    window.scrollTo(0, 0);
+    if (initialQuestion) {
+      window.sendYusufAiQuestion55(initialQuestion);
+    }
+  };
 
-              <div style="margin-top:8px;font-size:11px;color:var(--muted);line-height:1.4;">
-                ℹ️ Yalnızca özet kayıt metrikleri analiz edilir; fotoğraflar ve kişisel bilgiler paylaşılmaz. Tıbbi teşhis veya tedavi önerisi sunulmaz.
-              </div>
-            </div>
+  window.closeYusufAi55 = function () {
+    const vAi = document.getElementById("view-ai");
+    if (vAi) vAi.style.display = "none";
+    const home = document.getElementById("view-home");
+    if (home) home.style.display = "";
+    if (typeof window.switchTab === "function") window.switchTab("home");
+  };
 
-            <!-- Yusuf'a Sor Sohbet Alani -->
-            <div class="yd-card">
-              <div class="yd-sec-head">
-                <span class="yd-sec-title">💬 Yusuf'a Sor</span>
-                ${aiMessages55.length ? `<button type="button" onclick="clearYusufAiChat55()" style="background:none;border:none;font-size:11px;color:var(--muted);cursor:pointer;">Temizle</button>` : ""}
-              </div>
+  window.clearYusufAiChat55 = function () {
+    aiMessages56 = [];
+    window.renderYusufAiView55();
+  };
 
-              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-                ${presets.map(q => `
-                  <button type="button" onclick="sendYusufAiQuestion55('${escAi(q)}')" style="border:1px solid var(--border);background:var(--bg);border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:700;color:var(--text);cursor:pointer;text-align:left;">${escAi(q)}</button>
-                `).join("")}
-              </div>
+  window.runAiPeriodAnalysis55 = async function (days) {
+    if (aiLoading56) return;
+    aiPeriod56 = days;
+    aiLoading56 = true;
+    aiMessages56.push({ role: "user", text: `Son ${days} günlük kayıtları analiz et.` });
+    window.renderYusufAiView55();
+    if (!window.YusufCore || typeof window.YusufCore.askYusufAi !== "function") {
+      aiLoading56 = false;
+      aiMessages56.push({ role: "ai", text: "Yeni sürüm yükleniyor, lütfen sayfayı yenileyin (Cmd+Shift+R).", isError: true });
+      window.renderYusufAiView55();
+      return;
+    }
+    const res = await window.YusufCore.askYusufAi({ mode: "period_analysis", periodDays: days });
+    aiLoading56 = false;
+    aiMessages56.push({ role: "ai", text: res.ok ? res.answer : res.error, isError: !res.ok });
+    window.renderYusufAiView55();
+  };
 
-              <div id="yusuf-ai-chat-feed" style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;margin-bottom:10px;">
-                ${aiMessages55.length === 0
-                  ? `<div style="padding:10px 12px;border-radius:14px;background:var(--bg);font-size:12.5px;color:var(--muted);line-height:1.45;">Yukarıdaki hazır sorulardan birini seçin veya Yusuf'un uyku, beslenme ve aktivite kayıtlarıyla ilgili kendi sorunuzu yazın.</div>`
-                  : aiMessages55.map(m => `
-                    <div style="padding:10px 12px;border-radius:14px;background:${m.role === "user" ? "var(--lavender-bg)" : (m.isError ? "#fdecec" : "var(--bg)")};border:1px solid var(--border);font-size:12.5px;line-height:1.5;color:${m.isError ? "#9b2c2c" : "var(--text)"};">
-                      <div style="font-size:10.5px;font-weight:800;margin-bottom:3px;color:${m.role === "user" ? "var(--lavender)" : "var(--sage)"};">${m.role === "user" ? "Siz" : "✨ Yusuf AI"}</div>
-                      <div>${formatAiText(m.text)}</div>
-                    </div>
-                  `).join("")}
-                ${aiLoading55 ? `<div style="padding:10px 12px;border-radius:14px;background:var(--bg);font-size:12px;color:var(--lavender);font-weight:700;">⏳ Kayıtlar inceleniyor ve yanıt hazırlanıyor...</div>` : ""}
-              </div>
+  window.sendYusufAiQuestion55 = async function (q) {
+    const cleanQ = String(q || "").trim();
+    if (!cleanQ || aiLoading56) return;
+    aiLoading56 = true;
+    aiMessages56.push({ role: "user", text: cleanQ });
+    window.renderYusufAiView55();
+    if (!window.YusufCore || typeof window.YusufCore.askYusufAi !== "function") {
+      aiLoading56 = false;
+      aiMessages56.push({ role: "ai", text: "Yeni sürüm yükleniyor, lütfen sayfayı yenileyin (Cmd+Shift+R).", isError: true });
+      window.renderYusufAiView55();
+      return;
+    }
+    const res = await window.YusufCore.askYusufAi({ mode: "chat", question: cleanQ, periodDays: aiPeriod56 });
+    aiLoading56 = false;
+    aiMessages56.push({ role: "ai", text: res.ok ? res.answer : res.error, isError: !res.ok });
+    window.renderYusufAiView55();
+  };
 
-              <form onsubmit="submitYusufAiForm55(event)" style="display:flex;gap:6px;">
-                <input type="text" id="yusuf-ai-input-55" placeholder="Örn: Son 7 günde uyku düzeni nasıldı?" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);font-size:12.5px;" ${aiLoading55 ? "disabled" : ""}>
-                <button type="submit" class="yd-live-btn" style="flex:0 0 auto;background:var(--lavender);" ${aiLoading55 ? "disabled" : ""}>Sor</button>
-              </form>
-            </div>
-          </div>`;
-      };
-
-      window.openYusufAi55 = function (initialQuestion) {
-        document.querySelectorAll('[id^="view-"]').forEach(el => {
-          if (el.id !== "view-ai") el.style.display = "none";
-        });
-        const vAi = document.getElementById("view-ai");
-        if (vAi) vAi.style.cssText = "display:block !important;max-width:480px;margin:0 auto;padding:12px 14px 104px;";
-        window.renderYusufAiView55();
-        window.scrollTo(0, 0);
-        if (initialQuestion) {
-          window.sendYusufAiQuestion55(initialQuestion);
-        }
-      };
-
-      window.closeYusufAi55 = function () {
-        const vAi = document.getElementById("view-ai");
-        if (vAi) vAi.style.display = "none";
-        if (typeof window.switchTab === "function") window.switchTab("home");
-      };
-
-      window.clearYusufAiChat55 = function () {
-        aiMessages55 = [];
-        window.renderYusufAiView55();
-      };
-
-      window.runAiPeriodAnalysis55 = async function (days) {
-        if (aiLoading55) return;
-        aiPeriod55 = days;
-        aiLoading55 = true;
-        aiMessages55.push({ role: "user", text: `Son ${days} günlük kayıtları analiz et ve önceki dönemle karşılaştır.` });
-        window.renderYusufAiView55();
-
-        const res = await window.YusufCore.askYusufAi({ mode: "period_analysis", periodDays: days });
-        aiLoading55 = false;
-        if (res.ok) {
-          aiMessages55.push({ role: "ai", text: res.answer });
-        } else {
-          aiMessages55.push({ role: "ai", text: res.error, isError: true });
-        }
-        window.renderYusufAiView55();
-      };
-
-      window.sendYusufAiQuestion55 = async function (q) {
-        const cleanQ = String(q || "").trim();
-        if (!cleanQ || aiLoading55) return;
-        aiLoading55 = true;
-        aiMessages55.push({ role: "user", text: cleanQ });
-        window.renderYusufAiView55();
-
-        const res = await window.YusufCore.askYusufAi({ mode: "chat", question: cleanQ, periodDays: aiPeriod55 });
-        aiLoading55 = false;
-        if (res.ok) {
-          aiMessages55.push({ role: "ai", text: res.answer });
-        } else {
-          aiMessages55.push({ role: "ai", text: res.error, isError: true });
-        }
-        window.renderYusufAiView55();
-      };
-
-      window.submitYusufAiForm55 = function (e) {
-        if (e) e.preventDefault();
-        const inp = document.getElementById("yusuf-ai-input-55");
-        if (!inp || !inp.value.trim()) return;
-        const q = inp.value.trim();
-        inp.value = "";
-        window.sendYusufAiQuestion55(q);
-      };
-
-      // Mevcut alt menu sekmelerine basildiginda view-ai ekranini kapat
-      document.addEventListener("click", function (ev) {
-        const btn = ev.target.closest("button, a");
-        if (!btn) return;
-        const txt = (btn.textContent || "").trim();
-        if (txt.includes("Ana Sayfa") || txt.includes("Zaman Çizelgesi") || txt.includes("İstatistikler") || txt.includes("Gelişim")) {
-          const vAi = document.getElementById("view-ai");
-          if (vAi) vAi.style.display = "none";
-        }
-      }, true);
-    })();
-  </script>
-
+  window.submitYusufAiForm55 = function (e) {
+    if (e) e.preventDefault();
+    const inp = document.getElementById("yusuf-ai-input-55");
+    if (!inp || !inp.value.trim()) return;
+    const q = inp.value.trim();
+    inp.value = "";
+    window.sendYusufAiQuestion55(q);
+  };
+})();
+</script>
 </body>
 </html>
