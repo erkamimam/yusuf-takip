@@ -1349,6 +1349,200 @@
     }, onStatus);
   }
 
+
+  // =========================================================================
+  // YUSUF AI VERI HAZIRLAMA VE SUPABASE EDGE FUNCTION ISTEMCISI (v55)
+  // =========================================================================
+
+  function computeWindowStats(days, refDateKey) {
+    const endKey = refDateKey || getTrDateKey();
+    const [y, m, d] = endKey.split("-").map(Number);
+    const dailySeries = [];
+    let sleepTotal = 0, sleepDays = 0;
+    let feedTotal = 0, feedDays = 0;
+    let wetTotal = 0, poopTotal = 0, diaperDays = 0;
+    let tummyTotal = 0, tummyDays = 0;
+    let activeDays = 0;
+    let longestSleepDay = null;
+
+    for (let i = days - 1; i >= 0; i--) {
+      const dt = new Date(Date.UTC(y, m - 1, d - i));
+      const key = dt.toISOString().slice(0, 10);
+      const met = computeCompletedDayMetrics(key);
+      if (met.hasData) activeDays += 1;
+      if (met.sleepTotalMin > 0) {
+        sleepTotal += met.sleepTotalMin;
+        sleepDays += 1;
+        if (!longestSleepDay || met.sleepTotalMin > longestSleepDay.minutes) {
+          longestSleepDay = { date: key, minutes: met.sleepTotalMin };
+        }
+      }
+      if (met.feedCount > 0) {
+        feedTotal += met.feedCount;
+        feedDays += 1;
+      }
+      if (met.wetDiapers > 0 || met.poopCount > 0) {
+        wetTotal += met.wetDiapers;
+        poopTotal += met.poopCount;
+        diaperDays += 1;
+      }
+      if (met.tummyMin > 0) {
+        tummyTotal += met.tummyMin;
+        tummyDays += 1;
+      }
+      dailySeries.push({
+        date: key,
+        hasData: met.hasData,
+        sleepMin: met.sleepTotalMin,
+        feedCount: met.feedCount,
+        wetDiapers: met.wetDiapers,
+        poopCount: met.poopCount,
+        tummyMin: met.tummyMin
+      });
+    }
+
+    return {
+      periodDays: days,
+      activeDays,
+      missingDays: days - activeDays,
+      sleep: {
+        recordedDays: sleepDays,
+        totalMin: sleepTotal,
+        avgDailyMin: sleepDays > 0 ? Math.round(sleepTotal / sleepDays) : null,
+        longestSleepDay
+      },
+      feeding: {
+        recordedDays: feedDays,
+        totalCount: feedTotal,
+        avgDailyCount: feedDays > 0 ? Number((feedTotal / feedDays).toFixed(1)) : null
+      },
+      care: {
+        diaperRecordedDays: diaperDays,
+        totalWet: wetTotal,
+        totalPoop: poopTotal,
+        tummyRecordedDays: tummyDays,
+        totalTummyMin: tummyTotal
+      },
+      dailySeries
+    };
+  }
+
+  function shiftDateKey(dateKey, deltaDays) {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function buildAiContextPayload(refDateKey) {
+    const today = refDateKey || getTrDateKey();
+    const ageInfo = typeof getAgeMonthsAndDays === "function"
+      ? getAgeMonthsAndDays(today)
+      : { hasBirthDate: true, label: calcAgeText(today), period: "4-6" };
+
+    const last7 = computeWindowStats(7, today);
+    const prev7 = computeWindowStats(7, shiftDateKey(today, -7));
+    const last30 = computeWindowStats(30, today);
+    const prev30 = computeWindowStats(30, shiftDateKey(today, -30));
+
+    const weekly = getWeeklySummary(today);
+    const sleepAn = getSleepAnalysis(today);
+    const feedAn = getFeedingAnalysis(today);
+    const devData = typeof getDevelopmentCenterData === "function"
+      ? getDevelopmentCenterData(ageInfo.period, today)
+      : null;
+
+    // Yalnizca gerekli anonimlestirilmis/ozet veriler gonderilir (fotograflar ve ozel kimlik bilgileri haric)
+    return {
+      referenceDate: today,
+      babyAge: ageInfo.hasBirthDate ? ageInfo.label : "Doğum tarihi girilmedi",
+      agePeriod: ageInfo.period || "bilinmiyor",
+      windows: {
+        last7Days: last7,
+        previous7Days: prev7,
+        last30Days: last30,
+        previous30Days: prev30
+      },
+      existingSmartAnalysis: {
+        weeklySummary: weekly,
+        sleepAnalysis: {
+          avgDailyMin: sleepAn.avgDailyMin,
+          avgSessionMin: sleepAn.avgSessionMin,
+          longestSession: sleepAn.longestSession,
+          nightRatioPct: sleepAn.nightRatioPct
+        },
+        feedingAnalysis: {
+          avgDailyCount: feedAn.avgDailyCount,
+          avgIntervalMin: feedAn.avgIntervalMin,
+          leftPct: feedAn.leftPct,
+          rightPct: feedAn.rightPct
+        }
+      },
+      developmentContext: devData ? {
+        activePeriod: devData.activePeriod,
+        observedCount: devData.summary.totalObserved,
+        completedCount: devData.summary.totalCompleted,
+        suggestedActivities: devData.activities.map(a => ({
+          title: a.title,
+          category: a.category,
+          duration: a.duration,
+          materials: a.materials
+        }))
+      } : null
+    };
+  }
+
+  async function askYusufAi({ mode = "chat", question = "", periodDays = 7, refDateKey } = {}) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return { ok: false, error: "İnternet bağlantısı bulunmuyor. Yusuf AI için çevrimiçi bağlantı gereklidir." };
+    }
+
+    const cfg = getCloudConfig();
+    if (!cfg.url || !cfg.key) {
+      return { ok: false, error: "Supabase bağlantısı yapılandırılmamış. Sağ üstteki bulut (☁️) ikonundan proje ayarlarını kaydedin." };
+    }
+
+    const cleanUrl = cfg.url.replace(/\/+$/, "");
+    const fnUrl = `${cleanUrl}/functions/v1/yusuf-ai`;
+    const context = buildAiContextPayload(refDateKey);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 22000);
+
+    try {
+      const resp = await fetch(fnUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": cfg.key,
+          "Authorization": `Bearer ${cfg.key}`
+        },
+        body: JSON.stringify({ mode, question, periodDays, context }),
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || data.error) {
+        return {
+          ok: false,
+          error: data.error || `Yusuf AI servisine ulaşılamadı (HTTP ${resp.status}).`
+        };
+      }
+      return {
+        ok: true,
+        answer: data.answer,
+        model: data.model || "",
+        context
+      };
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (err && err.name === "AbortError") {
+        return { ok: false, error: "İstek zaman aşımına uğradı (22 sn). Lütfen tekrar deneyin." };
+      }
+      return { ok: false, error: "Yusuf AI Edge Function bağlantısı kurulamadı. Fonksiyonun yayında olduğunu kontrol edin." };
+    }
+  }
+
   global.YusufCore = {
     LEGACY_STORAGE_KEY,
     BACKUP_STORAGE_KEY,
@@ -1374,6 +1568,8 @@
     getTrendAnalysis,
     getDailyInsights,
     getDailyAssistant,
+    buildAiContextPayload,
+    askYusufAi,
     getAgeMonthsAndDays,
     getDevelopmentCenterData,
     saveMilestoneStatus,
