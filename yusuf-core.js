@@ -1491,6 +1491,22 @@
     };
   }
 
+  function getCloudConfig() {
+    let url = "https://mgkplqxwmnvhikymvcrn.supabase.co";
+    let anonKey = "";
+    try {
+      const rawCfg = localStorage.getItem("yusuf_cloud_cfg") || localStorage.getItem("sb_config");
+      if (rawCfg) {
+        const parsed = JSON.parse(rawCfg);
+        if (parsed && parsed.url) url = parsed.url;
+        if (parsed && (parsed.anonKey || parsed.key)) anonKey = parsed.anonKey || parsed.key;
+      }
+      url = localStorage.getItem("yusuf_sb_url") || localStorage.getItem("supabase_url") || url;
+      anonKey = localStorage.getItem("yusuf_sb_key") || localStorage.getItem("supabase_anon_key") || anonKey;
+    } catch (_) {}
+    return { url: String(url || "").trim().replace(/\/+$/, ""), anonKey: String(anonKey || "").trim() };
+  }
+
   async function askYusufAi({ mode = "chat", question = "", periodDays = 7, refDateKey } = {}) {
     try {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
