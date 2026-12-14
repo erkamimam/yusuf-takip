@@ -333,7 +333,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=58"></script>
+  <script src="yusuf-core.js?v=59"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -3557,17 +3557,23 @@
 
 
 
-<script id="yusuf-v57-ai-module">
+
+<script id="yusuf-v59-ai-module">
 (function () {
+  // Eski Service Worker onbellegini otomatik temizle
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.getRegistrations().then(regs => {
-      regs.forEach(r => r.update());
+      regs.forEach(r => r.unregister());
     });
   }
+  if ("caches" in window) {
+    caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+  }
 
-  let aiMessages57 = [];
-  let aiPeriod57 = 7;
-  let aiLoading57 = false;
+  const FALLBACK_SUPABASE_URL = "https://mgkplqxwmnvhikymvcrn.supabase.co";
+  let aiMessages59 = [];
+  let aiPeriod59 = 7;
+  let aiLoading59 = false;
 
   function escAi(str) {
     return String(str || "")
@@ -3583,6 +3589,45 @@
       .split("\n").join("<br>");
   }
 
+  async function callEdgeFunctionDirectly59(payload) {
+    const Core = window.YusufCore;
+    let baseUrl = FALLBACK_SUPABASE_URL;
+    let anonKey = "";
+    try {
+      if (Core && typeof Core.getCloudConfig === "function") {
+        const cfg = Core.getCloudConfig();
+        if (cfg && cfg.url) baseUrl = cfg.url.replace(/\/+$/, "");
+        if (cfg && cfg.anonKey) anonKey = cfg.anonKey;
+      }
+    } catch (_) {}
+
+    const headers = { "Content-Type": "application/json" };
+    if (anonKey) {
+      headers["apikey"] = anonKey;
+      headers["Authorization"] = "Bearer " + anonKey;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    try {
+      const res = await fetch(baseUrl + "/functions/v1/yusuf-ai", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, error: data.error || ("Sunucu hatası (" + res.status + ")") };
+      }
+      return { ok: true, answer: data.answer || "Yanıt boş döndü." };
+    } catch (e) {
+      clearTimeout(timer);
+      return { ok: false, error: e.name === "AbortError" ? "Zaman aşımı (25 sn)." : ("Bağlantı hatası: " + e.message) };
+    }
+  }
+
   window.renderYusufAiView55 = function () {
     let container = document.getElementById("view-ai");
     if (!container) {
@@ -3592,8 +3637,8 @@
     }
     const Core = window.YusufCore;
     const ctx = (Core && typeof Core.buildAiContextPayload === "function") ? Core.buildAiContextPayload() : null;
-    const win = ctx ? (aiPeriod57 === 30 ? ctx.windows.last30Days : ctx.windows.last7Days) : null;
-    const prevWin = ctx ? (aiPeriod57 === 30 ? ctx.windows.previous30Days : ctx.windows.previous7Days) : null;
+    const win = ctx ? (aiPeriod59 === 30 ? ctx.windows.last30Days : ctx.windows.last7Days) : null;
+    const prevWin = ctx ? (aiPeriod59 === 30 ? ctx.windows.previous30Days : ctx.windows.previous7Days) : null;
 
     const presets = [
       "Son 7 günde uyku düzeni nasıldı?",
@@ -3614,8 +3659,8 @@
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px;">
-            <button type="button" onclick="runAiPeriodAnalysis55(7)" style="padding:9px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiPeriod57 === 7 ? "#6b5b95" : "#fff"};color:${aiPeriod57 === 7 ? "#fff" : "#2c2825"};font-size:12px;font-weight:800;cursor:pointer;">📊 Son 7 Gün Analizi</button>
-            <button type="button" onclick="runAiPeriodAnalysis55(30)" style="padding:9px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiPeriod57 === 30 ? "#6b5b95" : "#fff"};color:${aiPeriod57 === 30 ? "#fff" : "#2c2825"};font-size:12px;font-weight:800;cursor:pointer;">📅 Son 30 Gün Analizi</button>
+            <button type="button" onclick="runAiPeriodAnalysis55(7)" style="padding:9px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiPeriod59 === 7 ? "#6b5b95" : "#fff"};color:${aiPeriod59 === 7 ? "#fff" : "#2c2825"};font-size:12px;font-weight:800;cursor:pointer;">📊 Son 7 Gün Analizi</button>
+            <button type="button" onclick="runAiPeriodAnalysis55(30)" style="padding:9px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiPeriod59 === 30 ? "#6b5b95" : "#fff"};color:${aiPeriod59 === 30 ? "#fff" : "#2c2825"};font-size:12px;font-weight:800;cursor:pointer;">📅 Son 30 Gün Analizi</button>
           </div>
 
           ${win ? `
@@ -3623,12 +3668,12 @@
               <div class="yd-sum-item" style="background:#fff;border:1px solid #e6dfd5;">
                 <span class="yd-sum-lbl">😴 Ort. Günlük Uyku</span>
                 <span class="yd-sum-val">${win.sleep.avgDailyMin !== null ? win.sleep.avgDailyMin + " dk" : "Veri yok"}</span>
-                <span class="yd-sum-sub">Önceki ${aiPeriod57} gün: ${prevWin && prevWin.sleep.avgDailyMin !== null ? prevWin.sleep.avgDailyMin + " dk" : "—"}</span>
+                <span class="yd-sum-sub">Önceki ${aiPeriod59} gün: ${prevWin && prevWin.sleep.avgDailyMin !== null ? prevWin.sleep.avgDailyMin + " dk" : "—"}</span>
               </div>
               <div class="yd-sum-item" style="background:#fff;border:1px solid #e6dfd5;">
                 <span class="yd-sum-lbl">🤱 Ort. Beslenme</span>
                 <span class="yd-sum-val">${win.feeding.avgDailyCount !== null ? win.feeding.avgDailyCount + " öğün" : "Veri yok"}</span>
-                <span class="yd-sum-sub">Kayıtlı gün: ${win.activeDays}/${aiPeriod57} (${win.missingDays} eksik)</span>
+                <span class="yd-sum-sub">Kayıtlı gün: ${win.activeDays}/${aiPeriod59} (${win.missingDays} eksik)</span>
               </div>
             </div>
           ` : ""}
@@ -3637,7 +3682,7 @@
         <div class="yd-card">
           <div class="yd-sec-head">
             <span class="yd-sec-title">💬 Yusuf'a Sor</span>
-            ${aiMessages57.length ? `<button type="button" onclick="clearYusufAiChat55()" style="background:none;border:none;font-size:11px;color:#6e685f;cursor:pointer;">Temizle</button>` : ""}
+            ${aiMessages59.length ? `<button type="button" onclick="clearYusufAiChat55()" style="background:none;border:none;font-size:11px;color:#6e685f;cursor:pointer;">Temizle</button>` : ""}
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
@@ -3647,20 +3692,20 @@
           </div>
 
           <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;margin-bottom:10px;">
-            ${aiMessages57.length === 0
+            ${aiMessages59.length === 0
               ? `<div style="padding:10px 12px;border-radius:14px;background:#faf7f2;font-size:12.5px;color:#6e685f;">Hazır sorulardan birini seçin veya aşağıya kendi sorunuzu yazın.</div>`
-              : aiMessages57.map(m => `
+              : aiMessages59.map(m => `
                 <div style="padding:10px 12px;border-radius:14px;background:${m.role === "user" ? "#efecf7" : (m.isError ? "#fdecec" : "#faf7f2")};border:1px solid #e6dfd5;font-size:12.5px;line-height:1.5;color:${m.isError ? "#9b2c2c" : "#2c2825"};">
                   <div style="font-size:10.5px;font-weight:800;margin-bottom:3px;color:${m.role === "user" ? "#6b5b95" : "#4c7c59"};">${m.role === "user" ? "Siz" : "✨ Yusuf AI"}</div>
                   <div>${formatAiText(m.text)}</div>
                 </div>
               `).join("")}
-            ${aiLoading57 ? `<div style="padding:10px 12px;border-radius:14px;background:#faf7f2;font-size:12px;color:#6b5b95;font-weight:700;">⏳ Kayıtlar inceleniyor...</div>` : ""}
+            ${aiLoading59 ? `<div style="padding:10px 12px;border-radius:14px;background:#faf7f2;font-size:12px;color:#6b5b95;font-weight:700;">⏳ Kayıtlar inceleniyor...</div>` : ""}
           </div>
 
           <form onsubmit="submitYusufAiForm55(event)" style="display:flex;gap:6px;">
-            <input type="text" id="yusuf-ai-input-55" placeholder="Sorunuzu yazın..." style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid #e6dfd5;background:#faf7f2;font-size:12.5px;" ${aiLoading57 ? "disabled" : ""}>
-            <button type="submit" style="padding:10px 16px;border:none;border-radius:12px;background:#6b5b95;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;" ${aiLoading57 ? "disabled" : ""}>Sor</button>
+            <input type="text" id="yusuf-ai-input-55" placeholder="Sorunuzu yazın..." style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid #e6dfd5;background:#faf7f2;font-size:12.5px;" ${aiLoading59 ? "disabled" : ""}>
+            <button type="submit" style="padding:10px 16px;border:none;border-radius:12px;background:#6b5b95;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;" ${aiLoading59 ? "disabled" : ""}>Sor</button>
           </form>
         </div>
       </div>`;
@@ -3686,43 +3731,35 @@
   };
 
   window.clearYusufAiChat55 = function () {
-    aiMessages57 = [];
+    aiMessages59 = [];
     window.renderYusufAiView55();
   };
 
   window.runAiPeriodAnalysis55 = async function (days) {
-    if (aiLoading57) return;
-    aiPeriod57 = days;
-    aiLoading57 = true;
-    aiMessages57.push({ role: "user", text: `Son ${days} günlük kayıtları analiz et.` });
+    if (aiLoading59) return;
+    aiPeriod59 = days;
+    aiLoading59 = true;
+    aiMessages59.push({ role: "user", text: `Son ${days} günlük kayıtları analiz et.` });
     window.renderYusufAiView55();
-    if (!window.YusufCore || typeof window.YusufCore.askYusufAi !== "function") {
-      aiLoading57 = false;
-      aiMessages57.push({ role: "ai", text: "yusuf-core.js?v=58 önbellekten yenileniyor, lütfen sayfayı bir kez yenileyin.", isError: true });
-      window.renderYusufAiView55();
-      return;
-    }
-    const res = await window.YusufCore.askYusufAi({ mode: "period_analysis", periodDays: days });
-    aiLoading57 = false;
-    aiMessages57.push({ role: "ai", text: res.ok ? res.answer : res.error, isError: !res.ok });
+    const Core = window.YusufCore;
+    const context = (Core && typeof Core.buildAiContextPayload === "function") ? Core.buildAiContextPayload() : {};
+    const res = await callEdgeFunctionDirectly59({ mode: "period_analysis", periodDays: days, context });
+    aiLoading59 = false;
+    aiMessages59.push({ role: "ai", text: res.ok ? res.answer : res.error, isError: !res.ok });
     window.renderYusufAiView55();
   };
 
   window.sendYusufAiQuestion55 = async function (q) {
     const cleanQ = String(q || "").trim();
-    if (!cleanQ || aiLoading57) return;
-    aiLoading57 = true;
-    aiMessages57.push({ role: "user", text: cleanQ });
+    if (!cleanQ || aiLoading59) return;
+    aiLoading59 = true;
+    aiMessages59.push({ role: "user", text: cleanQ });
     window.renderYusufAiView55();
-    if (!window.YusufCore || typeof window.YusufCore.askYusufAi !== "function") {
-      aiLoading57 = false;
-      aiMessages57.push({ role: "ai", text: "yusuf-core.js?v=58 önbellekten yenileniyor, lütfen sayfayı bir kez yenileyin.", isError: true });
-      window.renderYusufAiView55();
-      return;
-    }
-    const res = await window.YusufCore.askYusufAi({ mode: "chat", question: cleanQ, periodDays: aiPeriod57 });
-    aiLoading57 = false;
-    aiMessages57.push({ role: "ai", text: res.ok ? res.answer : res.error, isError: !res.ok });
+    const Core = window.YusufCore;
+    const context = (Core && typeof Core.buildAiContextPayload === "function") ? Core.buildAiContextPayload() : {};
+    const res = await callEdgeFunctionDirectly59({ mode: "chat", question: cleanQ, periodDays: aiPeriod59, context });
+    aiLoading59 = false;
+    aiMessages59.push({ role: "ai", text: res.ok ? res.answer : res.error, isError: !res.ok });
     window.renderYusufAiView55();
   };
 
