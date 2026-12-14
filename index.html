@@ -2439,7 +2439,8 @@
 
         const today = todayKeyTr();
         const nowTs = Date.now();
-        const ageText = Core ? Core.calcAgeText(today) : "4 ay 24 günlük";
+        const ageInfoObj = Core && Core.getAgeMonthsAndDays ? Core.getAgeMonthsAndDays(today) : null;
+        const ageText = ageInfoObj ? ageInfoObj.label : (Core ? Core.calcAgeText(today) : "Doğum tarihi girilmedi");
         document.title = `Yusuf Takip — ${ageText}`;
 
         const longDate = new Intl.DateTimeFormat("tr-TR", {
@@ -2800,7 +2801,7 @@
           <!-- 8. Gelisim ve Saglik -->
           <div class="yd-card">
             <div class="yd-sec-head">
-              <span class="yd-sec-title">Gelişim ve Sağlık</span>
+              <span class="yd-sec-title">Gelişim ve Sağlık</span><button type="button" style="background:var(--sage-bg);border:none;color:var(--sage);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;" onclick="switchTab('development')">Gelişim Merkezi →</button>
               <button type="button" style="background:none;border:none;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;" onclick="nextTip46()">Sonraki ipucu →</button>
             </div>
             <div class="yd-health-pills">
@@ -3035,6 +3036,451 @@
       setTimeout(() => {
         try { window.renderSmartAnalysisScreen(); } catch (_) {}
       }, 150);
+    })();
+  </script>
+
+
+  <script id="yusuf-v49-development-center">
+    (function () {
+      let selectedPeriod49 = null;
+      let selectedCat49 = "all";
+      let editingMilestoneId49 = null;
+      let editingJournalId49 = null;
+      let pendingPhotoData49 = "";
+
+      function esc(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // Fotografi localStorage/Supabase kapasitesini koruyacak sekilde sikistirir
+      function compressImageFile(file) {
+        return new Promise((resolve) => {
+          if (!file) return resolve("");
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const img = new Image();
+            img.onload = function () {
+              const maxW = 640;
+              const scale = img.width > maxW ? maxW / img.width : 1;
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL("image/jpeg", 0.72));
+            };
+            img.onerror = function () { resolve(""); };
+            img.src = ev.target.result;
+          };
+          reader.onerror = function () { resolve(""); };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      window.setDevPeriod49 = function (p) {
+        selectedPeriod49 = p;
+        window.renderDevelopmentCenter();
+      };
+
+      window.setDevCategory49 = function (c) {
+        selectedCat49 = c;
+        window.renderDevelopmentCenter();
+      };
+
+      window.openMilestoneEditor49 = function (mId) {
+        editingMilestoneId49 = (editingMilestoneId49 === mId) ? null : mId;
+        window.renderDevelopmentCenter();
+      };
+
+      window.saveMilestoneForm49 = async function (mId) {
+        const statusEl = document.getElementById(`ms-status-${mId}`);
+        const dateEl = document.getElementById(`ms-date-${mId}`);
+        const noteEl = document.getElementById(`ms-note-${mId}`);
+        if (!statusEl || !window.YusufCore) return;
+        await window.YusufCore.saveMilestoneStatus(
+          mId,
+          statusEl.value,
+          dateEl ? dateEl.value : "",
+          noteEl ? noteEl.value : "",
+          st => { syncStatusText = st; }
+        );
+        state = window.YusufCore.getState();
+        editingMilestoneId49 = null;
+        window.renderDevelopmentCenter();
+        if (typeof window.renderDash46 === "function") window.renderDash46();
+      };
+
+      window.applyJournalPreset49 = function (title, cat) {
+        const tEl = document.getElementById("devj-title-49");
+        const cEl = document.getElementById("devj-cat-49");
+        if (tEl) tEl.value = title;
+        if (cEl) cEl.value = cat;
+      };
+
+      window.handleJournalPhoto49 = async function (input) {
+        const file = input && input.files && input.files[0];
+        if (!file) return;
+        pendingPhotoData49 = await compressImageFile(file);
+        const prev = document.getElementById("devj-photo-preview-49");
+        if (prev && pendingPhotoData49) {
+          prev.innerHTML = `<img src="${pendingPhotoData49}" style="width:100%;max-height:140px;object-fit:cover;border-radius:12px;margin-top:6px;">`;
+        }
+      };
+
+      window.editJournalEntry49 = function (id) {
+        const Core = window.YusufCore;
+        if (!Core) return;
+        const data = Core.getDevelopmentCenterData(selectedPeriod49);
+        const item = data.journalEntries.find(x => String(x.id) === String(id));
+        if (!item) return;
+        editingJournalId49 = item.id;
+        pendingPhotoData49 = item.photoDataUrl || "";
+        window.renderDevelopmentCenter();
+        setTimeout(() => {
+          const dEl = document.getElementById("devj-date-49");
+          const tEl = document.getElementById("devj-title-49");
+          const cEl = document.getElementById("devj-cat-49");
+          const descEl = document.getElementById("devj-desc-49");
+          if (dEl) dEl.value = item.date || "";
+          if (tEl) tEl.value = item.title || "";
+          if (cEl) cEl.value = item.category || "social";
+          if (descEl) descEl.value = item.description || "";
+        }, 20);
+      };
+
+      window.submitJournalForm49 = async function (e) {
+        if (e) e.preventDefault();
+        const Core = window.YusufCore;
+        if (!Core) return;
+        const dateVal = (document.getElementById("devj-date-49") || {}).value || Core.getTrDateKey();
+        const titleVal = ((document.getElementById("devj-title-49") || {}).value || "").trim();
+        const catVal = (document.getElementById("devj-cat-49") || {}).value || "social";
+        const descVal = ((document.getElementById("devj-desc-49") || {}).value || "").trim();
+        if (!titleVal) {
+          alert("Lütfen gelişim günlüğü için bir başlık girin.");
+          return;
+        }
+        await Core.saveJournalEntry({
+          id: editingJournalId49 || undefined,
+          date: dateVal,
+          title: titleVal,
+          category: catVal,
+          description: descVal,
+          photoDataUrl: pendingPhotoData49 || ""
+        }, st => { syncStatusText = st; });
+        state = Core.getState();
+        editingJournalId49 = null;
+        pendingPhotoData49 = "";
+        window.renderDevelopmentCenter();
+      };
+
+      window.removeJournalEntry49 = async function (id) {
+        if (!confirm("Bu gelişim günlüğü kaydını silmek istediğinize emin misiniz?")) return;
+        if (!window.YusufCore) return;
+        await window.YusufCore.deleteJournalEntry(id, st => { syncStatusText = st; });
+        state = window.YusufCore.getState();
+        window.renderDevelopmentCenter();
+      };
+
+      window.saveBirthDate49 = async function () {
+        const val = (document.getElementById("dev-birthdate-input-49") || {}).value || "";
+        if (!val) {
+          alert("Lütfen geçerli bir doğum tarihi seçin.");
+          return;
+        }
+        await window.YusufCore.setBabyBirthDate(val, st => { syncStatusText = st; });
+        state = window.YusufCore.getState();
+        selectedPeriod49 = null;
+        window.renderDevelopmentCenter();
+        if (typeof window.renderDash46 === "function") window.renderDash46();
+      };
+
+      window.renderDevelopmentCenter = function () {
+        const Core = window.YusufCore;
+        if (!Core || !Core.getDevelopmentCenterData) return;
+
+        const appRoot = document.querySelector(".app") || document.body;
+        let viewDev = document.getElementById("view-development");
+        if (!viewDev) {
+          viewDev = document.createElement("div");
+          viewDev.id = "view-development";
+          viewDev.style.display = "none";
+          appRoot.appendChild(viewDev);
+        }
+
+        // Alt menuye Gelisim sekmesi ekle (yoksa)
+        const nav = document.querySelector(".bottom-nav, nav");
+        if (nav && !nav.querySelector('[data-tab="development"]')) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "nav-btn";
+          btn.setAttribute("data-tab", "development");
+          btn.innerHTML = `<span style="font-size:18px;">🌱</span><span style="font-size:10.5px;font-weight:700;">Gelişim</span>`;
+          btn.onclick = function () { switchTab("development"); };
+          nav.appendChild(btn);
+        }
+
+        const data = Core.getDevelopmentCenterData(selectedPeriod49);
+        const age = data.ageInfo;
+        const today = Core.getTrDateKey();
+
+        // Dogum tarihi yoksa yas tahmini yapma, kullanicidan tarih iste
+        if (!age.hasBirthDate) {
+          viewDev.innerHTML = `
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div class="yd-card" style="background:linear-gradient(145deg,#fffdf9 0%,#f2ece1 100%);">
+                <div class="yd-sec-head">
+                  <span class="yd-sec-title">🌱 Gelişim Merkezi</span>
+                  <button type="button" class="pill" style="padding:4px 10px;font-size:11px;" onclick="switchTab('home')">← Ana Sayfa</button>
+                </div>
+                <div style="font-size:15px;font-weight:800;margin-bottom:6px;">Doğum Tarihi Bilgisi Gerekli</div>
+                <div style="font-size:12.5px;color:var(--muted);line-height:1.45;margin-bottom:10px;">
+                  Yaş dönemine uygun gelişim takvimi ve oyun önerilerinin doğru gösterilebilmesi için doğum tarihi gereklidir. Sistem doğum tarihi olmadan yaş tahmini yapmaz.
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <input type="date" id="dev-birthdate-input-49" value="2026-07-21" style="flex:1;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--card);">
+                  <button type="button" class="yd-live-btn" style="flex:0 0 auto;" onclick="saveBirthDate49()">Kaydet</button>
+                </div>
+              </div>
+            </div>`;
+          return;
+        }
+
+        const periods = [
+          { id: "0-3", label: "0–3 Ay" },
+          { id: "4-6", label: "4–6 Ay" },
+          { id: "7-9", label: "7–9 Ay" },
+          { id: "10-12", label: "10–12 Ay" }
+        ];
+
+        const filteredMilestones = selectedCat49 === "all"
+          ? data.periodMilestones
+          : data.periodMilestones.filter(m => m.category === selectedCat49);
+
+        const statusLabels = {
+          pending: { text: "Bekliyor", bg: "var(--soft)", col: "var(--muted)" },
+          observed: { text: "Gözlemlendi", bg: "var(--amber-bg)", col: "var(--amber)" },
+          completed: { text: "Tamamlandı", bg: "var(--sage-bg)", col: "var(--sage)" }
+        };
+
+        const catMap = Object.fromEntries(data.categories.map(c => [c.id, c]));
+
+        viewDev.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <!-- 5. Gelisim Ozeti Ust Karti -->
+            <div class="yd-card" style="background:linear-gradient(145deg,#fffdf9 0%,#f2ece1 100%);">
+              <div class="yd-sec-head">
+                <div>
+                  <div style="font-size:16px;font-weight:800;">🌱 Gelişim Merkezi</div>
+                  <div style="font-size:12px;color:var(--sage);font-weight:700;">Yusuf · ${esc(age.label)} (${esc(age.birthDate)})</div>
+                </div>
+                <button type="button" class="pill" style="padding:4px 10px;font-size:11px;" onclick="switchTab('home')">← Ana Sayfa</button>
+              </div>
+
+              <div class="yd-sum-grid" style="margin-top:8px;">
+                <div class="yd-sum-item" style="background:var(--amber-bg);color:var(--amber);">
+                  <span class="yd-sum-lbl">👀 Gözlemlenen / Tamamlanan</span>
+                  <span class="yd-sum-val">${data.summary.totalObserved} gözlem · ${data.summary.totalCompleted} tamam</span>
+                  <span class="yd-sum-sub">Kayıt oranı: %${data.summary.overallPct} (kayıt bazlı)</span>
+                </div>
+                <div class="yd-sum-item" style="background:var(--sage-bg);color:var(--sage);">
+                  <span class="yd-sum-lbl">📖 Gelişim Günlüğü</span>
+                  <span class="yd-sum-val">${data.summary.journalCount} özel an</span>
+                  <span class="yd-sum-sub">${data.journalEntries[0] ? `Son: ${esc(data.journalEntries[0].title)}` : "Henüz özel an yok"}</span>
+                </div>
+              </div>
+
+              <!-- Kategori Bazli Ilerleme Gorunumu -->
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:10px;">
+                ${data.categoryProgress.map(cp => `
+                  <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 10px;">
+                    <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
+                      <span>${cp.icon} ${cp.label.split(" ")[0]}</span>
+                      <span style="color:${cp.color};">${cp.recordedCount}/${cp.total} (%${cp.pct})</span>
+                    </div>
+                    <div style="height:5px;border-radius:999px;background:var(--soft);margin-top:5px;overflow:hidden;">
+                      <div style="height:100%;width:${cp.pct}%;background:${cp.color};border-radius:999px;"></div>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+
+              ${data.summary.upcomingTitles.length ? `
+                <div style="margin-top:9px;padding:8px 10px;border-radius:12px;background:var(--lavender-bg);font-size:11.5px;color:var(--text);">
+                  <strong>Yaklaşan Dönem Başlıkları (${data.summary.upcomingPeriod} Ay):</strong> ${esc(data.summary.upcomingTitles.slice(0, 2).join(" • "))}
+                </div>
+              ` : ""}
+
+              <div style="margin-top:8px;font-size:11px;color:var(--muted);line-height:1.4;">
+                ℹ️ Gelişim adımları kesin tarihler veya zorunlu hedefler değildir; her bebeğin gelişim hızı ve sırası kendine özgüdür.
+              </div>
+            </div>
+
+            <!-- 2. Yasa Gore Gelisim Takvimi & 1. Kategori Filtresi -->
+            <div class="yd-card">
+              <div class="yd-sec-head">
+                <span class="yd-sec-title">📅 Yaşa Göre Gelişim Takvimi</span>
+                <span style="font-size:11px;color:var(--sage);font-weight:700;">Mevcut dönem: ${age.period} Ay</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:9px;">
+                ${periods.map(p => {
+                  const isSel = p.id === data.activePeriod;
+                  const isCur = p.id === age.period;
+                  return `<button type="button" onclick="setDevPeriod49('${p.id}')" style="padding:8px 4px;border-radius:12px;border:1.5px solid ${isSel ? "#1f1c18" : "var(--border)"};background:${isSel ? "#1f1c18" : "var(--bg)"};color:${isSel ? "#fff" : "var(--text)"};font-size:11.5px;font-weight:800;cursor:pointer;">${p.label}${isCur ? " •" : ""}</button>`;
+                }).join("")}
+              </div>
+
+              <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;">
+                <button type="button" onclick="setDevCategory49('all')" style="padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:${selectedCat49 === "all" ? "var(--text)" : "var(--bg)"};color:${selectedCat49 === "all" ? "#fff" : "var(--text)"};font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;">Tümü</button>
+                ${data.categories.map(c => `
+                  <button type="button" onclick="setDevCategory49('${c.id}')" style="padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:${selectedCat49 === c.id ? c.color : c.bg};color:${selectedCat49 === c.id ? "#fff" : c.color};font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;">${c.icon} ${c.label.split(" ")[0]}</button>
+                `).join("")}
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${filteredMilestones.map(m => {
+                  const cat = catMap[m.category] || data.categories[0];
+                  const st = statusLabels[m.status] || statusLabels.pending;
+                  const isEdit = editingMilestoneId49 === m.id;
+                  return `
+                    <div style="border:1px solid var(--border);border-radius:15px;padding:10px 12px;background:var(--card);">
+                      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                        <div>
+                          <span style="font-size:10.5px;font-weight:800;color:${cat.color};">${cat.icon} ${cat.label} · ${m.ageLabel}</span>
+                          <div style="font-size:13.5px;font-weight:800;margin-top:2px;">${esc(m.title)}</div>
+                        </div>
+                        <button type="button" onclick="openMilestoneEditor49('${m.id}')" style="border:none;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;background:${st.bg};color:${st.col};cursor:pointer;white-space:nowrap;">${st.text} ✎</button>
+                      </div>
+                      <div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4;">${esc(m.desc)}</div>
+                      ${m.observedDate ? `<div style="font-size:11px;color:var(--sage);font-weight:700;margin-top:4px;">📅 Gözlem tarihi: ${esc(m.observedDate)}</div>` : ""}
+                      ${m.note ? `<div style="font-size:11.5px;color:var(--text);background:var(--bg);padding:6px 8px;border-radius:9px;margin-top:5px;">📝 ${esc(m.note)}</div>` : ""}
+                      ${isEdit ? `
+                        <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:7px;">
+                          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                            <select id="ms-status-${m.id}" style="padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--bg);font-size:12px;">
+                              <option value="pending" ${m.status === "pending" ? "selected" : ""}>Bekliyor</option>
+                              <option value="observed" ${m.status === "observed" ? "selected" : ""}>Gözlemlendi</option>
+                              <option value="completed" ${m.status === "completed" ? "selected" : ""}>Tamamlandı</option>
+                            </select>
+                            <input type="date" id="ms-date-${m.id}" value="${esc(m.observedDate || today)}" style="padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--bg);font-size:12px;">
+                          </div>
+                          <input type="text" id="ms-note-${m.id}" value="${esc(m.note)}" placeholder="Ebeveyn gözlem notu..." style="padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);font-size:12px;">
+                          <button type="button" class="yd-live-btn" onclick="saveMilestoneForm49('${m.id}')">Gözlemi Kaydet</button>
+                        </div>
+                      ` : ""}
+                    </div>`;
+                }).join("")}
+              </div>
+            </div>
+
+            <!-- 4. Aktivite ve Oyun Onerileri -->
+            <div class="yd-card">
+              <div class="yd-sec-head">
+                <span class="yd-sec-title">🧸 Aktivite ve Oyun Önerileri (${data.activePeriod} Ay)</span>
+                <span style="font-size:11px;color:var(--muted);">Gözetim altında</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${data.activities.map(act => {
+                  const cat = catMap[act.category] || data.categories[0];
+                  return `
+                    <div style="border:1px solid var(--border);border-radius:15px;padding:10px 12px;background:var(--bg);">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                        <span style="font-size:11px;font-weight:800;color:${cat.color};">${cat.icon} ${cat.label}</span>
+                        <span style="font-size:11px;color:var(--muted);font-weight:700;">⏱️ ${esc(act.duration)}</span>
+                      </div>
+                      <div style="font-size:13.5px;font-weight:800;margin-top:2px;">${esc(act.title)}</div>
+                      <div style="font-size:12px;color:var(--text);margin-top:3px;line-height:1.4;">${esc(act.desc)}</div>
+                      <div style="font-size:11.5px;color:var(--muted);margin-top:4px;"><strong>Malzemeler:</strong> ${esc(act.materials)}</div>
+                      <div style="font-size:11.5px;color:#5d3b12;background:var(--amber-bg);padding:6px 8px;border-radius:9px;margin-top:5px;">🛡️ <strong>Güvenlik:</strong> ${esc(act.safety)}</div>
+                    </div>`;
+                }).join("")}
+              </div>
+            </div>
+
+            <!-- 3. Gelisim Gunlugu -->
+            <div class="yd-card">
+              <div class="yd-sec-head">
+                <span class="yd-sec-title">📖 Gelişim Günlüğü & Özel Anlar</span>
+                <span style="font-size:11px;color:var(--muted);">${data.journalEntries.length} anı</span>
+              </div>
+
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+                ${data.journalPresets.map(pr => `
+                  <button type="button" onclick="applyJournalPreset49('${esc(pr.label)}','${pr.category}')" style="border:1px solid var(--border);background:var(--bg);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">+ ${esc(pr.label)}</button>
+                `).join("")}
+              </div>
+
+              <form onsubmit="submitJournalForm49(event)" style="display:flex;flex-direction:column;gap:7px;padding:10px;border-radius:14px;background:var(--bg);border:1px solid var(--border);margin-bottom:10px;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                  <input type="date" id="devj-date-49" value="${today}" style="padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--card);font-size:12px;">
+                  <select id="devj-cat-49" style="padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--card);font-size:12px;">
+                    ${data.categories.map(c => `<option value="${c.id}">${c.label}</option>`).join("")}
+                  </select>
+                </div>
+                <input type="text" id="devj-title-49" placeholder="Başlık (ör. İlk dönme, İlk gülümseme...)" style="padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--card);font-size:12.5px;">
+                <textarea id="devj-desc-49" rows="2" placeholder="Açıklama veya o güne ait not..." style="padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--card);font-size:12px;resize:vertical;"></textarea>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <label style="font-size:11.5px;font-weight:700;color:var(--sage);cursor:pointer;">
+                    📷 İsteğe bağlı fotoğraf ekle
+                    <input type="file" accept="image/*" onchange="handleJournalPhoto49(this)" style="display:none;">
+                  </label>
+                  <button type="submit" class="yd-live-btn" style="flex:0 0 auto;padding:8px 14px;">${editingJournalId49 ? "Anıyı Güncelle" : "Günlüğe Kaydet"}</button>
+                </div>
+                <div id="devj-photo-preview-49">${pendingPhotoData49 ? `<img src="${pendingPhotoData49}" style="width:100%;max-height:140px;object-fit:cover;border-radius:12px;">` : ""}</div>
+              </form>
+
+              ${data.journalEntries.length === 0
+                ? `<div style="font-size:12.5px;color:var(--muted);">Henüz gelişim günlüğüne kayıt eklenmemiş.</div>`
+                : `<div style="display:flex;flex-direction:column;gap:8px;">
+                    ${data.journalEntries.map(item => {
+                      const cat = catMap[item.category] || data.categories[0];
+                      return `
+                        <div style="border:1px solid var(--border);border-radius:14px;padding:10px 12px;background:var(--card);">
+                          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                            <span style="font-size:11px;font-weight:800;color:${cat.color};">${cat.icon} ${esc(item.date)} · ${cat.label}</span>
+                            <div style="display:flex;gap:5px;">
+                              <button type="button" class="pill" style="padding:3px 8px;font-size:11px;" onclick="editJournalEntry49('${item.id}')">Düzenle</button>
+                              <button type="button" class="del-btn" style="padding:3px 8px;font-size:11px;" onclick="removeJournalEntry49('${item.id}')">Sil</button>
+                            </div>
+                          </div>
+                          <div style="font-size:13.5px;font-weight:800;margin-top:3px;">${esc(item.title)}</div>
+                          ${item.description ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4;">${esc(item.description)}</div>` : ""}
+                          ${item.photoDataUrl ? `<img src="${item.photoDataUrl}" style="width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-top:6px;">` : ""}
+                        </div>`;
+                    }).join("")}
+                  </div>`}
+            </div>
+          </div>`;
+      };
+
+      // Mevcut switchTab fonksiyonuna view-development destegi bagla
+      if (typeof window.switchTab === "function") {
+        const origSwitch49 = window.switchTab;
+        window.switchTab = function (tab) {
+          const viewDev = document.getElementById("view-development");
+          if (viewDev) viewDev.style.display = (tab === "development") ? "block" : "none";
+          if (tab === "development") {
+            ["view-home", "view-timeline", "view-stats"].forEach(id => {
+              const el = document.getElementById(id);
+              if (el) el.style.display = "none";
+            });
+            document.querySelectorAll("[data-tab]").forEach(b => {
+              b.classList.toggle("active", b.getAttribute("data-tab") === "development");
+            });
+            window.renderDevelopmentCenter();
+            return;
+          }
+          origSwitch49(tab);
+        };
+      }
+
+      setTimeout(() => {
+        try { window.renderDevelopmentCenter(); } catch (_) {}
+      }, 180);
     })();
   </script>
 

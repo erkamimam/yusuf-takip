@@ -284,6 +284,22 @@
         logs: mergedLogs,
         deletedIds: mergedDeleted,
         dailySummaries: { ...(remote.dailySummaries || {}), ...(currentState.dailySummaries || {}) },
+        devCenter: {
+          milestoneRecords: {
+            ...((remote.devCenter && remote.devCenter.milestoneRecords) || {}),
+            ...((currentState.devCenter && currentState.devCenter.milestoneRecords) || {})
+          },
+          journalEntries: (() => {
+            const map = new Map();
+            [...((remote.devCenter && remote.devCenter.journalEntries) || []), ...((currentState.devCenter && currentState.devCenter.journalEntries) || [])]
+              .forEach(item => {
+                if (!item || mergedDeleted.includes(String(item.id))) return;
+                const prev = map.get(String(item.id));
+                if (!prev || Number(item.updatedAt || 0) >= Number(prev.updatedAt || 0)) map.set(String(item.id), item);
+              });
+            return Array.from(map.values());
+          })()
+        },
         activeSleepStart: currentState.activeSleepStart || remote.activeSleepStart || null,
         activeFeedSession: currentState.activeFeedSession || remote.activeFeedSession || null,
         activeFeedStart: currentState.activeFeedStart || remote.activeFeedStart || null,
@@ -1023,6 +1039,316 @@
     };
   }
 
+
+  // =========================================================================
+  // GELISIM MERKEZI MOTORU (v49) - Cevrimdisi, Geriye Donuk Uyumlu
+  // =========================================================================
+
+  const DEV_CATEGORIES = [
+    { id: "motor", label: "Fiziksel ve Motor Gelişim", icon: "💪", color: "#c68538", bg: "#fbf1e4" },
+    { id: "cognitive", label: "Bilişsel Gelişim", icon: "🧩", color: "#6b5b95", bg: "#efecf7" },
+    { id: "language", label: "Dil ve İletişim Gelişimi", icon: "🗣️", color: "#4976a3", bg: "#e9f1f8" },
+    { id: "social", label: "Sosyal ve Duygusal Gelişim", icon: "💛", color: "#4c7c59", bg: "#e9f3ec" }
+  ];
+
+  const DEV_MILESTONES_CATALOG = [
+    // 0-3 Ay
+    { id: "m-0-3-head", period: "0-3", ageLabel: "0–3 Ay", category: "motor", title: "Karın üstünde başını kısa süre kaldırma", desc: "Gözlem altında karın üstü dururken başını ve göğsünü hafifçe yukarı kaldırabilir." },
+    { id: "m-0-3-track", period: "0-3", ageLabel: "0–3 Ay", category: "cognitive", title: "Hareket eden nesneleri gözle takip etme", desc: "Yüzleri ve yüksek kontrastlı nesneleri sağa sola yavaşça takip edebilir." },
+    { id: "m-0-3-coo", period: "0-3", ageLabel: "0–3 Ay", category: "language", title: "Agulama ve yumuşak sesler çıkarma", desc: "Ağlama dışında 'agu', 'ooh' gibi sesli harf denemeleri yapabilir." },
+    { id: "m-0-3-smile", period: "0-3", ageLabel: "0–3 Ay", category: "social", title: "Sosyal gülümseme", desc: "Tanıdık bir yüz veya sesle karşılaştığında bilinçli gülümsemeyle karşılık verebilir." },
+
+    // 4-6 Ay (Mevcut donem)
+    { id: "m-4-6-roll", period: "4-6", ageLabel: "4–6 Ay", category: "motor", title: "Sırtüstünden yana veya karın üstüne dönme", desc: "Oyun matı üzerinde ağırlığını aktararak yan dönme veya yuvarlanma denemeleri yapabilir." },
+    { id: "m-4-6-reach", period: "4-6", ageLabel: "4–6 Ay", category: "motor", title: "Nesnelere uzanma ve iki elle kavrama", desc: "Uzattığınız yumuşak bir oyuncağa uzanıp kavrayabilir ve ağzına götürerek keşfedebilir." },
+    { id: "m-4-6-cause", period: "4-6", ageLabel: "4–6 Ay", category: "cognitive", title: "Neden-sonuç ilişkisini fark etme", desc: "Çıngırağı salladığında ses çıktığını veya yere düşen nesneyi bakışıyla aramayı fark edebilir." },
+    { id: "m-4-6-babble", period: "4-6", ageLabel: "4–6 Ay", category: "language", title: "Ses tonuna tepki ve hece denemeleri", desc: "İsmi söylendiğinde sese yönelebilir; 'ba', 'ma', 'da' gibi sessiz-sesli kombinasyonlar deneyebilir." },
+    { id: "m-4-6-laugh", period: "4-6", ageLabel: "4–6 Ay", category: "social", title: "Kahkaha atma ve etkileşim arayışı", desc: "Oyun ve ce-ee etkinliklerinde yüksek sesle gülebilir, ebeveynin mimiklerine tepki verebilir." },
+
+    // 7-9 Ay
+    { id: "m-7-9-sit", period: "7-9", ageLabel: "7–9 Ay", category: "motor", title: "Desteksiz kısa süreli oturma", desc: "Dengeli biçimde ellerinden destek alarak veya desteksiz oturmaya başlayabilir." },
+    { id: "m-7-9-perm", period: "7-9", ageLabel: "7–9 Ay", category: "cognitive", title: "Nesne sürekliliği", desc: "Örtü altına saklanan bir oyuncağın kaybolmadığını fark edip örtüyü kaldırabilir." },
+    { id: "m-7-9-resp", period: "7-9", ageLabel: "7–9 Ay", category: "language", title: "Tekrarlı heceleme ve jestler", desc: "'Bababa', 'dedede' gibi tekrarlı heceler çıkarabilir ve el sallama gibi hareketleri taklit edebilir." },
+    { id: "m-7-9-stranger", period: "7-9", ageLabel: "7–9 Ay", category: "social", title: "Tanıdık ve yabancıyı ayırt etme", desc: "Birincil bakım verenlere güçlü bağlılık gösterip yeni ortamlarda temkinli davranabilir." },
+
+    // 10-12 Ay
+    { id: "m-10-12-stand", period: "10-12", ageLabel: "10–12 Ay", category: "motor", title: "Tutunarak ayağa kalkma ve sıralama", desc: "Alçak ve sabit eşyalara tutunarak ayağa kalkabilir ve yan adımlar atabilir." },
+    { id: "m-10-12-pincer", period: "10-12", ageLabel: "10–12 Ay", category: "cognitive", title: "Baş ve işaret parmağıyla kavrama", desc: "Büyük ve güvenli nesneleri parmak uçlarıyla kontrollü biçimde tutabilir ve kutuya koyabilir." },
+    { id: "m-10-12-word", period: "10-12", ageLabel: "10–12 Ay", category: "language", title: "Anlamlı ilk kelime denemeleri", desc: "Basit yönergeleri ('gel', 'ver') anlayabilir ve 1–2 anlamlı kelime kullanmaya başlayabilir." },
+    { id: "m-10-12-imitate", period: "10-12", ageLabel: "10–12 Ay", category: "social", title: "Ortak dikkat ve taklit oyunları", desc: "İlgisini çeken bir nesneyi işaret ederek ebeveyniyle paylaşabilir." }
+  ];
+
+  const DEV_ACTIVITIES_CATALOG = [
+    {
+      id: "act-0-3-contrast",
+      period: "0-3",
+      category: "cognitive",
+      title: "Yüksek Kontrastlı Kart Takibi",
+      desc: "Siyah-beyaz desenli büyük kartları bebeğin görüş mesafesinde yavaşça sağa ve sola hareket ettirin.",
+      materials: "Büyük siyah-beyaz desenli kart veya bez kitap",
+      duration: "3–5 dakika",
+      safety: "Kartı göz hizasından 20–30 cm uzakta tutun; bebeğin yorulma sinyallerinde mola verin."
+    },
+    {
+      id: "act-4-6-tummy-mirror",
+      period: "4-6",
+      category: "motor",
+      title: "Kırılmaz Ayna ile Karın Üstü Oyun",
+      desc: "Oyun matı üzerinde bebeğin önüne kırılmaz bebek aynası yerleştirerek başını kaldırmasını ve uzanmasını teşvik edin.",
+      materials: "Yumuşak oyun matı, geniş kırılmaz bebek aynası",
+      duration: "5–10 dakika (gözlem altında)",
+      safety: "Her zaman doğrudan ebeveyn gözetiminde uygulayın; yatak/koltuk gibi yüksek yüzeylerde yapmayın."
+    },
+    {
+      id: "act-4-6-peekaboo",
+      period: "4-6",
+      category: "social",
+      title: "Yumuşak Tülbentle Ce-Ee Oyunu",
+      desc: "İnce, nefes alabilen pamuklu bir tülbenti kendi yüzünüze veya bebeğin eline hafifçe örtüp açarak gülümseme ve bekleme oyunu oynayın.",
+      materials: "İnce, nefes alabilen pamuklu müslin bez",
+      duration: "5 dakika",
+      safety: "Bebeğin yüzünü asla örtülü bırakmayın; yalnızca ebeveyn elindeyken anlık kullanın."
+    },
+    {
+      id: "act-4-6-sound-echo",
+      period: "4-6",
+      category: "language",
+      title: "Ses Taklidi ve Sohbet Sırası",
+      desc: "Bebeğin çıkardığı sesleri sevgiyle tekrarlayın ve cevap vermesi için birkaç saniye sessizce bekleyerek sıra alma alışkanlığı kazandırın.",
+      materials: "Malzeme gerekmez (göz teması ve ses tonu)",
+      duration: "5–8 dakika",
+      safety: "Sakin, dikkat dağıtıcı yüksek seslerden uzak bir ortam tercih edin."
+    },
+    {
+      id: "act-7-9-hidden-toy",
+      period: "7-9",
+      category: "cognitive",
+      title: "Örtü Altında Oyuncak Bulmaca",
+      desc: "Büyük bir peluş oyuncağın yarısını pamuklu bir örtünün altına saklayıp bebeğin çekip bulmasına fırsat tanıyın.",
+      materials: "Büyük tek parça peluş oyuncak, pamuklu örtü",
+      duration: "5–10 dakika",
+      safety: "Ağza sığabilecek küçük parçalı oyuncaklar kesinlikle kullanmayın."
+    },
+    {
+      id: "act-10-12-cup-stack",
+      period: "10-12",
+      category: "motor",
+      title: "Büyük Kapları İç İçe Koyma",
+      desc: "BPA içermeyen büyük silikon kapları iç içe yerleştirip çıkararak el-göz koordinasyonunu destekleyin.",
+      materials: "Büyük boy bebek silikon kapları",
+      duration: "8–10 dakika",
+      safety: "Kapların çapının bebeğin ağzına giremeyecek kadar büyük olduğundan emin olun ve gözetim altında oynatın."
+    }
+  ];
+
+  const JOURNAL_PRESETS = [
+    { label: "İlk gülümseme", category: "social" },
+    { label: "İlk dönme", category: "motor" },
+    { label: "İlk oturma", category: "motor" },
+    { label: "İlk emekleme", category: "motor" },
+    { label: "İlk adımlar", category: "motor" },
+    { label: "İlk kelimeler", category: "language" },
+    { label: "İlk ek gıda", category: "cognitive" },
+    { label: "Özel an", category: "social" }
+  ];
+
+  function getBabyBirthDate() {
+    if (currentState.birthDate === "") return "";
+    return currentState.birthDate || currentState.babyBirthDate || BIRTH_DATE_ISO;
+  }
+
+  function getAgeMonthsAndDays(refDateKey) {
+    const bDate = getBabyBirthDate();
+    if (!bDate || !/^\d{4}-\d{2}-\d{2}$/.test(bDate)) {
+      return { hasBirthDate: false, months: null, days: null, period: "4-6", label: "Doğum tarihi girilmedi" };
+    }
+    const target = refDateKey || getTrDateKey();
+    const [by, bm, bd] = bDate.split("-").map(Number);
+    const [ty, tm, td] = target.split("-").map(Number);
+    let months = (ty - by) * 12 + (tm - bm);
+    let days = td - bd;
+    if (days < 0) {
+      months -= 1;
+      days += new Date(ty, tm - 1, 0).getDate();
+    }
+    if (months < 0) months = 0;
+    if (days < 0) days = 0;
+
+    let period = "4-6";
+    if (months <= 3) period = "0-3";
+    else if (months <= 6) period = "4-6";
+    else if (months <= 9) period = "7-9";
+    else period = "10-12";
+
+    return {
+      hasBirthDate: true,
+      birthDate: bDate,
+      months,
+      days,
+      period,
+      label: `${months} ay ${days} günlük`
+    };
+  }
+
+  function ensureDevCenterState(st) {
+    if (!st.devCenter || typeof st.devCenter !== "object") {
+      st.devCenter = {
+        milestoneRecords: {},
+        journalEntries: []
+      };
+    }
+    if (!st.devCenter.milestoneRecords || typeof st.devCenter.milestoneRecords !== "object") {
+      st.devCenter.milestoneRecords = {};
+    }
+    if (!Array.isArray(st.devCenter.journalEntries)) {
+      st.devCenter.journalEntries = [];
+    }
+    // Geriye donuk uyumluluk: Eski 12 maddelik boolean milestones dizisinden isaretli olanlari koru
+    if (Array.isArray(st.milestones)) {
+      st.milestones.forEach((checked, idx) => {
+        if (checked && DEV_MILESTONES_CATALOG[idx]) {
+          const mId = DEV_MILESTONES_CATALOG[idx].id;
+          if (!st.devCenter.milestoneRecords[mId]) {
+            st.devCenter.milestoneRecords[mId] = {
+              status: "completed",
+              observedDate: getTrDateKey(),
+              note: ""
+            };
+          }
+        }
+      });
+    }
+    return st.devCenter;
+  }
+
+  function getDevelopmentCenterData(selectedPeriod, refDateKey) {
+    const dev = ensureDevCenterState(currentState);
+    const delSet = new Set((currentState.deletedIds || []).map(String));
+    const ageInfo = getAgeMonthsAndDays(refDateKey);
+    const activePeriod = selectedPeriod || ageInfo.period || "4-6";
+
+    const milestones = DEV_MILESTONES_CATALOG.map(m => {
+      const rec = dev.milestoneRecords[m.id] || { status: "pending", observedDate: "", note: "" };
+      return {
+        ...m,
+        status: rec.status || "pending", // pending | observed | completed
+        observedDate: rec.observedDate || "",
+        note: rec.note || ""
+      };
+    });
+
+    const periodMilestones = milestones.filter(m => m.period === activePeriod);
+
+    const categoryProgress = DEV_CATEGORIES.map(cat => {
+      const catItems = milestones.filter(m => m.category === cat.id);
+      const observedCount = catItems.filter(m => m.status === "observed").length;
+      const completedCount = catItems.filter(m => m.status === "completed").length;
+      const recordedCount = observedCount + completedCount;
+      const pct = catItems.length ? Math.round((recordedCount / catItems.length) * 100) : 0;
+      return {
+        ...cat,
+        total: catItems.length,
+        observedCount,
+        completedCount,
+        recordedCount,
+        pct
+      };
+    });
+
+    const totalObserved = milestones.filter(m => m.status === "observed").length;
+    const totalCompleted = milestones.filter(m => m.status === "completed").length;
+    const overallPct = milestones.length ? Math.round(((totalObserved + totalCompleted) / milestones.length) * 100) : 0;
+
+    const journalEntries = (dev.journalEntries || [])
+      .filter(e => e && !delSet.has(String(e.id)))
+      .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+    const periodOrder = ["0-3", "4-6", "7-9", "10-12"];
+    const curIdx = periodOrder.indexOf(ageInfo.period || "4-6");
+    const nextPeriod = curIdx >= 0 && curIdx < periodOrder.length - 1 ? periodOrder[curIdx + 1] : null;
+    const upcomingTitles = nextPeriod
+      ? milestones.filter(m => m.period === nextPeriod).map(m => m.title)
+      : [];
+
+    const activities = DEV_ACTIVITIES_CATALOG.filter(a => a.period === activePeriod);
+
+    return {
+      ageInfo,
+      activePeriod,
+      categories: DEV_CATEGORIES,
+      journalPresets: JOURNAL_PRESETS,
+      allMilestones: milestones,
+      periodMilestones,
+      categoryProgress,
+      summary: {
+        totalObserved,
+        totalCompleted,
+        overallPct,
+        journalCount: journalEntries.length,
+        upcomingPeriod: nextPeriod,
+        upcomingTitles
+      },
+      journalEntries,
+      activities
+    };
+  }
+
+  async function saveMilestoneStatus(milestoneId, status, observedDate, note, onStatus) {
+    return mutate(st => {
+      const dev = ensureDevCenterState(st);
+      dev.milestoneRecords[milestoneId] = {
+        status: status || "pending",
+        observedDate: (status && status !== "pending") ? (observedDate || getTrDateKey()) : "",
+        note: String(note || "").trim(),
+        updatedAt: Date.now()
+      };
+      // Eski boolean dizisiyle senkron tut
+      const idx = DEV_MILESTONES_CATALOG.findIndex(x => x.id === milestoneId);
+      if (idx >= 0 && Array.isArray(st.milestones) && idx < st.milestones.length) {
+        st.milestones[idx] = (status === "completed" || status === "observed");
+      }
+    }, onStatus);
+  }
+
+  async function saveJournalEntry(entry, onStatus) {
+    return mutate(st => {
+      const dev = ensureDevCenterState(st);
+      const now = Date.now();
+      const id = entry.id ? String(entry.id) : `devj-${now}`;
+      const record = {
+        id,
+        date: entry.date || getTrDateKey(),
+        title: String(entry.title || "").trim(),
+        description: String(entry.description || "").trim(),
+        category: entry.category || "social",
+        photoDataUrl: entry.photoDataUrl || "",
+        createdAt: Number(entry.createdAt) || now,
+        updatedAt: now
+      };
+      const existingIdx = dev.journalEntries.findIndex(x => String(x.id) === id);
+      if (existingIdx >= 0) {
+        dev.journalEntries[existingIdx] = record;
+      } else {
+        dev.journalEntries.unshift(record);
+      }
+    }, onStatus);
+  }
+
+  async function deleteJournalEntry(id, onStatus) {
+    const targetId = String(id);
+    return mutate(st => {
+      const dev = ensureDevCenterState(st);
+      st.deletedIds = Array.from(new Set([...(st.deletedIds || []).map(String), targetId]));
+      dev.journalEntries = dev.journalEntries.filter(x => String(x.id) !== targetId);
+    }, onStatus);
+  }
+
+  async function setBabyBirthDate(isoDate, onStatus) {
+    return mutate(st => {
+      st.birthDate = isoDate ? String(isoDate).trim() : "";
+    }, onStatus);
+  }
+
   global.YusufCore = {
     LEGACY_STORAGE_KEY,
     BACKUP_STORAGE_KEY,
@@ -1048,6 +1374,12 @@
     getTrendAnalysis,
     getDailyInsights,
     getDailyAssistant,
+    getAgeMonthsAndDays,
+    getDevelopmentCenterData,
+    saveMilestoneStatus,
+    saveJournalEntry,
+    deleteJournalEntry,
+    setBabyBirthDate,
     pushToCloud,
     pullFromCloud
   };
