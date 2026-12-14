@@ -48,3 +48,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v26 - last sleep/feed/diaper set inside 24h ring and quick actions right below
 
 // yusuf-takip v27 - call renderDevelopmentCard and arrangeHomeLayout directly inside renderAll
+
+// yusuf-takip v28 - clean duplicate blocks and enforce single ordered layout
