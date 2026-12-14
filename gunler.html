@@ -235,12 +235,18 @@
   }
 
   function shiftDate(iso, delta) {
-    const [y, m, day] = iso.split("-").map(Number);
-    const d = new Date(y, m - 1, day + delta);
-    const yy = d.getFullYear();
+    const base = (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso))
+      ? iso
+      : (document.getElementById("datePicker")?.value || selectedDate || "2026-12-14");
+    const parts = base.split("-");
+    const y = Number(parts[0]);
+    const m = Number(parts[1]);
+    const day = Number(parts[2]);
+    const d = new Date(y, m - 1, day + Number(delta || 0));
+    const yy = String(d.getFullYear());
     const mm = String(d.getMonth() + 1).padStart(2, "0");
     const dd = String(d.getDate()).padStart(2, "0");
-    return `${yy}-${mm}-${dd}`;
+    return yy + "-" + mm + "-" + dd;
   }
 
   function render() {
@@ -300,8 +306,8 @@
     await pushSupabase();
   };
 
-  document.getElementById("prevDay").onclick = () => { selectedDate = shiftDate(selectedDate, -1); render(); };
-  document.getElementById("nextDay").onclick = () => { selectedDate = shiftDate(selectedDate, 1); render(); };
+  document.getElementById("prevDay").onclick = (e) => { if (e) e.preventDefault(); selectedDate = shiftDate(selectedDate, -1); render(); };
+  document.getElementById("nextDay").onclick = (e) => { if (e) e.preventDefault(); selectedDate = shiftDate(selectedDate, 1); render(); };
   document.getElementById("datePicker").onchange = (e) => { if (e.target.value) { selectedDate = e.target.value; render(); } };
   document.getElementById("addBtn").onclick = async () => {
     const title = document.getElementById("newTitle").value.trim();
