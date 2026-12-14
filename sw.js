@@ -4,3 +4,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // cache bump v2
 
 // yusuf-takip v4
+
+// yusuf-takip v5

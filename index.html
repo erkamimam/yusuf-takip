@@ -194,9 +194,7 @@
   </style>
 </head>
 <body>
-<div id="gunlerTopBar" style="position:sticky;top:0;z-index:9999;display:flex;justify-content:flex-end;padding:10px 14px;background:#f6f3ee;border-bottom:1px solid #e6dfd5;"><a href="./gunler.html" style="text-decoration:none;padding:7px 12px;border-radius:10px;border:1px solid #d8cfc3;background:#ffffff;color:#1f1c18;font-size:13px;font-weight:700;">📅 Günler</a></div>
-
-  <div class="app">
+<div class="app">
     <div id="view-home">
       <div class="header">
         <div class="baby-info">
@@ -297,7 +295,7 @@
     </div>
 
     <div id="view-stats" class="hidden">
-      <h2 style="margin:4px 0 4px;font-size:22px;">İstatistikler</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><h2 style="margin:4px 0 4px;font-size:22px;">İstatistikler</h2><a id="gunlerStatsBtn" href="./gunler.html" style="text-decoration:none;padding:6px 11px;border-radius:10px;border:1px solid #d8cfc3;background:#ffffff;color:#1f1c18;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px;">📅 Günler</a></div>
       <div style="color:var(--muted);font-size:13px;margin-bottom:12px;">Yusuf · 10–14 Aralık 2026 Rapor Referansı + Canlı Kayıtlar</div>
       <div class="seg-wrap">
         <button class="seg-btn active" onclick="setStatTab('sleep', this)">Uyku</button>
