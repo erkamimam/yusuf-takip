@@ -985,5 +985,6 @@
     setInterval(renderPrediction, 30000);
   </script>
 
+<div style="padding:8px 16px 24px;text-align:center;"><button id="resetLocalBtn" type="button" onclick="if(confirm('Yerel veriler ve önbellek silinsin mi?')){localStorage.clear();if(window.caches){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}setTimeout(()=>location.reload(),200);}" style="padding:6px 10px;border-radius:10px;border:1px solid #e5b8b8;background:#fff5f5;color:#9b1c1c;font-size:12px;font-weight:700;cursor:pointer;">🗑 Lokal Sıfırla</button></div>
 </body>
 </html>
