@@ -321,7 +321,9 @@
     <button type="button" class="nav-btn active" id="nav-home" onclick="switchTab('home')"><span>🏠</span><span>Ana Sayfa</span></button>
     <button type="button" class="nav-btn" id="nav-timeline" onclick="switchTab('timeline')"><span>📋</span><span>Zaman Çizelgesi</span></button>
     <button type="button" class="nav-btn" id="nav-stats" onclick="switchTab('stats')"><span>📊</span><span>İstatistikler</span></button>
-  <a id="gunlerBottomBtn" href="./gunler.html" style="text-decoration:none;color:inherit;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 10px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;"><span style="font-size:16px;line-height:1;">📅</span><span>Günler</span></a></nav>
+  <a id="gunlerBottomBtn" href="./gunler.html" style="text-decoration:none;color:inherit;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 10px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;"><span style="font-size:16px;line-height:1;">📅</span><span>Günler</span></a>
+    <button type="button" class="nav-btn" id="nav-ai-hub" data-tab="ai-hub" onclick="if(window.openAiHubTabV75)openAiHubTabV75('yusuf');else if(window.openAiHubTabV74)openAiHubTabV74('yusuf');else if(window.openAiHubTabV70)openAiHubTabV70('yusuf');"><span>✨</span><span>AI</span></button>
+  </nav>
 
   <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)">
     <div class="sheet" onclick="event.stopPropagation()">
