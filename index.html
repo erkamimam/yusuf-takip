@@ -487,8 +487,6 @@
       renderTips();
       renderPrediction();
       renderBadge();
-      if (typeof renderDevelopmentCard === "function") renderDevelopmentCard();
-      if (typeof arrangeHomeLayout === "function") arrangeHomeLayout();
 
       const feedLogs = state.logs.filter(l => l.type === "feeding" && l.time !== "10–14 Ara");
       const feedMin = feedLogs.reduce((a, b) => a + (b.durationMin || 0), 0);
@@ -532,6 +530,18 @@
 
       renderTimeline();
       renderStats();
+      try {
+        if (typeof renderLivePulseCard === "function") renderLivePulseCard();
+      } catch (e) { console.error("livePulse:", e); }
+      try {
+        if (typeof renderCircularTimeline === "function") renderCircularTimeline();
+      } catch (e) { console.error("ring:", e); }
+      try {
+        if (typeof renderDevelopmentCard === "function") renderDevelopmentCard();
+      } catch (e) { console.error("devCard:", e); }
+      try {
+        if (typeof arrangeHomeLayout === "function") arrangeHomeLayout();
+      } catch (e) { console.error("arrangeLayout:", e); }
     }
 
     function openSheet(kind) {
@@ -1474,8 +1484,6 @@
         state.exerciseChecks = {};
       }
       state.exerciseChecks[key] = Boolean(checked);
-      if (typeof renderDevelopmentCard === "function") renderDevelopmentCard();
-      if (typeof arrangeHomeLayout === "function") arrangeHomeLayout();
       if (typeof pushToSupabase === "function") pushToSupabase();
     }
 
@@ -1540,20 +1548,24 @@
 
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", () => {
-        if (typeof renderDevelopmentCard === "function") renderDevelopmentCard();
-      });
+        });
     } else {
       setTimeout(() => {
-        if (typeof renderDevelopmentCard === "function") renderDevelopmentCard();
-      }, 100);
+        }, 100);
     }
 
     function getLatestLogInfo(type) {
       const logs = Array.isArray(state.logs) ? state.logs : [];
-      const found = [...logs].reverse().find(l => l && l.type === type);
+      const found = [...logs].reverse().find(l => l && l.type === type && l.time !== "10–14 Ara");
       if (!found) return { agoText: "Kayıt yok", subText: "—" };
-      const agoMins = typeof parseLogMinutesAgo === "function" ? parseLogMinutesAgo(found) : null;
-      const agoText = agoMins !== null ? (typeof fmtAgo === "function" ? fmtAgo(agoMins) : `${agoMins} dk`) : (found.time || "Kaydedildi");
+      let agoText = found.time || "Kaydedildi";
+      const ts = Number(found.wakeTimestamp || found.endTs || found.ts || found.id || 0);
+      if (ts > 1700000000000 && ts <= Date.now() + 60000) {
+        const mins = Math.max(0, Math.round((Date.now() - ts) / 60000));
+        if (mins < 1) agoText = "Az önce";
+        else if (mins < 60) agoText = `${mins} dk önce`;
+        else agoText = `${Math.floor(mins / 60)} sa ${mins % 60} dk önce`;
+      }
       const subText = found.time ? `${found.time}${found.detail ? " · " + found.detail : ""}` : (found.detail || "");
       return { agoText, subText };
     }
