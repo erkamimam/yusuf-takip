@@ -8,3 +8,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v5
 
 // yusuf-takip v6
+
+// yusuf-takip v7
