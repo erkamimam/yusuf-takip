@@ -1641,6 +1641,109 @@
         pulseCard.insertAdjacentElement("afterend", devCard);
       }
     }
+
+    function quickCircleTap(kind) {
+      if (kind === "sleep") {
+        if (state.activeSleepStart) {
+          if (typeof stopSleep === "function") stopSleep();
+        } else {
+          if (typeof startSleep === "function") startSleep();
+        }
+        return;
+      }
+      if (kind === "feeding") {
+        if (state.activeFeedStart) {
+          if (typeof quickFinishFeed === "function") quickFinishFeed();
+        } else if (typeof openSheet === "function") {
+          openSheet("feeding");
+        }
+        return;
+      }
+      if (kind === "diaper") {
+        if (typeof openSheet === "function") openSheet("diaper");
+        return;
+      }
+      if (kind === "more") {
+        const grid = document.querySelector("#view-home .grid");
+        if (grid) {
+          grid.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (typeof openSheet === "function") {
+          openSheet("tummy");
+        }
+      }
+    }
+
+    function renderCompactActionDock() {
+      const viewHome = document.getElementById("view-home");
+      const ringCard = document.getElementById("circularTimelineCard");
+      if (!viewHome || !ringCard) return;
+
+      // Fazla/tekrarli kutulari gizle
+      const oldPulse = document.getElementById("livePulseCard");
+      if (oldPulse) oldPulse.style.display = "none";
+      const oldStrip = document.getElementById("ringLastSetsStrip");
+      if (oldStrip) oldStrip.remove();
+
+      let dock = document.getElementById("compactActionDock");
+      if (!dock) {
+        dock = document.createElement("div");
+        dock.id = "compactActionDock";
+        dock.className = "card";
+        dock.style.cssText = "margin-top:12px;padding:14px 10px;";
+      }
+      if (dock.previousElementSibling !== ringCard) {
+        ringCard.insertAdjacentElement("afterend", dock);
+      }
+
+      const sleepInfo = state.activeSleepStart
+        ? `Uyuyor · ${Math.max(1, Math.round((Date.now() - Number(state.activeSleepStart)) / 60000))}dk`
+        : (getLatestLogInfo("sleep").agoText.replace(" önce", "") || "Kayıt yok");
+
+      const feedLast = getLatestLogInfo("feeding");
+      const sideText = state.activeFeedStart
+        ? ((state.activeFeedSide === "R" || state.activeFeedSide === "Sağ") ? "Sağ aktif" : "Sol aktif")
+        : (state.lastSide === "R" ? "Sağ" : "Sol");
+      const feedSub = state.activeFeedStart
+        ? `${Math.max(1, Math.round((Date.now() - Number(state.activeFeedStart)) / 60000))}dk · ${sideText}`
+        : `${feedLast.agoText.replace(" önce", "")} · ${sideText}`;
+
+      const diaperSub = getLatestLogInfo("diaper").agoText.replace(" önce", "") || "Kayıt yok";
+
+      dock.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:start;text-align:center;">
+          <button type="button" onclick="quickCircleTap('sleep'); return false;" style="background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;">
+            <div style="position:relative;width:54px;height:54px;border-radius:50%;background:${state.activeSleepStart ? "#6b5b95" : "#eef2ff"};border:1.5px solid #9aa8e8;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+              <span>${state.activeSleepStart ? "☀️" : "🌙"}</span>
+              <span style="position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid #6b82d6;color:#4f66c4;font-size:13px;font-weight:800;line-height:15px;">${state.activeSleepStart ? "✓" : "+"}</span>
+            </div>
+            <div style="font-size:12px;font-weight:700;color:#444;margin-top:6px;line-height:1.25;">${sleepInfo}</div>
+          </button>
+
+          <button type="button" onclick="quickCircleTap('feeding'); return false;" style="background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;">
+            <div style="position:relative;width:54px;height:54px;border-radius:50%;background:${state.activeFeedStart ? "#2f6f3e" : "#eef8ee"};border:1.5px solid #67b868;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+              <span>💧</span>
+              <span style="position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid #48a84a;color:#2f8532;font-size:13px;font-weight:800;line-height:15px;">${state.activeFeedStart ? "✓" : "+"}</span>
+            </div>
+            <div style="font-size:12px;font-weight:700;color:#444;margin-top:6px;line-height:1.25;">${feedSub}</div>
+          </button>
+
+          <button type="button" onclick="quickCircleTap('diaper'); return false;" style="background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;">
+            <div style="position:relative;width:54px;height:54px;border-radius:50%;background:#f7effc;border:1.5px solid #c07ae8;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+              <span>🧷</span>
+              <span style="position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid #a855f7;color:#8b3dff;font-size:13px;font-weight:800;line-height:15px;">+</span>
+            </div>
+            <div style="font-size:12px;font-weight:700;color:#444;margin-top:6px;line-height:1.25;">${diaperSub}</div>
+          </button>
+
+          <button type="button" onclick="quickCircleTap('more'); return false;" style="background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;">
+            <div style="width:54px;height:54px;border-radius:50%;background:#fff;border:1.5px solid #555;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;letter-spacing:2px;color:#333;box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+              •••
+            </div>
+            <div style="font-size:12px;font-weight:700;color:#666;margin-top:6px;line-height:1.25;">Diğer</div>
+          </button>
+        </div>
+      `;
+    }
 </script>
 
 </body>
