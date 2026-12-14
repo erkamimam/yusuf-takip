@@ -201,10 +201,10 @@
 
   </style>
 
-  <style id="hide-home-ai-v72">
+  
+  <style id="hide-home-ai-v73">
     .yd-ai-card, #yusuf-ai-home-card { display: none !important; }
   </style>
-
 </head>
 <body>
 <div class="app">
@@ -338,7 +338,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=72"></script>
+  <script src="yusuf-core.js?v=73"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -3778,7 +3778,7 @@
   };
 })();
 </script>
-<script id="yusuf-ai-tab-v72">
+<script id="yusuf-ai-tab-v73">
 (function () {
   try {
     const cur = JSON.parse(localStorage.getItem("yusuf_supabase_cfg_v1") || "{}");
@@ -3822,17 +3822,19 @@
   `;
   document.head.appendChild(style);
 
-  // 1. Ana ekrandaki "Yusuf AI · Akıllı Asistan" kartini kaldir ve "24 SAATLİK ÇİZELGE" kartini en uste tasi
+  // 1. Ana ekrandaki mor AI kartini (icindeki butonlardan yakalayarak) tamamen gizle ve "24 SAATLİK ÇİZELGE" kartini en uste tasi
   function replaceHomeAiCardWithTimeline() {
     const candidates = Array.from(document.querySelectorAll(".yd-card, [class*='card'], section, div"))
-      .filter(el => el.parentElement && el.children.length > 0 && !el.closest("#view-ai-hub-v72"));
+      .filter(el => el.parentElement && el.children.length > 0 && !el.closest("#view-ai-hub-v73"));
 
+    // Mor kutuyu icindeki benzersiz buton metinlerinden bul
     const aiCards = candidates.filter(el => {
       const txt = el.textContent || "";
-      return txt.includes("Yusuf AI") && (txt.includes("Yusuf’a Sor") || txt.includes("Yusuf'a Sor")) && !txt.includes("Akıllı Asistan Merkezi");
+      return (txt.includes("Son 7 gün uyku?") || txt.includes("Bugün ne oynayalım?")) && !txt.includes("Akıllı Asistan Merkezi");
     });
     const aiCard = aiCards.sort((a, b) => a.innerHTML.length - b.innerHTML.length)[0];
 
+    // 24 SAATLİK ÇİZELGE kartini bul
     const timelineCards = candidates.filter(el => {
       const txt = (el.textContent || "").toUpperCase();
       return el !== aiCard && (!aiCard || !el.contains(aiCard)) && txt.includes("24 SAATLİK ÇİZELGE");
@@ -3842,6 +3844,7 @@
     if (aiCard) {
       aiCard.style.setProperty("display", "none", "important");
       if (timelineCard && aiCard.parentElement) {
+        // 24 Saatlik Cizelgeyi mor AI kartinin bulundugu yere (en uste) tasi
         if (timelineCard.nextElementSibling !== aiCard) {
           aiCard.parentElement.insertBefore(timelineCard, aiCard);
         }
@@ -3849,7 +3852,6 @@
     }
   }
 
-  // Ana sayfa her yeniden cizildiginde (render) siralamayi otomatik koru
   const homeObserver = new MutationObserver(() => {
     replaceHomeAiCardWithTimeline();
   });
@@ -3906,10 +3908,10 @@
     if (!gelisimEl) return;
 
     const navBar = gelisimEl.parentElement;
-    if (navBar.querySelector("#nav-tab-ai-v72")) return;
+    if (navBar.querySelector("#nav-tab-ai-v73")) return;
 
     const aiTab = gelisimEl.cloneNode(true);
-    aiTab.id = "nav-tab-ai-v72";
+    aiTab.id = "nav-tab-ai-v73";
     aiTab.classList.remove("active");
     aiTab.removeAttribute("aria-current");
 
@@ -3936,9 +3938,9 @@
     };
 
     Array.from(navBar.children).forEach(child => {
-      if (child.id !== "nav-tab-ai-v72") {
+      if (child.id !== "nav-tab-ai-v73") {
         child.addEventListener("click", () => {
-          const v = document.getElementById("view-ai-hub-v72");
+          const v = document.getElementById("view-ai-hub-v73");
           if (v) v.style.display = "none";
           aiTab.classList.remove("active");
           aiTab.style.color = "";
@@ -4277,10 +4279,10 @@
   }
 
   window.renderAiHubV70 = function () {
-    let view = document.getElementById("view-ai-hub-v72");
+    let view = document.getElementById("view-ai-hub-v73");
     if (!view) {
       view = document.createElement("div");
-      view.id = "view-ai-hub-v72";
+      view.id = "view-ai-hub-v73";
       document.body.appendChild(view);
     }
     view.innerHTML = `
@@ -4298,14 +4300,14 @@
 
   window.openAiHubTabV70 = function (mainTab) {
     if (mainTab) aiHubMainTab = mainTab;
-    let view = document.getElementById("view-ai-hub-v72");
+    let view = document.getElementById("view-ai-hub-v73");
     if (!view) {
       view = document.createElement("div");
-      view.id = "view-ai-hub-v72";
+      view.id = "view-ai-hub-v73";
       document.body.appendChild(view);
     }
     view.style.cssText = "display:block;position:fixed;top:0;left:0;right:0;bottom:68px;z-index:850;background:#f6f2eb;overflow-y:auto;padding:14px 14px 24px;";
-    const aiTabBtn = document.getElementById("nav-tab-ai-v72");
+    const aiTabBtn = document.getElementById("nav-tab-ai-v73");
     if (aiTabBtn && aiTabBtn.parentElement) {
       Array.from(aiTabBtn.parentElement.children).forEach(c => {
         c.classList.remove("active");
