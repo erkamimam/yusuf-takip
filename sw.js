@@ -1,62 +1,46 @@
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", () => self.clients.claim());
+const CACHE_NAME = "yusuf-takip-pwa-v36";
+const CORE_ASSETS = [
+  "./",
+  "./index.html",
+  "./gunler.html",
+  "./yusuf-core.js",
+  "./manifest.json"
+];
 
-// cache bump v2
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => {})
+  );
+  self.skipWaiting();
+});
 
-// yusuf-takip v4
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
 
-// yusuf-takip v5
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
 
-// yusuf-takip v6
+  // Supabase API isteklerini her zaman agdan gecir
+  if (url.hostname.includes("supabase.co")) return;
 
-// yusuf-takip v7
-
-// yusuf-takip v8
-
-// yusuf-takip v9
-
-// yusuf-takip v11
-
-// yusuf-takip v12 - direct supabase state
-
-// yusuf-takip v13 - remove reset button
-
-// yusuf-takip v14 - force clean index.html
-
-// yusuf-takip v15 - clean preset dates and cache
-
-// yusuf-takip v15 - clean preset dates and cache
-
-// yusuf-takip v16 - live sleep/feed/diaper pulse card
-
-// yusuf-takip v17 - fix extreme sleep duration calculation
-
-// yusuf-takip v18 - 24h circular timeline ring
-
-// yusuf-takip v19 - keep Yusuf header at top above circular timeline
-
-// yusuf-takip v20 - instant sleep start/stop and UI update
-
-// yusuf-takip v21 - fix stopSleep ReferenceError and instant renderAll
-
-// yusuf-takip v22 - normalize feed side and instant UI sync
-
-// yusuf-takip v23 - full 0-12m developmental milestones and exercise checklist
-
-// yusuf-takip v25 - force visible rendering for 0-12m development card
-
-// yusuf-takip v26 - last sleep/feed/diaper set inside 24h ring and quick actions right below
-
-// yusuf-takip v27 - call renderDevelopmentCard and arrangeHomeLayout directly inside renderAll
-
-// yusuf-takip v28 - clean duplicate blocks and enforce single ordered layout
-
-// yusuf-takip v29 - isolate render hooks with try/catch and safe latest-log helper
-
-// yusuf-takip v30 - single compact 4-circle action dock right below 24h ring
-
-// yusuf-takip v31 - prevent pullFromSupabase race condition overwriting new local entries
-
-// yusuf-takip v32 - enforce button type=button, localStorage backup, and mutation lock
-
-// yusuf-takip v33 - Faz 1 unified commitState, id-based log merge, and clean home hierarchy
+  // Network-first: guncel kodu al, internet yoksa onbellekten sun
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200 && url.origin === self.location.origin) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(req))
+  );
+});
