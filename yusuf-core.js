@@ -1492,6 +1492,7 @@
   }
 
   async function askYusufAi({ mode = "chat", question = "", periodDays = 7, refDateKey } = {}) {
+    try {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       return { ok: false, error: "İnternet bağlantısı bulunmuyor. Yusuf AI için çevrimiçi bağlantı gereklidir." };
     }
@@ -1539,7 +1540,10 @@
       if (err && err.name === "AbortError") {
         return { ok: false, error: "İstek zaman aşımına uğradı (22 sn). Lütfen tekrar deneyin." };
       }
-      return { ok: false, error: "Yusuf AI Edge Function bağlantısı kurulamadı. Fonksiyonun yayında olduğunu kontrol edin." };
+      return { ok: false, error: "Yusuf AI Edge Function bağlantısı kurulamadı: " + (err && err.message ? err.message : String(err)) };
+    }
+    } catch (outerErr) {
+      return { ok: false, error: "İstemci hazırlık hatası: " + (outerErr && outerErr.message ? outerErr.message : String(outerErr)) };
     }
   }
 
