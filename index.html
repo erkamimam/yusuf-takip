@@ -3203,7 +3203,8 @@
         const Core = window.YusufCore;
         if (!Core || !Core.getDevelopmentCenterData) return;
 
-        const appRoot = document.querySelector(".app") || document.body;
+        const statsRef = document.getElementById("view-stats") || document.getElementById("view-home");
+        const appRoot = (statsRef && statsRef.parentElement) || document.querySelector(".app") || document.body;
         let viewDev = document.getElementById("view-development");
         if (!viewDev) {
           viewDev = document.createElement("div");
