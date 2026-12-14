@@ -479,6 +479,7 @@
     }
 
     function renderAll() {
+      if (typeof sanitizeSleepLogs === 'function') sanitizeSleepLogs();
       renderTips();
       renderPrediction();
       renderBadge();
@@ -923,7 +924,7 @@
 
       if (activeStat === "sleep") {
         const sleepLogs = logs.filter(l => l.type === "sleep");
-        const totalMin = sleepLogs.reduce((acc, l) => acc + (Number(l.durationMin) || 0), 0);
+        const totalMin = sleepLogs.reduce((acc, l) => acc + (normalizeDurationMin(l.durationMin)), 0);
         body.innerHTML = `
           <div class="card">
             <div class="pred-label">UYKU ÖZETİ (CANLI KAYITLAR)</div>
@@ -933,7 +934,7 @@
         `;
       } else if (activeStat === "feeding") {
         const feedLogs = logs.filter(l => l.type === "feeding");
-        const totalMin = feedLogs.reduce((acc, l) => acc + (Number(l.durationMin) || 0), 0);
+        const totalMin = feedLogs.reduce((acc, l) => acc + (normalizeDurationMin(l.durationMin)), 0);
         body.innerHTML = `
           <div class="card">
             <div class="pred-label">BESLENME ÖZETİ (CANLI KAYITLAR)</div>
@@ -969,16 +970,34 @@
     pullFromSupabase();
     setInterval(() => { renderPrediction(); renderLivePulseCard(); }, 15000);
   
+    function normalizeDurationMin(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n <= 0) return 0;
+      // Yanlislikla milisaniye veya epoch farki yazildiysa dakikaya cevir ve 24 saati asma
+      if (n > 100000000000) return Math.min(1440, Math.max(1, Math.round((Date.now() - n) / 60000)));
+      if (n > 1000000) return Math.min(1440, Math.max(1, Math.round(n / 60000)));
+      return Math.min(1440, Math.round(n));
+    }
+
     function parseLogMinutesAgo(log) {
       if (!log) return null;
-      if (log.endTs) return Math.max(0, Math.round((Date.now() - Number(log.endTs)) / 60000));
-      if (log.ts) return Math.max(0, Math.round((Date.now() - Number(log.ts)) / 60000));
+      const nowMs = Date.now();
+      const endMs = Number(log.endTs || 0);
+      const startMs = Number(log.ts || 0);
+      if (endMs > 1577836800000 && endMs <= nowMs + 60000) {
+        return Math.min(1440, Math.max(0, Math.round((nowMs - endMs) / 60000)));
+      }
+      if (startMs > 1577836800000 && startMs <= nowMs + 60000) {
+        const dur = normalizeDurationMin(log.durationMin);
+        const refMs = startMs + dur * 60000;
+        return Math.min(1440, Math.max(0, Math.round((nowMs - refMs) / 60000)));
+      }
       if (log.time && /^\d{1,2}:\d{2}$/.test(log.time.trim())) {
         const [hh, mm] = log.time.trim().split(":").map(Number);
         const now = new Date();
         const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
-        if (candidate.getTime() > Date.now()) candidate.setDate(candidate.getDate() - 1);
-        return Math.max(0, Math.round((Date.now() - candidate.getTime()) / 60000));
+        if (candidate.getTime() > nowMs) candidate.setDate(candidate.getDate() - 1);
+        return Math.min(1440, Math.max(0, Math.round((nowMs - candidate.getTime()) / 60000)));
       }
       return null;
     }
@@ -1116,6 +1135,23 @@
           <button type="button" onclick="quickDiaper('both')" style="padding:8px 10px;border-radius:10px;border:1px solid #ebd5e3;background:#fdf5fa;color:#8a3b68;font-size:12px;font-weight:700;cursor:pointer;">🧷 Çiş+Kaka</button>
         </div>
       `;
+    }
+
+    function sanitizeSleepLogs() {
+      if (!Array.isArray(state.logs)) state.logs = [];
+      state.logs = state.logs.filter(l => {
+        if (!l) return false;
+        const d = Number(l.durationMin || 0);
+        if (d > 1440 || d < 0) return false;
+        if (l.endTs && (Number(l.endTs) < 1577836800000 || Number(l.endTs) > Date.now() + 86400000)) return false;
+        return true;
+      }).map(l => ({
+        ...l,
+        durationMin: l.durationMin !== undefined ? normalizeDurationMin(l.durationMin) : undefined
+      }));
+      if (state.activeSleepStart && (Number(state.activeSleepStart) < 1577836800000 || Number(state.activeSleepStart) > Date.now() + 60000)) {
+        state.activeSleepStart = null;
+      }
     }
 </script>
 

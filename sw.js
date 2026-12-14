@@ -28,3 +28,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v15 - clean preset dates and cache
 
 // yusuf-takip v16 - live sleep/feed/diaper pulse card
+
+// yusuf-takip v17 - fix extreme sleep duration calculation
