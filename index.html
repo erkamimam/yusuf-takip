@@ -2318,6 +2318,52 @@
             </div>
           </div>
 
+          <!-- 24 Saatlik Halka -->
+          <div class="yd-card" id="ydRingCard43">
+            <div class="yd-sec-head">
+              <span class="yd-sec-title">🕐 24 Saatlik Çizelge</span>
+              <span style="font-size:11.5px;color:var(--muted);">${todayLogs.length} kayıt</span>
+            </div>
+            ${(function () {
+              const cx = 110, cy = 110, r = 82;
+              const colorMap = { sleep: "#6b5b95", feeding: "#4c7c59", diaper: "#cc6d64", tummy: "#c68538", pump: "#4976a3", vitamin: "#d9822b", note: "#726a61" };
+              const dots = todayLogs.map(l => {
+                const parts = (l.time || "12:00").split(":").map(Number);
+                const mins = ((parts[0] || 0) * 60) + (parts[1] || 0);
+                const deg = (mins / 1440) * 360 - 90;
+                const rad = (deg * Math.PI) / 180;
+                const x = (cx + r * Math.cos(rad)).toFixed(1);
+                const y = (cy + r * Math.sin(rad)).toFixed(1);
+                const col = colorMap[l.type] || "#4c7c59";
+                return `<g><circle cx="${x}" cy="${y}" r="8" fill="#fffdf9" stroke="${col}" stroke-width="2.5"></circle><text x="${x}" y="${Number(y) + 3.5}" text-anchor="middle" font-size="9">${icons[l.type] || "•"}</text></g>`;
+              }).join("");
+              const nowParts = nowTimeTr().split(":").map(Number);
+              const nowDeg = (((nowParts[0] || 0) * 60 + (nowParts[1] || 0)) / 1440) * 360 - 90;
+              const nowRad = (nowDeg * Math.PI) / 180;
+              const nx = (cx + r * Math.cos(nowRad)).toFixed(1);
+              const ny = (cy + r * Math.sin(nowRad)).toFixed(1);
+              return `
+                <div style="display:flex;justify-content:center;align-items:center;padding:4px 0;">
+                  <svg width="220" height="220" viewBox="0 0 220 220">
+                    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ebe4d8" stroke-width="14"></circle>
+                    <circle cx="${cx}" cy="${cy}" r="54" fill="none" stroke="#efe9df" stroke-width="1"></circle>
+                    <text x="${cx}" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">00:00</text>
+                    <text x="205" y="${cy + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">06:00</text>
+                    <text x="${cx}" y="212" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">12:00</text>
+                    <text x="15" y="${cy + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">18:00</text>
+                    <circle cx="${nx}" cy="${ny}" r="4.5" fill="#1f1c18"></circle>
+                    ${dots}
+                    <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">Şu An</text>
+                    <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="17" font-weight="800" fill="#1f1c18">${nowTimeTr()}</text>
+                  </svg>
+                </div>
+                <div style="display:flex;justify-content:center;gap:12px;font-size:11px;color:var(--muted);margin-top:2px;">
+                  <span>🟣 Uyku</span><span>🟢 Beslenme</span><span>🔴 Bez</span><span>🟠 Aktivite</span>
+                </div>
+              `;
+            })()}
+          </div>
+
           <div class="yd-card">
             <div class="yd-sec-head"><span class="yd-sec-title">Bugünün Özeti</span><span style="font-size:11.5px;color:var(--muted);">${todayLogs.length} kayıt</span></div>
             <div class="yd-sum-grid">
