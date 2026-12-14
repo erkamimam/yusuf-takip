@@ -3213,7 +3213,8 @@
         }
 
         // Alt menuye Gelisim sekmesi ekle (yoksa)
-        const nav = document.querySelector(".bottom-nav, nav");
+        const refNavBtn = Array.from(document.querySelectorAll("button, a")).find(el => el.textContent && el.textContent.includes("Zaman Çizelgesi"));
+        const nav = (refNavBtn && refNavBtn.parentElement) || document.querySelector(".bottom-nav, nav");
         if (nav && !nav.querySelector('[data-tab="development"]')) {
           const btn = document.createElement("button");
           btn.type = "button";
