@@ -205,10 +205,10 @@
           </div>
         </div>
         <div class="icon-btns">
-          <button class="circle-btn" onclick="openSheet('db')" title="Supabase DB">☁️</button>
-          <button class="circle-btn" onclick="openSheet('vitamin')" title="D Vitamini">💊</button>
-          <button class="circle-btn" onclick="openSheet('note')" title="Not Ekle">✏️</button>
-          <button class="circle-btn" onclick="openSheet('info')" title="Asistan Tavsiyesi">💡</button>
+          <button type="button" class="circle-btn" onclick="openSheet('db')" title="Supabase DB">☁️</button>
+          <button type="button" class="circle-btn" onclick="openSheet('vitamin')" title="D Vitamini">💊</button>
+          <button type="button" class="circle-btn" onclick="openSheet('note')" title="Not Ekle">✏️</button>
+          <button type="button" class="circle-btn" onclick="openSheet('info')" title="Asistan Tavsiyesi">💡</button>
         </div>
       </div>
 
@@ -217,7 +217,7 @@
         <p class="tip-text" id="tipText">Yusuf dönmeye ve etrafı keşfetmeye başlarken yatakta/koltukta tek başına bırakmayın; karın üstü oyunları her zaman gözlem altında yapın.</p>
         <div class="tip-footer">
           <div class="dots" id="tipDots"></div>
-          <button style="background:none;border:none;color:var(--muted);font-weight:600;cursor:pointer;" onclick="nextTip()">Sonraki →</button>
+          <button type="button" style="background:none;border:none;color:var(--muted);font-weight:600;cursor:pointer;" onclick="nextTip()">Sonraki →</button>
         </div>
       </div>
 
@@ -233,7 +233,7 @@
             <div class="tile-main" id="feedSummary">--</div>
             <div class="tile-sub" id="feedSub">Bugün 0 kayıt</div>
           </div>
-          <button class="plus-btn" onclick="openSheet('feeding')">+</button>
+          <button type="button" class="plus-btn" onclick="openSheet('feeding')">+</button>
         </div>
 
         <div class="tile sleep">
@@ -242,7 +242,7 @@
             <div class="tile-main" id="sleepSummary">0 sa / 14 sa</div>
             <div class="bar-wrap"><div class="bar-fill" id="sleepBar" style="width:0%;background:var(--purple)"></div></div>
           </div>
-          <button class="plus-btn" onclick="openSheet('sleep')">+</button>
+          <button type="button" class="plus-btn" onclick="openSheet('sleep')">+</button>
         </div>
 
         <div class="tile diaper">
@@ -251,7 +251,7 @@
             <div class="tile-main" id="diaperSummary">--</div>
             <div class="tile-sub" id="diaperWet">💧 0 ıslak bugün</div>
           </div>
-          <button class="plus-btn" onclick="openSheet('diaper')">+</button>
+          <button type="button" class="plus-btn" onclick="openSheet('diaper')">+</button>
         </div>
 
         <div class="tile tummy">
@@ -260,36 +260,36 @@
             <div class="tile-main" id="tummySummary">0 / 45 dk</div>
             <div class="bar-wrap"><div class="bar-fill" id="tummyBar" style="width:0%;background:var(--amber)"></div></div>
           </div>
-          <button class="plus-btn" onclick="openSheet('tummy')">+</button>
+          <button type="button" class="plus-btn" onclick="openSheet('tummy')">+</button>
         </div>
       </div>
 
       <div class="module-row">
         <div class="module-left">🍼 SÜT SAĞMA <span class="module-val" id="pumpVal">--</span></div>
-        <button class="small-plus" onclick="openSheet('pump')">+</button>
+        <button type="button" class="small-plus" onclick="openSheet('pump')">+</button>
       </div>
       <div class="module-row">
         <div class="module-left">📏 BÜYÜME <span class="module-val" id="growthVal">Kayıt yok</span></div>
-        <button class="small-plus" onclick="openSheet('growth')">+</button>
+        <button type="button" class="small-plus" onclick="openSheet('growth')">+</button>
       </div>
       <div class="module-row">
         <div class="module-left">⭐ GELİŞİM ADIMLARI <span class="module-val" id="mileVal">0/12 ✓</span></div>
-        <button class="small-plus" onclick="openSheet('milestones')">+</button>
+        <button type="button" class="small-plus" onclick="openSheet('milestones')">+</button>
       </div>
       <div class="module-row">
         <div class="module-left">💊 SAĞLIK / D VİT. <span class="module-val" id="healthVal">D Vitamini takibi</span></div>
-        <button class="small-plus" onclick="openSheet('vitamin')">+</button>
+        <button type="button" class="small-plus" onclick="openSheet('vitamin')">+</button>
       </div>
     </div>
 
     <div id="view-timeline" class="hidden">
       <h2 style="margin:4px 0 12px;font-size:22px;">Zaman Çizelgesi</h2>
       <div class="pills">
-        <button class="pill active" data-f="all" onclick="setFilter('all', this)">✨ Tümü</button>
-        <button class="pill" data-f="feeding" onclick="setFilter('feeding', this)">🍼 Beslenme</button>
-        <button class="pill" data-f="sleep" onclick="setFilter('sleep', this)">😴 Uyku</button>
-        <button class="pill" data-f="diaper" onclick="setFilter('diaper', this)">🧷 Bez</button>
-        <button class="pill" data-f="tummy" onclick="setFilter('tummy', this)">💪 Karın Üstü</button>
+        <button type="button" class="pill active" data-f="all" onclick="setFilter('all', this)">✨ Tümü</button>
+        <button type="button" class="pill" data-f="feeding" onclick="setFilter('feeding', this)">🍼 Beslenme</button>
+        <button type="button" class="pill" data-f="sleep" onclick="setFilter('sleep', this)">😴 Uyku</button>
+        <button type="button" class="pill" data-f="diaper" onclick="setFilter('diaper', this)">🧷 Bez</button>
+        <button type="button" class="pill" data-f="tummy" onclick="setFilter('tummy', this)">💪 Karın Üstü</button>
       </div>
       <div id="timelineList"></div>
     </div>
@@ -298,25 +298,25 @@
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><h2 style="margin:4px 0 4px;font-size:22px;">İstatistikler</h2></div>
       <div style="color:var(--muted);font-size:13px;margin-bottom:12px;">Yusuf · Canlı Kayıt İstatistikleri</div>
       <div class="seg-wrap">
-        <button class="seg-btn active" onclick="setStatTab('sleep', this)">Uyku</button>
-        <button class="seg-btn" onclick="setStatTab('feeding', this)">Beslenme</button>
-        <button class="seg-btn" onclick="setStatTab('diaper', this)">Bez & Bakım</button>
+        <button type="button" class="seg-btn active" onclick="setStatTab('sleep', this)">Uyku</button>
+        <button type="button" class="seg-btn" onclick="setStatTab('feeding', this)">Beslenme</button>
+        <button type="button" class="seg-btn" onclick="setStatTab('diaper', this)">Bez & Bakım</button>
       </div>
       <div id="statsBody"></div>
     </div>
   </div>
 
   <nav class="bottom-nav">
-    <button class="nav-btn active" id="nav-home" onclick="switchTab('home')"><span>🏠</span><span>Ana Sayfa</span></button>
-    <button class="nav-btn" id="nav-timeline" onclick="switchTab('timeline')"><span>📋</span><span>Zaman Çizelgesi</span></button>
-    <button class="nav-btn" id="nav-stats" onclick="switchTab('stats')"><span>📊</span><span>İstatistikler</span></button>
+    <button type="button" class="nav-btn active" id="nav-home" onclick="switchTab('home')"><span>🏠</span><span>Ana Sayfa</span></button>
+    <button type="button" class="nav-btn" id="nav-timeline" onclick="switchTab('timeline')"><span>📋</span><span>Zaman Çizelgesi</span></button>
+    <button type="button" class="nav-btn" id="nav-stats" onclick="switchTab('stats')"><span>📊</span><span>İstatistikler</span></button>
   <a id="gunlerBottomBtn" href="./gunler.html" style="text-decoration:none;color:inherit;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 10px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;"><span style="font-size:16px;line-height:1;">📅</span><span>Günler</span></a></nav>
 
   <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)">
     <div class="sheet" onclick="event.stopPropagation()">
       <div class="handle"></div>
       <div class="sheet-top">
-        <button style="background:none;border:none;font-size:20px;cursor:pointer;" onclick="closeSheet()">✕</button>
+        <button type="button" style="background:none;border:none;font-size:20px;cursor:pointer;" onclick="closeSheet()">✕</button>
         <h3 class="sheet-title" id="sheetTitle">Kayıt</h3>
         <span style="width:20px;"></span>
       </div>
@@ -357,9 +357,11 @@
     let dbCfg = loadDbCfg();
 
     let state = structuredClone(defaultState);
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem("yusuf_state_cache"); } catch (_) {}
+    try { const b = JSON.parse(localStorage.getItem("yusuf_state_backup") || "null"); if (b && typeof b === "object") state = { ...structuredClone(defaultState), ...b }; } catch (_) {}
 
     async function pushToSupabase() {
+      lastLocalMutationAt = Date.now();
+      try { localStorage.setItem("yusuf_state_backup", JSON.stringify(state)); } catch (_) {}
       if (!dbCfg.url || !dbCfg.key) return;
       const base = dbCfg.url.replace(/\/+$/, "");
       const rowId = encodeURIComponent(dbCfg.rowId || "yusuf-erkam");
@@ -389,6 +391,7 @@
 
     async function pullFromSupabase() {
       if (!dbCfg.url || !dbCfg.key) return;
+      const pullStartedAt = Date.now();
       const base = dbCfg.url.replace(/\/+$/, "");
       const rowId = encodeURIComponent(dbCfg.rowId || "yusuf-erkam");
       try {
@@ -400,8 +403,13 @@
         });
         if (!res.ok) { syncStatusText = "DB hata"; renderBadge(); return; }
         const rows = await res.json();
+        if (lastLocalMutationAt > pullStartedAt) {
+          await pushToSupabase();
+          return;
+        }
         if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
           state = { ...defaultState, ...rows[0].payload };
+          try { localStorage.setItem("yusuf_state_backup", JSON.stringify(state)); } catch (_) {}
           syncStatusText = "Supabase güncel";
           renderAll();
     renderCircularTimeline();
@@ -417,7 +425,10 @@
       }
     }
 
+    var lastLocalMutationAt = 0;
     function saveState() {
+      lastLocalMutationAt = Date.now();
+      try { localStorage.setItem("yusuf_state_backup", JSON.stringify(state)); } catch (_) {}
       renderAll();
       pushToSupabase();
     }
@@ -559,25 +570,25 @@
           <input type="text" id="sbKey" value="${dbCfg.key || ""}" placeholder="sb_publishable_... veya eyJ..." />
           <label>Kayıt Anahtarı (ID)</label>
           <input type="text" id="sbRowId" value="${dbCfg.rowId || "yusuf-erkam"}" />
-          <button class="btn-primary" style="background:var(--blue);" onclick="saveDbConfig()">Kaydet ve Eşitle</button>
-          <button class="btn-secondary" onclick="clearDbConfig()">DB Bağlantısını Kaldır (Sadece Yerel)</button>
+          <button type="button" class="btn-primary" style="background:var(--blue);" onclick="saveDbConfig()">Kaydet ve Eşitle</button>
+          <button type="button" class="btn-secondary" onclick="clearDbConfig()">DB Bağlantısını Kaldır (Sadece Yerel)</button>
         `;
       } else if (kind === "sleep") {
         title.textContent = "Uyku";
         if (state.activeSleepStart) {
           box.innerHTML = `
             <p style="text-align:center;color:var(--muted);">Uyku başladı: ${nowTimeStr(new Date(state.activeSleepStart))}</p>
-            <button class="big-circle" style="background:#5a4a82;" onclick="stopSleep()">⏰<br/>Uyandı / Bitir</button>
+            <button type="button" class="big-circle" style="background:#5a4a82;" onclick="stopSleep()">⏰<br/>Uyandı / Bitir</button>
           `;
         } else {
           box.innerHTML = `
-            <button class="btn-secondary" onclick="togglePastBox('pastSleepBox')">🕒 Daha erken mi başladı?</button>
-            <button class="big-circle" style="background:var(--purple);" onclick="startSleep()">😴<br/>Uykuyu Başlat</button>
+            <button type="button" class="btn-secondary" onclick="togglePastBox('pastSleepBox')">🕒 Daha erken mi başladı?</button>
+            <button type="button" class="big-circle" style="background:var(--purple);" onclick="startSleep()">😴<br/>Uykuyu Başlat</button>
             <p style="text-align:center;color:var(--muted);font-size:13px;">Günün saatine ve uyanıklık penceresine göre kaydedilir</p>
             <div id="pastSleepBox" class="hidden card">
               <label>Başlangıç Saati</label><input type="time" id="psStart" value="${nowTimeStr()}" />
               <label>Bitiş Saati (boş bırakılırsa uyuyor sayılır)</label><input type="time" id="psEnd" />
-              <button class="btn-primary" style="background:var(--purple);" onclick="savePastSleep()">Geçmiş Uyku Kaydet</button>
+              <button type="button" class="btn-primary" style="background:var(--purple);" onclick="savePastSleep()">Geçmiş Uyku Kaydet</button>
             </div>
           `;
         }
@@ -591,25 +602,25 @@
             </div>
             <div class="timer-digits" id="feedLiveClock">${formatElapsed(Date.now() - state.activeFeedStart)}</div>
             <div class="side-grid" style="margin-bottom:4px;">
-              <button class="btn-secondary" style="margin-top:0;" onclick="switchActiveSide()">Taraf Değiştir</button>
-              <button class="btn-primary" style="margin-top:0;background:var(--green);" onclick="finishActiveFeed()">Bitir ve Kaydet</button>
+              <button type="button" class="btn-secondary" style="margin-top:0;" onclick="switchActiveSide()">Taraf Değiştir</button>
+              <button type="button" class="btn-primary" style="margin-top:0;background:var(--green);" onclick="finishActiveFeed()">Bitir ve Kaydet</button>
             </div>
           </div>
         ` : "";
 
         box.innerHTML = `
           <div class="seg-wrap" style="grid-template-columns:1fr 1fr;">
-            <button class="seg-btn active" id="fTabBreast" onclick="switchFeedMode('breast')">🤱 Emzirme</button>
-            <button class="seg-btn" id="fTabBottle" onclick="switchFeedMode('bottle')">🍼 Biberon / Ek</button>
+            <button type="button" class="seg-btn active" id="fTabBreast" onclick="switchFeedMode('breast')">🤱 Emzirme</button>
+            <button type="button" class="seg-btn" id="fTabBottle" onclick="switchFeedMode('bottle')">🍼 Biberon / Ek</button>
           </div>
           <div id="feedBreastArea">
             ${activeFeedHtml}
             <p style="text-align:center;color:var(--muted);margin:6px 0;">Sayaç başlatmak için taraf seçin (Önerilen: <b>${sug === "L" ? "Sol" : "Sağ"}</b>)</p>
             <div class="side-grid">
-              <button class="side-btn ${sug === "L" ? "suggested" : ""}" onclick="startFeedTimer('L')">▶ Sol Başlat<br/><small>${sug === "L" ? "Önerilen" : "Sol meme"}</small></button>
-              <button class="side-btn ${sug === "R" ? "suggested" : ""}" onclick="startFeedTimer('R')">▶ Sağ Başlat<br/><small>${sug === "R" ? "Önerilen" : "Sağ meme"}</small></button>
+              <button type="button" class="side-btn ${sug === "L" ? "suggested" : ""}" onclick="startFeedTimer('L')">▶ Sol Başlat<br/><small>${sug === "L" ? "Önerilen" : "Sol meme"}</small></button>
+              <button type="button" class="side-btn ${sug === "R" ? "suggested" : ""}" onclick="startFeedTimer('R')">▶ Sağ Başlat<br/><small>${sug === "R" ? "Önerilen" : "Sağ meme"}</small></button>
             </div>
-            <button class="btn-secondary" onclick="togglePastBox('manualFeedBox')">✍️ Unutuldu / Manuel Emzirme Gir</button>
+            <button type="button" class="btn-secondary" onclick="togglePastBox('manualFeedBox')">✍️ Unutuldu / Manuel Emzirme Gir</button>
             <div id="manualFeedBox" class="hidden card">
               <label>Taraf</label>
               <select id="manFeedSide">
@@ -618,13 +629,13 @@
               </select>
               <label>Başlangıç Saati</label><input type="time" id="manFeedStart" value="${nowTimeStr()}" />
               <label>Süre (dakika)</label><input type="number" id="manFeedMin" value="15" min="1" max="180" />
-              <button class="btn-primary" style="background:var(--green);" onclick="saveManualFeed()">Manuel Emzirme Kaydet</button>
+              <button type="button" class="btn-primary" style="background:var(--green);" onclick="saveManualFeed()">Manuel Emzirme Kaydet</button>
             </div>
           </div>
           <div id="feedBottleArea" class="hidden">
             <label>Miktar (ml)</label><input type="number" id="bottleMl" placeholder="Örn: 120" />
             <label>Not / Ek Gıda Tadımı</label><input type="text" id="bottleNote" placeholder="Örn: Sağım süt veya kabak tadımı" />
-            <button class="btn-primary" style="background:var(--green);" onclick="saveBottleFeed()">Kaydet</button>
+            <button type="button" class="btn-primary" style="background:var(--green);" onclick="saveBottleFeed()">Kaydet</button>
           </div>
         `;
 
@@ -638,24 +649,24 @@
         title.textContent = "Bez Değişimi";
         box.innerHTML = `
           <p style="font-weight:700;margin-top:0;">Bez türü nedir?</p>
-          <button class="choice-card selected" data-dtype="wet" onclick="pickDiaper(this)">💧<div><b>Islak</b><div class="log-meta">Sadece ıslak bez</div></div></button>
-          <button class="choice-card" data-dtype="dirty" onclick="pickDiaper(this)">💩<div><b>Kakalı</b><div class="log-meta">Kaka mevcut (renk/kıvam notlayabilirsiniz)</div></div></button>
-          <button class="choice-card" data-dtype="mixed" onclick="pickDiaper(this)">💧💩<div><b>Karışık</b><div class="log-meta">Hem ıslak hem kakalı</div></div></button>
-          <button class="choice-card" data-dtype="dry" onclick="pickDiaper(this)">✨<div><b>Kuru</b><div class="log-meta">Kontrol edildi, değişim gerekmedi</div></div></button>
+          <button type="button" class="choice-card selected" data-dtype="wet" onclick="pickDiaper(this)">💧<div><b>Islak</b><div class="log-meta">Sadece ıslak bez</div></div></button>
+          <button type="button" class="choice-card" data-dtype="dirty" onclick="pickDiaper(this)">💩<div><b>Kakalı</b><div class="log-meta">Kaka mevcut (renk/kıvam notlayabilirsiniz)</div></div></button>
+          <button type="button" class="choice-card" data-dtype="mixed" onclick="pickDiaper(this)">💧💩<div><b>Karışık</b><div class="log-meta">Hem ıslak hem kakalı</div></div></button>
+          <button type="button" class="choice-card" data-dtype="dry" onclick="pickDiaper(this)">✨<div><b>Kuru</b><div class="log-meta">Kontrol edildi, değişim gerekmedi</div></div></button>
           <label>Not (ör. yeşil, yumuşak)</label>
           <input type="text" id="diaperNote" value="Yeşil, yumuşak" />
-          <button class="btn-primary" onclick="saveDiaper()">Bez Kaydet</button>
+          <button type="button" class="btn-primary" onclick="saveDiaper()">Bez Kaydet</button>
         `;
       } else if (kind === "tummy") {
         title.textContent = "Karın Üstü (Tummy Time)";
         if (state.activeTummyStart) {
-          box.innerHTML = `<button class="big-circle" style="background:#9c6615;" onclick="stopTummy()">⏹️<br/>Bitir ve Kaydet</button>`;
+          box.innerHTML = `<button type="button" class="big-circle" style="background:#9c6615;" onclick="stopTummy()">⏹️<br/>Bitir ve Kaydet</button>`;
         } else {
           box.innerHTML = `
-            <button class="big-circle" style="background:var(--amber);" onclick="startTummy()">💪<br/>Başlat</button>
+            <button type="button" class="big-circle" style="background:var(--amber);" onclick="startTummy()">💪<br/>Başlat</button>
             <label>Hızlı Süre Ekle (dk)</label>
             <input type="number" id="tummyManual" value="10" min="1" max="90" />
-            <button class="btn-secondary" onclick="saveManualTummy()">Süreyi Ekle</button>
+            <button type="button" class="btn-secondary" onclick="saveManualTummy()">Süreyi Ekle</button>
           `;
         }
       } else if (kind === "pump") {
@@ -663,14 +674,14 @@
         box.innerHTML = `
           <label>Sağılan Miktar (ml)</label><input type="number" id="pumpMl" value="100" />
           <label>Süre (dk)</label><input type="number" id="pumpMin" value="15" />
-          <button class="btn-primary" style="background:var(--blue);" onclick="savePump()">Sağma Kaydet</button>
+          <button type="button" class="btn-primary" style="background:var(--blue);" onclick="savePump()">Sağma Kaydet</button>
         `;
       } else if (kind === "growth") {
         title.textContent = "Büyüme Kaydı";
         box.innerHTML = `
           <label>Kilo (kg)</label><input type="number" step="0.05" id="gKg" value="${state.growth?.kg || ""}" placeholder="Örn: 7.4" />
           <label>Boy (cm)</label><input type="number" step="0.5" id="gCm" value="${state.growth?.cm || ""}" placeholder="Örn: 66" />
-          <button class="btn-primary" style="background:var(--green);" onclick="saveGrowth()">Büyümeyi Kaydet</button>
+          <button type="button" class="btn-primary" style="background:var(--green);" onclick="saveGrowth()">Büyümeyi Kaydet</button>
         `;
       } else if (kind === "milestones") {
         title.textContent = "6. Aya Kadar Gelişim Adımları";
@@ -700,13 +711,13 @@
           box.innerHTML = `
             <p style="color:var(--muted);font-size:13px;">Günlük D vitamini dozunu zaman damgasıyla kaydedin.</p>
             <label>Saat</label><input type="time" id="vitTime" value="${nowTimeStr()}" />
-            <button class="btn-primary" style="background:var(--blue);" onclick="saveVitamin()">D Vitamini Verildi</button>
+            <button type="button" class="btn-primary" style="background:var(--blue);" onclick="saveVitamin()">D Vitamini Verildi</button>
           `;
         } else if (kind === "note") {
           title.textContent = "Hızlı Not Ekle";
           box.innerHTML = `
             <textarea id="quickNote" rows="3" placeholder="Örn: Bugün 5 kez gece uyandı, uykuya dalarken zorlandı."></textarea>
-            <button class="btn-primary" style="background:var(--text);" onclick="saveNote()">Notu Kaydet</button>
+            <button type="button" class="btn-primary" style="background:var(--text);" onclick="saveNote()">Notu Kaydet</button>
           `;
         } else {
           title.textContent = "Yusuf Asistan Özeti";
@@ -928,7 +939,7 @@
             <div class="log-title">${item.title}</div>
             <div class="log-meta">${item.time} · ${item.detail}</div>
           </div>
-          <button class="del-btn" onclick="deleteLog(${item.id})">Sil</button>
+          <button type="button" class="del-btn" onclick="deleteLog(${item.id})">Sil</button>
         </div>
       `).join("");
     }

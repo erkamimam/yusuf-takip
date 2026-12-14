@@ -56,3 +56,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v30 - single compact 4-circle action dock right below 24h ring
 
 // yusuf-takip v31 - prevent pullFromSupabase race condition overwriting new local entries
+
+// yusuf-takip v32 - enforce button type=button, localStorage backup, and mutation lock
