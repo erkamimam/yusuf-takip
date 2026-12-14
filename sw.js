@@ -30,3 +30,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v16 - live sleep/feed/diaper pulse card
 
 // yusuf-takip v17 - fix extreme sleep duration calculation
+
+// yusuf-takip v18 - 24h circular timeline ring
