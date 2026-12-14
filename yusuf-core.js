@@ -19,6 +19,7 @@
     activeTummyStart: null,
     activeFeedSide: null,
     activeFeedStart: null,
+    activeFeedSession: null,
     lastSide: "R",
     growth: null,
     milestones: [false, false, false, false, false, false, false, false, false, false, false, false],
