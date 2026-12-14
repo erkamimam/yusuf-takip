@@ -46,3 +46,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v25 - force visible rendering for 0-12m development card
 
 // yusuf-takip v26 - last sleep/feed/diaper set inside 24h ring and quick actions right below
+
+// yusuf-takip v27 - call renderDevelopmentCard and arrangeHomeLayout directly inside renderAll

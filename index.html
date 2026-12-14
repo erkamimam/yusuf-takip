@@ -487,6 +487,8 @@
       renderTips();
       renderPrediction();
       renderBadge();
+      if (typeof renderDevelopmentCard === "function") renderDevelopmentCard();
+      if (typeof arrangeHomeLayout === "function") arrangeHomeLayout();
 
       const feedLogs = state.logs.filter(l => l.type === "feeding" && l.time !== "10–14 Ara");
       const feedMin = feedLogs.reduce((a, b) => a + (b.durationMin || 0), 0);
