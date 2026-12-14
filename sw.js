@@ -20,3 +20,5 @@ self.addEventListener("activate", () => self.clients.claim());
 // yusuf-takip v12 - direct supabase state
 
 // yusuf-takip v13 - remove reset button
+
+// yusuf-takip v14 - force clean index.html
