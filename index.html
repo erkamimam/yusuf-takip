@@ -1991,7 +1991,12 @@
   
 
 
-  <style id="yusuf-v45-style">
+  
+
+  
+
+
+  <style id="yusuf-v46-style">
     :root {
       --bg: #f6f3ed;
       --card: #fffdf9;
@@ -2023,7 +2028,7 @@
     #predCard {
       display: none !important;
     }
-    #yusufDash45 { display: flex; flex-direction: column; gap: 12px; }
+    #yusufDash46 { display: flex; flex-direction: column; gap: 12px; }
     .yd-card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 22px; padding: 15px 16px;
@@ -2067,7 +2072,6 @@
     .yd-sum-lbl { font-size: 11px; font-weight: 700; }
     .yd-sum-val { font-size: 17px; font-weight: 800; color: var(--text); }
     .yd-sum-sub { font-size: 11px; color: var(--muted); }
-    /* Aktif Takip Kartlari */
     .yd-live {
       background: linear-gradient(135deg, #eaf4ee 0%, #eef2fa 100%);
       border: 1.5px solid #9fc4b0;
@@ -2087,10 +2091,7 @@
       background: #1f1c18; color: #fff; border: none; border-radius: 13px;
       padding: 9px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;
     }
-    .yd-live-btn.alt {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-    }
-    /* Wake Window */
+    .yd-live-btn.alt { background: var(--card); color: var(--text); border: 1px solid var(--border); }
     .yd-smart { background: linear-gradient(135deg, #f3f0fa 0%, #fffdf9 100%); border-color: #dcd5ee; }
     .yd-smart-main { font-size: 15.5px; font-weight: 800; color: var(--text); line-height: 1.35; }
     .yd-smart-sub { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.45; }
@@ -2098,20 +2099,16 @@
       display: inline-block; margin-top: 7px; font-size: 11px; font-weight: 700;
       padding: 3px 9px; border-radius: 999px; background: var(--lavender-bg); color: var(--lavender);
     }
-    /* Hizli Kayit Butonlari */
     .yd-quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .yd-qbtn {
       border: 1.5px solid var(--border); background: var(--bg); border-radius: 16px;
       padding: 10px 4px; min-height: 76px;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer;
     }
-    .yd-qbtn.active-btn {
-      background: #1f1c18; border-color: #1f1c18;
-    }
+    .yd-qbtn.active-btn { background: #1f1c18; border-color: #1f1c18; }
     .yd-qbtn.active-btn .yd-qlbl { color: #fff; }
     .yd-qicon { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; }
     .yd-qlbl { font-size: 11px; font-weight: 700; color: var(--text); text-align: center; line-height: 1.2; }
-    /* Zaman Cizelgesi */
     .yd-tl-row {
       display: flex; align-items: center; justify-content: space-between;
       padding: 10px 0; border-bottom: 1px solid #f0eae0; gap: 8px;
@@ -2122,7 +2119,6 @@
       font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
       background: var(--sage-bg); color: var(--sage); margin-left: 5px;
     }
-    /* Gelisim & Saglik */
     .yd-health-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
     .yd-hpill { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 9px 8px; text-align: center; cursor: pointer; }
     .yd-hpill-lbl { font-size: 10.5px; color: var(--muted); font-weight: 700; }
@@ -2130,35 +2126,23 @@
     .yd-tip-box { background: var(--amber-bg); color: #5d3b12; border-radius: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; }
   </style>
 
-  <script id="yusuf-v45-engine">
+  <script id="yusuf-v46-engine">
     (function () {
-      if ("serviceWorker" in navigator && !sessionStorage.getItem("sw_refreshed_v45")) {
-        sessionStorage.setItem("sw_refreshed_v45", "1");
-        navigator.serviceWorker.getRegistrations().then(regs => {
-          regs.forEach(r => r.update());
-        });
+      const Core = window.YusufCore;
+      if (Core) {
+        state = Core.getState();
       }
 
-      if (window.YusufCore) {
-        state = window.YusufCore.getState();
-      }
-
-      let tipIdx45 = 0;
-      const tips45 = [
+      let actionInProgress = false;
+      let tipIdx46 = 0;
+      const tips46 = [
         "Karın üstü oyunları her zaman gözlem altında yapın; dönme hareketleri hızlanırken yüksek yüzeylerde yalnız bırakmayın.",
-        "4–5 ay döneminde tipik uyanıklık penceresi 1 sa 45 dk – 2 sa 30 dk civarındadır; göz ovuşturma erken uyku işaretidir.",
+        "Bu dönemde tipik uyanıklık penceresi 105–150 dakika civarındadır; göz ovuşturma erken uyku işaretidir.",
         "D vitamini damlasını her gün benzer saatte vermek günlük bakım rutinini düzenli tutar."
       ];
 
-      // Yasa uygun yapilandirilabilir Wake Window araligi (dakika)
-      function getWakeWindowConfig() {
-        const customMin = Number(state.wakeMinCustom || 105); // 1 sa 45 dk
-        const customMax = Number(state.wakeMaxCustom || 150); // 2 sa 30 dk
-        return { min: customMin, max: customMax };
-      }
-
       function fmtDur(min) {
-        const m = Number(min || 0);
+        const m = Math.max(0, Math.round(Number(min || 0)));
         if (!m) return "0 dk";
         const h = Math.floor(m / 60), rem = m % 60;
         return h > 0 ? `${h} sa ${rem} dk` : `${rem} dk`;
@@ -2171,71 +2155,55 @@
         return h > 0 ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
       }
 
-      function fmtTimeFromTs(ts) {
-        if (!ts) return "";
-        return window.YusufCore ? window.YusufCore.getTrTimeStr(ts) : new Date(ts).toTimeString().slice(0, 5);
-      }
-
       function todayKeyTr() {
-        return window.YusufCore ? window.YusufCore.getTrDateKey() : new Date().toISOString().slice(0, 10);
+        return Core ? Core.getTrDateKey() : new Date().toISOString().slice(0, 10);
       }
 
       function nowTimeTr() {
-        return window.YusufCore ? window.YusufCore.getTrTimeStr() : new Date().toTimeString().slice(0, 5);
-      }
-
-      function formatMinutesToClock(totalMins) {
-        const norm = ((Math.round(totalMins) % 1440) + 1440) % 1440;
-        const hh = String(Math.floor(norm / 60)).padStart(2, "0");
-        const mm = String(norm % 60).padStart(2, "0");
-        return `${hh}:${mm}`;
-      }
-
-      function parseClockToMinutes(hhmm) {
-        if (!hhmm || !/^\d{1,2}:\d{2}/.test(hhmm)) return null;
-        const [h, m] = hhmm.split(":").map(Number);
-        return h * 60 + m;
+        return Core ? Core.getTrTimeStr() : new Date().toTimeString().slice(0, 5);
       }
 
       function persistAndSync() {
-        if (window.YusufCore) {
-          window.YusufCore.setState(state);
-          state = window.YusufCore.getState();
-          renderDash45();
-          window.YusufCore.pushToCloud(st => {
+        if (Core) {
+          Core.setState(state);
+          state = Core.getState();
+          renderDash46();
+          Core.pushToCloud(st => {
             syncStatusText = st;
-            renderDash45();
+            renderDash46();
           });
         } else if (typeof saveState === "function") {
           saveState();
-          renderDash45();
+          renderDash46();
         }
       }
 
       window.saveState = persistAndSync;
       window.pushToSupabase = persistAndSync;
       window.pullFromSupabase = async function () {
-        if (!window.YusufCore) return;
-        state = await window.YusufCore.pullFromCloud(
-          updated => { state = updated; renderDash45(); },
-          st => { syncStatusText = st; renderDash45(); }
+        if (!Core) return;
+        state = await Core.pullFromCloud(
+          updated => { state = updated; renderDash46(); },
+          st => { syncStatusText = st; renderDash46(); }
         );
-        renderDash45();
+        renderDash46();
       };
 
-      // Aktif emzirme oturumu yardimcilari (taraf degistirmede sureyi korur)
       function getFeedSessionTotals(sess, nowTs) {
         if (!sess) return { leftSec: 0, rightSec: 0, totalSec: 0 };
-        const elapsed = sess.currentSide && sess.segmentStart
-          ? Math.max(0, Math.floor((nowTs - sess.segmentStart) / 1000))
+        const elapsed = (sess.currentSide && sess.segmentStart)
+          ? Math.max(0, Math.floor((nowTs - Number(sess.segmentStart)) / 1000))
           : 0;
         const leftSec = Number(sess.leftSec || 0) + (sess.currentSide === "L" ? elapsed : 0);
         const rightSec = Number(sess.rightSec || 0) + (sess.currentSide === "R" ? elapsed : 0);
         return { leftSec, rightSec, totalSec: leftSec + rightSec };
       }
 
-      window.startOrSwitchFeed = function (side) {
+      // Eski switchActiveSide() cagrilariyla geriye donuk tam uyumlu taraf degistirme
+      window.switchActiveSide = function (targetSide) {
         const nowTs = Date.now();
+        const nextSide = targetSide || (state.activeFeedSide === "L" ? "R" : "L");
+
         if (state.activeSleepStart) {
           const ok = confirm("Yusuf şu an uykuda görünüyor. Uykuyu bitirip emzirmeyi başlatmak ister misiniz?");
           if (!ok) return;
@@ -2243,99 +2211,121 @@
         }
 
         if (!state.activeFeedSession) {
-          state.activeFeedSession = {
-            startedAt: nowTs,
-            currentSide: side,
-            segmentStart: nowTs,
-            leftSec: 0,
-            rightSec: 0
-          };
-          state.activeFeedStart = nowTs;
-          state.activeFeedSide = side;
+          if (state.activeFeedStart) {
+            const prevSide = state.activeFeedSide === "R" ? "R" : "L";
+            const prevElapsed = Math.max(0, Math.floor((nowTs - Number(state.activeFeedStart)) / 1000));
+            state.activeFeedSession = {
+              startedAt: Number(state.activeFeedStart),
+              currentSide: nextSide,
+              segmentStart: nowTs,
+              leftSec: prevSide === "L" ? prevElapsed : 0,
+              rightSec: prevSide === "R" ? prevElapsed : 0
+            };
+          } else {
+            state.activeFeedSession = {
+              startedAt: nowTs,
+              currentSide: nextSide,
+              segmentStart: nowTs,
+              leftSec: 0,
+              rightSec: 0
+            };
+          }
         } else {
-          // Zaten ayni taraf aktifse bitir
-          if (state.activeFeedSession.currentSide === side) {
+          if (state.activeFeedSession.currentSide === nextSide) {
             window.finishFeedSession();
             return;
           }
-          // Diger tarafa gecerken onceki tarafin birikmis suresini koru
           const totals = getFeedSessionTotals(state.activeFeedSession, nowTs);
           state.activeFeedSession.leftSec = totals.leftSec;
           state.activeFeedSession.rightSec = totals.rightSec;
-          state.activeFeedSession.currentSide = side;
+          state.activeFeedSession.currentSide = nextSide;
           state.activeFeedSession.segmentStart = nowTs;
-          state.activeFeedSide = side;
         }
-        state.lastSide = side;
+
+        state.activeFeedStart = state.activeFeedSession.startedAt;
+        state.activeFeedSide = nextSide;
+        state.lastSide = nextSide;
         persistAndSync();
       };
 
       window.finishFeedSession = function () {
-        const nowTs = Date.now();
+        if (actionInProgress) return;
         const sess = state.activeFeedSession;
         if (!sess && !state.activeFeedStart) return;
+        actionInProgress = true;
+        try {
+          const nowTs = Date.now();
+          const totals = sess
+            ? getFeedSessionTotals(sess, nowTs)
+            : {
+                leftSec: state.activeFeedSide === "L" ? Math.max(0, Math.floor((nowTs - Number(state.activeFeedStart)) / 1000)) : 0,
+                rightSec: state.activeFeedSide === "R" ? Math.max(0, Math.floor((nowTs - Number(state.activeFeedStart)) / 1000)) : 0,
+                totalSec: Math.max(0, Math.floor((nowTs - Number(state.activeFeedStart)) / 1000))
+              };
 
-        const totals = sess
-          ? getFeedSessionTotals(sess, nowTs)
-          : { leftSec: state.activeFeedSide === "L" ? Math.floor((nowTs - state.activeFeedStart) / 1000) : 0, rightSec: state.activeFeedSide === "R" ? Math.floor((nowTs - state.activeFeedStart) / 1000) : 0, totalSec: Math.floor((nowTs - state.activeFeedStart) / 1000) };
+          const startTs = Number((sess && sess.startedAt) || state.activeFeedStart || nowTs);
+          const startDate = Core ? Core.getTrDateKey(startTs) : todayKeyTr();
+          const startTime = Core ? Core.getTrTimeStr(startTs) : nowTimeTr();
+          const endTime = Core ? Core.getTrTimeStr(nowTs) : nowTimeTr();
 
-        const startTs = (sess && sess.startedAt) || state.activeFeedStart || nowTs;
-        const startTime = fmtTimeFromTs(startTs);
-        const endTime = fmtTimeFromTs(nowTs);
-        const totalMin = Math.max(1, Math.round(totals.totalSec / 60));
-        const lMin = Math.round(totals.leftSec / 60);
-        const rMin = Math.round(totals.rightSec / 60);
+          const lMin = totals.leftSec > 0 ? Math.max(1, Math.round(totals.leftSec / 60)) : 0;
+          const rMin = totals.rightSec > 0 ? Math.max(1, Math.round(totals.rightSec / 60)) : 0;
+          const totalMin = Math.max(1, lMin + rMin || Math.round(totals.totalSec / 60));
 
-        let title = "Emzirme";
-        let detail = `${totalMin} dk`;
-        if (lMin > 0 && rMin > 0) {
-          title = "Emzirme (Sol + Sağ)";
-          detail = `Sol ${lMin} dk · Sağ ${rMin} dk (Toplam ${totalMin} dk)`;
-        } else if (totals.leftSec >= totals.rightSec) {
-          title = "Emzirme (Sol)";
-          detail = `Sol meme · ${totalMin} dk`;
-        } else {
-          title = "Emzirme (Sağ)";
-          detail = `Sağ meme · ${totalMin} dk`;
+          let title = "Emzirme";
+          let detail = `Toplam ${totalMin} dk`;
+          if (lMin > 0 && rMin > 0) {
+            title = "Emzirme (Sol + Sağ)";
+            detail = `Sol: ${lMin} dk · Sağ: ${rMin} dk · Toplam: ${totalMin} dk`;
+          } else if (lMin > 0) {
+            title = "Emzirme (Sol)";
+            detail = `Sol: ${totalMin} dk`;
+          } else {
+            title = "Emzirme (Sağ)";
+            detail = `Sağ: ${totalMin} dk`;
+          }
+
+          state.logs = state.logs || [];
+          state.logs.push({
+            id: `feed-${startTs}-${nowTs}`,
+            date: startDate,
+            dateKey: startDate,
+            time: startTime,
+            endTime,
+            type: "feeding",
+            title,
+            detail,
+            durationMin: totalMin,
+            leftMin: lMin,
+            rightMin: rMin,
+            ts: startTs,
+            endTs: nowTs
+          });
+
+          state.activeFeedSession = null;
+          state.activeFeedStart = null;
+          state.activeFeedSide = null;
+          persistAndSync();
+        } finally {
+          actionInProgress = false;
         }
-
-        state.logs = state.logs || [];
-        state.logs.push({
-          id: "log-" + nowTs,
-          date: todayKeyTr(),
-          dateKey: todayKeyTr(),
-          time: startTime,
-          endTime: endTime,
-          type: "feeding",
-          title,
-          detail,
-          durationMin: totalMin,
-          leftMin: lMin,
-          rightMin: rMin,
-          ts: startTs,
-          endTs: nowTs
-        });
-
-        state.activeFeedSession = null;
-        state.activeFeedStart = null;
-        state.activeFeedSide = null;
-        persistAndSync();
       };
 
       function finishSleepInternal(nowTs) {
         if (!state.activeSleepStart) return;
         const startTs = Number(state.activeSleepStart);
+        const startDate = Core ? Core.getTrDateKey(startTs) : todayKeyTr();
+        const startTime = Core ? Core.getTrTimeStr(startTs) : nowTimeTr();
+        const endTime = Core ? Core.getTrTimeStr(nowTs) : nowTimeTr();
         const mins = Math.max(1, Math.round((nowTs - startTs) / 60000));
-        const startTime = fmtTimeFromTs(startTs);
-        const endTime = fmtTimeFromTs(nowTs);
 
         state.logs = state.logs || [];
         state.logs.push({
-          id: "log-" + nowTs,
-          date: todayKeyTr(),
-          dateKey: todayKeyTr(),
+          id: `sleep-${startTs}-${nowTs}`,
+          date: startDate,
+          dateKey: startDate,
           time: startTime,
-          endTime: endTime,
+          endTime,
           type: "sleep",
           title: "Uyku",
           detail: `${startTime} – ${endTime} (${fmtDur(mins)})`,
@@ -2346,13 +2336,20 @@
         state.activeSleepStart = null;
       }
 
-      window.quickAction45 = function (kind) {
+      window.quickAction46 = function (kind) {
+        if (actionInProgress) return;
         const today = todayKeyTr(), nowTime = nowTimeTr(), nowTs = Date.now();
         state.logs = state.logs || [];
 
         if (kind === "sleepToggle") {
           if (state.activeSleepStart) {
-            finishSleepInternal(nowTs);
+            actionInProgress = true;
+            try {
+              finishSleepInternal(nowTs);
+              persistAndSync();
+            } finally {
+              actionInProgress = false;
+            }
           } else {
             if (state.activeFeedSession || state.activeFeedStart) {
               const ok = confirm("Aktif emzirme sayacı çalışıyor. Emzirmeyi kaydedip uykuyu başlatmak ister misiniz?");
@@ -2360,35 +2357,29 @@
               window.finishFeedSession();
             }
             if (state.activeTummyStart) {
-              const tMins = Math.max(1, Math.round((nowTs - Number(state.activeTummyStart)) / 60000));
+              const tStart = Number(state.activeTummyStart);
+              const tMins = Math.max(1, Math.round((nowTs - tStart) / 60000));
               state.logs.push({
-                id: "log-" + (nowTs - 1), date: today, dateKey: today,
-                time: fmtTimeFromTs(state.activeTummyStart), endTime: nowTime,
+                id: `tummy-${tStart}-${nowTs}`, date: today, dateKey: today,
+                time: Core ? Core.getTrTimeStr(tStart) : nowTime, endTime: nowTime,
                 type: "tummy", title: "Karın Üstü Aktivite", detail: `${tMins} dk`, durationMin: tMins,
-                ts: Number(state.activeTummyStart), endTs: nowTs
+                ts: tStart, endTs: nowTs
               });
               state.activeTummyStart = null;
             }
             state.activeSleepStart = nowTs;
+            persistAndSync();
           }
-          persistAndSync();
           return;
         }
 
-        if (kind === "feedL") {
-          window.startOrSwitchFeed("L");
-          return;
-        }
-
-        if (kind === "feedR") {
-          window.startOrSwitchFeed("R");
-          return;
-        }
+        if (kind === "feedL") { window.switchActiveSide("L"); return; }
+        if (kind === "feedR") { window.switchActiveSide("R"); return; }
 
         if (kind === "diaperWet" || kind === "diaperBoth") {
           const both = kind === "diaperBoth";
           state.logs.push({
-            id: "log-" + nowTs, date: today, dateKey: today, time: nowTime,
+            id: `diaper-${nowTs}`, date: today, dateKey: today, time: nowTime,
             type: "diaper", title: both ? "Bez (Çiş + Kaka)" : "Bez (Çiş)",
             detail: both ? "Islak + Kaka" : "Islak bez", wet: 1, dirty: both, ts: nowTs
           });
@@ -2400,10 +2391,10 @@
           if (state.activeTummyStart) {
             const startTs = Number(state.activeTummyStart);
             const mins = Math.max(1, Math.round((nowTs - startTs) / 60000));
-            const stStr = fmtTimeFromTs(startTs);
+            const stStr = Core ? Core.getTrTimeStr(startTs) : nowTime;
             state.activeTummyStart = null;
             state.logs.push({
-              id: "log-" + nowTs, date: today, dateKey: today, time: stStr, endTime: nowTime,
+              id: `tummy-${startTs}-${nowTs}`, date: today, dateKey: today, time: stStr, endTime: nowTime,
               type: "tummy", title: "Karın Üstü Aktivite", detail: `${stStr} – ${nowTime} (${mins} dk)`, durationMin: mins,
               ts: startTs, endTs: nowTs
             });
@@ -2418,56 +2409,38 @@
         }
       };
 
-      window.deleteLog45 = async function (id) {
-        const ok = confirm("Bu kaydı silmek istediğinize emin misiniz?");
-        if (!ok) return;
-        if (window.YusufCore) {
-          await window.YusufCore.deleteLog(id, st => { syncStatusText = st; });
-          state = window.YusufCore.getState();
+      window.deleteLog46 = async function (id) {
+        if (!confirm("Bu kaydı silmek istediğinize emin misiniz?")) return;
+        if (Core) {
+          await Core.deleteLog(id, st => { syncStatusText = st; });
+          state = Core.getState();
         } else {
           state.logs = (state.logs || []).filter(l => String(l.id) !== String(id));
         }
-        renderDash45();
+        renderDash46();
       };
 
-      window.nextTip45 = function () {
-        tipIdx45 = (tipIdx45 + 1) % tips45.length;
-        renderDash45();
+      window.nextTip46 = function () {
+        tipIdx46 = (tipIdx46 + 1) % tips46.length;
+        renderDash46();
       };
 
-      function getSleepEndClock(sleepLog) {
-        if (!sleepLog) return null;
-        if (sleepLog.endTime && /^\d{1,2}:\d{2}/.test(sleepLog.endTime)) {
-          return sleepLog.endTime.slice(0, 5);
-        }
-        if (sleepLog.endTs) {
-          return fmtTimeFromTs(sleepLog.endTs);
-        }
-        const startMin = parseClockToMinutes(sleepLog.time);
-        const dur = Number(sleepLog.durationMin || 0);
-        if (startMin !== null && dur > 0) {
-          return formatMinutesToClock(startMin + dur);
-        }
-        return sleepLog.time || null;
-      }
-
-      window.renderDash45 = function () {
+      // Mevcut renderPrediction / renderAll cagrilariyla tam uyumlu dashboard cizimi
+      window.renderDash46 = function () {
         const viewHome = document.getElementById("view-home");
         if (!viewHome) return;
 
-        let root = document.getElementById("yusufDash45");
+        let root = document.getElementById("yusufDash46");
         if (!root) {
           root = document.createElement("div");
-          root.id = "yusufDash45";
+          root.id = "yusufDash46";
           viewHome.prepend(root);
         }
 
-        const Core = window.YusufCore;
         const today = todayKeyTr();
         const nowTs = Date.now();
-        const nowMin = parseClockToMinutes(nowTimeTr()) || 0;
         const ageText = Core ? Core.calcAgeText(today) : "4 ay 24 günlük";
-        document.title = `Yusuf Takip 2.0 — ${ageText}`;
+        document.title = `Yusuf Takip — ${ageText}`;
 
         const longDate = new Intl.DateTimeFormat("tr-TR", {
           timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric", weekday: "long"
@@ -2477,46 +2450,44 @@
         const logs = Array.isArray(state.logs) ? state.logs : [];
         const todayLogs = logs
           .filter(l => (l.date || l.dateKey) === today)
-          .sort((a, b) => (b.time || "").localeCompare(a.time || ""));
+          .sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
 
-        // Son uyku ve son beslenme kayitlari (gercek verilerden)
-        const lastSleep = todayLogs.find(l => l.type === "sleep");
+        // Kronolojik siradan bagimsiz en son biten uyku kaydi
+        const latestSleep = Core ? Core.getLatestCompletedSleep() : null;
         const lastFeed = todayLogs.find(l => l.type === "feeding");
-        const lastSleepEnd = getSleepEndClock(lastSleep);
+        const vitDone = todayLogs.some(l => l.type === "vitamin");
 
         // Kisisellestirilmis Gunluk Bilgiler (gercek kayitlardan)
         const personalLines = [];
         if (sum.sleepTotalMin > 0) {
-          personalLines.push(`Bugün toplam <strong>${fmtDur(sum.sleepTotalMin)}</strong> uyudu${lastSleepEnd ? ` (son uyanış <strong>${lastSleepEnd}</strong>)` : ""}.`);
+          personalLines.push(`Bugünkü toplam uyku: <strong>${fmtDur(sum.sleepTotalMin)}</strong>${latestSleep ? ` (son uyanış: <strong>${latestSleep.endClock}</strong>)` : ""}.`);
         } else {
-          personalLines.push("Bugün henüz tamamlanmış uyku kaydı bulunmuyor.");
+          personalLines.push("Bugün tamamlanmış uyku kaydı bulunmuyor.");
         }
 
-        if (lastFeed && lastFeed.time) {
-          const fEnd = getSleepEndClock(lastFeed) || lastFeed.time;
-          const fEndMin = parseClockToMinutes(fEnd);
-          const diffMin = fEndMin !== null ? Math.max(0, nowMin - fEndMin) : null;
-          personalLines.push(`Son beslenme <strong>${fEnd}</strong>${diffMin !== null ? ` (${fmtDur(diffMin)} önce)` : ""}.`);
+        if (lastFeed) {
+          const fEndTs = Number(lastFeed.endTs || lastFeed.ts || 0);
+          const elapsedMin = fEndTs > 0 ? Math.max(0, Math.floor((nowTs - fEndTs) / 60000)) : null;
+          const fClock = lastFeed.endTime || lastFeed.time;
+          personalLines.push(`Son beslenme <strong>${fClock}</strong>${elapsedMin !== null ? ` (${fmtDur(elapsedMin)} önce)` : ""}.`);
         } else {
           personalLines.push("Bugün henüz beslenme kaydı bulunmuyor.");
         }
-
-        const vitDone = todayLogs.some(l => l.type === "vitamin");
         personalLines.push(`Karın üstü: <strong>${sum.tummyMin > 0 ? sum.tummyMin + " dk" : "kayıt yok"}</strong> · D Vitamini: <strong>${vitDone ? "verildi" : "bekliyor"}</strong>.`);
 
-        // 3. Aktif Takip Kartlari (Uyku / Sol-Sag Emzirme / Karin Ustu)
+        // Aktif Sayaclar
         let activeHtml = "";
         if (state.activeSleepStart) {
-          const stClock = fmtTimeFromTs(state.activeSleepStart);
+          const stClock = Core ? Core.getTrTimeStr(state.activeSleepStart) : nowTimeTr();
           activeHtml += `
             <div class="yd-card yd-live">
               <div class="yd-live-top">
                 <div>
                   <span class="yd-live-pill">😴 AKTİF UYKU</span>
                   <div class="yd-live-time">${fmtTimer(state.activeSleepStart)}</div>
-                  <div class="yd-live-sub">Başlangıç: ${stClock} · Sayfa yenilense de korunur</div>
+                  <div class="yd-live-sub">Başlangıç: ${stClock} · Sayfa yenilense de devam eder</div>
                 </div>
-                <button type="button" class="yd-live-btn" style="flex:0 0 auto;" onclick="quickAction45('sleepToggle')">Uyku Bitir</button>
+                <button type="button" class="yd-live-btn" style="flex:0 0 auto;" onclick="quickAction46('sleepToggle')">Uyku Bitir</button>
               </div>
             </div>`;
         }
@@ -2543,7 +2514,7 @@
                 </div>
               </div>
               <div class="yd-live-actions">
-                <button type="button" class="yd-live-btn alt" onclick="startOrSwitchFeed('${otherSide}')">⇄ ${otherLbl}</button>
+                <button type="button" class="yd-live-btn alt" onclick="switchActiveSide('${otherSide}')">⇄ ${otherLbl}</button>
                 <button type="button" class="yd-live-btn" onclick="finishFeedSession()">✓ Beslenmeyi Bitir</button>
               </div>
             </div>`;
@@ -2556,53 +2527,48 @@
                 <div>
                   <span class="yd-live-pill">💪 KARIN ÜSTÜ AKTİF</span>
                   <div class="yd-live-time">${fmtTimer(state.activeTummyStart)}</div>
-                  <div class="yd-live-sub">Başlangıç: ${fmtTimeFromTs(state.activeTummyStart)}</div>
+                  <div class="yd-live-sub">Başlangıç: ${Core ? Core.getTrTimeStr(state.activeTummyStart) : nowTimeTr()}</div>
                 </div>
-                <button type="button" class="yd-live-btn" style="flex:0 0 auto;" onclick="quickAction45('tummyToggle')">Aktiviteyi Bitir</button>
+                <button type="button" class="yd-live-btn" style="flex:0 0 auto;" onclick="quickAction46('tummyToggle')">Aktiviteyi Bitir</button>
               </div>
             </div>`;
         }
 
-        // 4. Akilli Uyku Tahmini (Sadece son uykunun bitis zamanini esas alir)
-        const ww = getWakeWindowConfig();
-        let wakeTitle = "Uyku tahmini için henüz yeterli uyku verisi yok.";
-        let wakeSub = "Bugün tamamlanmış bir uyku kaydı bulunmadığından tahmini saat hesaplanmadı. Yeni uyku kaydı eklendiğinde otomatik güncellenir.";
+        // Uyku Tahmini (105-150 dk araligi korunur, en son tamamlanmis uykunun bitis zamanina dayanir)
+        let wakeTitle = "Uyku tahmini için henüz tamamlanmış uyku kaydı yok.";
+        let wakeSub = "Tamamlanmış bir uyku kaydı girildiğinde sonraki uyanıklık aralığı otomatik hesaplanır. (Bilgilendirme amaçlıdır, tıbbi tavsiye değildir.)";
         let wakeBasis = "Veri bekleniyor";
 
         if (state.activeSleepStart) {
           wakeTitle = "Yusuf şu an uykuda 🌙";
-          wakeSub = `Uyku ${fmtTimeFromTs(state.activeSleepStart)} itibarıyla devam ediyor. Uyku bitirildiğinde yeni uyanıklık penceresi hesaplanacak.`;
+          wakeSub = `Uyku ${Core ? Core.getTrTimeStr(state.activeSleepStart) : nowTimeTr()} saatinde başladı. Uyku bitirildiğinde yeni pencere hesaplanacak.`;
           wakeBasis = "Aktif uyku oturumu";
-        } else if (lastSleep && lastSleepEnd) {
-          const endMin = parseClockToMinutes(lastSleepEnd);
-          if (endMin !== null) {
-            const awakeMins = Math.max(0, nowMin - endMin);
-            const winStart = formatMinutesToClock(endMin + ww.min);
-            const winEnd = formatMinutesToClock(endMin + ww.max);
-            wakeTitle = `Tahmini sonraki uyku aralığı: ${winStart} – ${winEnd}`;
-            wakeSub = `Son uyku ${lastSleepEnd} saatinde bitti; Yusuf yaklaşık ${fmtDur(awakeMins)} süredir uyanık. (Referans aralık: ${fmtDur(ww.min)} – ${fmtDur(ww.max)}, bilgilendirme amaçlıdır.)`;
-            wakeBasis = `Dayanak: ${lastSleep.time} – ${lastSleepEnd} uyku kaydı`;
-          }
+        } else if (latestSleep && latestSleep.endTs) {
+          const awakeMins = Math.max(0, Math.floor((nowTs - latestSleep.endTs) / 60000));
+          const winStart = Core ? Core.getTrTimeStr(latestSleep.endTs + 105 * 60000) : "";
+          const winEnd = Core ? Core.getTrTimeStr(latestSleep.endTs + 150 * 60000) : "";
+          const endDateKey = Core ? Core.getTrDateKey(latestSleep.endTs) : today;
+          wakeTitle = `Tahmini sonraki uyku: ${winStart} – ${winEnd}`;
+          wakeSub = `Son uyanış (${latestSleep.endClock}) üzerinden ${fmtDur(awakeMins)} geçti (105–150 dk aralığına göre bilgilendirme amaçlı tahmin).`;
+          wakeBasis = `Dayanak: ${endDateKey === today ? "Bugün" : endDateKey} ${latestSleep.log.time} – ${latestSleep.endClock} uyku kaydı`;
         }
 
-        // 6. Gelismis Gunluk Zaman Cizelgesi (Devam edenler + Son 3 kayit)
         const icons = { sleep: "😴", feeding: "🤱", diaper: "🧷", tummy: "💪", pump: "🍼", vitamin: "💊", note: "📝" };
         const ongoingRows = [];
         if (state.activeSleepStart) {
-          ongoingRows.push(`<div class="yd-tl-row"><div style="display:flex;align-items:center;gap:9px;"><span class="yd-tl-time">${fmtTimeFromTs(state.activeSleepStart)} – Devam</span><div><div style="font-size:13.5px;font-weight:700;">😴 Uyku <span class="yd-tl-live-tag">Sürüyor</span></div><div style="font-size:11.5px;color:var(--muted);">Geçen süre: ${fmtTimer(state.activeSleepStart)}</div></div></div></div>`);
+          ongoingRows.push(`<div class="yd-tl-row"><div style="display:flex;align-items:center;gap:9px;"><span class="yd-tl-time">${Core ? Core.getTrTimeStr(state.activeSleepStart) : "--:--"} – Devam</span><div><div style="font-size:13.5px;font-weight:700;">😴 Uyku <span class="yd-tl-live-tag">Sürüyor</span></div><div style="font-size:11.5px;color:var(--muted);">Geçen süre: ${fmtTimer(state.activeSleepStart)}</div></div></div></div>`);
         }
         if (state.activeFeedSession || state.activeFeedStart) {
           const sObj = state.activeFeedSession || { startedAt: state.activeFeedStart, currentSide: state.activeFeedSide };
-          ongoingRows.push(`<div class="yd-tl-row"><div style="display:flex;align-items:center;gap:9px;"><span class="yd-tl-time">${fmtTimeFromTs(sObj.startedAt)} – Devam</span><div><div style="font-size:13.5px;font-weight:700;">🤱 Emzirme (${sObj.currentSide === "R" ? "Sağ" : "Sol"}) <span class="yd-tl-live-tag">Sürüyor</span></div></div></div></div>`);
+          ongoingRows.push(`<div class="yd-tl-row"><div style="display:flex;align-items:center;gap:9px;"><span class="yd-tl-time">${Core ? Core.getTrTimeStr(sObj.startedAt) : "--:--"} – Devam</span><div><div style="font-size:13.5px;font-weight:700;">🤱 Emzirme (${sObj.currentSide === "R" ? "Sağ" : "Sol"}) <span class="yd-tl-live-tag">Sürüyor</span></div></div></div></div>`);
         }
         if (state.activeTummyStart) {
-          ongoingRows.push(`<div class="yd-tl-row"><div style="display:flex;align-items:center;gap:9px;"><span class="yd-tl-time">${fmtTimeFromTs(state.activeTummyStart)} – Devam</span><div><div style="font-size:13.5px;font-weight:700;">💪 Karın Üstü <span class="yd-tl-live-tag">Sürüyor</span></div></div></div></div>`);
+          ongoingRows.push(`<div class="yd-tl-row"><div style="display:flex;align-items:center;gap:9px;"><span class="yd-tl-time">${Core ? Core.getTrTimeStr(state.activeTummyStart) : "--:--"} – Devam</span><div><div style="font-size:13.5px;font-weight:700;">💪 Karın Üstü <span class="yd-tl-live-tag">Sürüyor</span></div></div></div></div>`);
         }
 
         const recentThree = todayLogs.slice(0, 3);
         const recentRowsHtml = recentThree.map(l => {
-          const endStr = getSleepEndClock(l);
-          const timeBadge = (endStr && endStr !== l.time) ? `${l.time} – ${endStr}` : (l.time || "--:--");
+          const timeBadge = (l.endTime && l.endTime !== l.time) ? `${l.time} – ${l.endTime}` : (l.time || "--:--");
           return `
             <div class="yd-tl-row">
               <div style="display:flex;align-items:center;gap:9px;min-width:0;">
@@ -2614,7 +2580,7 @@
               </div>
               <div style="display:flex;gap:5px;">
                 <a href="./gunler.html" class="pill" style="padding:4px 8px;font-size:11px;text-decoration:none;">Düzenle</a>
-                <button type="button" class="del-btn" style="padding:4px 8px;font-size:11px;" onclick="deleteLog45('${l.id}')">Sil</button>
+                <button type="button" class="del-btn" style="padding:4px 8px;font-size:11px;" onclick="deleteLog46('${l.id}')">Sil</button>
               </div>
             </div>`;
         }).join("");
@@ -2653,7 +2619,48 @@
             <div class="yd-personal-strip">${personalLines.join("<br>")}</div>
           </div>
 
-          <!-- 2. Gunun Ozeti -->
+          <!-- 2. 24 Saatlik Dairesel Zaman Cizelgesi -->
+          <div class="yd-card">
+            <div class="yd-sec-head">
+              <span class="yd-sec-title">🕐 24 Saatlik Çizelge</span>
+              <span style="font-size:11.5px;color:var(--muted);">${todayLogs.length} kayıt</span>
+            </div>
+            ${(function () {
+              const cx = 110, cy = 110, r = 82;
+              const colorMap = { sleep: "#6b5b95", feeding: "#4c7c59", diaper: "#cc6d64", tummy: "#c68538", pump: "#4976a3", vitamin: "#d9822b", note: "#726a61" };
+              const dots = todayLogs.map(l => {
+                const m = Core ? Core.parseClockToMin(l.time) : 720;
+                const deg = ((m || 0) / 1440) * 360 - 90;
+                const rad = (deg * Math.PI) / 180;
+                const x = (cx + r * Math.cos(rad)).toFixed(1);
+                const y = (cy + r * Math.sin(rad)).toFixed(1);
+                const col = colorMap[l.type] || "#4c7c59";
+                return `<g><circle cx="${x}" cy="${y}" r="8" fill="#fffdf9" stroke="${col}" stroke-width="2.5"></circle><text x="${x}" y="${Number(y) + 3.5}" text-anchor="middle" font-size="9">${icons[l.type] || "•"}</text></g>`;
+              }).join("");
+              const nowM = Core ? Core.parseClockToMin(nowTimeTr()) : 720;
+              const nowDeg = ((nowM || 0) / 1440) * 360 - 90;
+              const nowRad = (nowDeg * Math.PI) / 180;
+              const nx = (cx + r * Math.cos(nowRad)).toFixed(1);
+              const ny = (cy + r * Math.sin(nowRad)).toFixed(1);
+              return `
+                <div style="display:flex;justify-content:center;align-items:center;padding:2px 0;">
+                  <svg width="220" height="220" viewBox="0 0 220 220">
+                    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ebe4d8" stroke-width="14"></circle>
+                    <circle cx="${cx}" cy="${cy}" r="54" fill="none" stroke="#efe9df" stroke-width="1"></circle>
+                    <text x="${cx}" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">00:00</text>
+                    <text x="205" y="${cy + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">06:00</text>
+                    <text x="${cx}" y="212" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">12:00</text>
+                    <text x="15" y="${cy + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">18:00</text>
+                    <circle cx="${nx}" cy="${ny}" r="4.5" fill="#1f1c18"></circle>
+                    ${dots}
+                    <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">Şu An</text>
+                    <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="17" font-weight="800" fill="#1f1c18">${nowTimeTr()}</text>
+                  </svg>
+                </div>`;
+            })()}
+          </div>
+
+          <!-- 3. Gunun Ozeti -->
           <div class="yd-card">
             <div class="yd-sec-head">
               <span class="yd-sec-title">Günün Özeti</span>
@@ -2663,7 +2670,7 @@
               <div class="yd-sum-item sleep" onclick="openSheet('sleep')">
                 <span class="yd-sum-lbl">😴 Toplam Uyku</span>
                 <span class="yd-sum-val">${sum.sleepTotalMin > 0 ? fmtDur(sum.sleepTotalMin) : "Kayıt yok"}</span>
-                <span class="yd-sum-sub">${lastSleepEnd ? `Son uyanış: ${lastSleepEnd}` : "Hedef: ~14 sa"}</span>
+                <span class="yd-sum-sub">${latestSleep ? `Son uyanış: ${latestSleep.endClock}` : "Bugün uyku yok"}</span>
               </div>
               <div class="yd-sum-item feed" onclick="openSheet('feeding')">
                 <span class="yd-sum-lbl">🤱 Beslenme</span>
@@ -2683,36 +2690,36 @@
             </div>
           </div>
 
-          <!-- 3. Aktif Takip Sistemi -->
+          <!-- 4. Aktif Takip Sayaclari -->
           ${activeHtml}
 
-          <!-- 4. Akilli Uyku Tahmini -->
+          <!-- 5. Akilli Uyku Tahmini -->
           <div class="yd-card yd-smart">
             <div class="yd-sec-head" style="margin-bottom:6px;">
               <span class="yd-sec-title" style="color:var(--lavender);">🌙 Akıllı Uyku Tahmini</span>
-              <span style="font-size:11px;font-weight:700;color:var(--lavender);">Wake Window</span>
+              <span style="font-size:11px;font-weight:700;color:var(--lavender);">105–150 dk</span>
             </div>
             <div class="yd-smart-main">${wakeTitle}</div>
             <div class="yd-smart-sub">${wakeSub}</div>
             <span class="yd-smart-basis">${wakeBasis}</span>
           </div>
 
-          <!-- 5. Akilli Hizli Kayit Butonlari -->
+          <!-- 6. Akilli Hizli Kayit Butonlari -->
           <div class="yd-card">
             <div class="yd-sec-head">
               <span class="yd-sec-title">Hızlı Kayıt</span>
-              <span style="font-size:11.5px;color:var(--muted);">Aktif duruma duyarlı</span>
+              <span style="font-size:11.5px;color:var(--muted);">Tek dokunuş</span>
             </div>
             <div class="yd-quick-grid">
-              <button type="button" class="yd-qbtn ${isSleepActive ? "active-btn" : ""}" onclick="quickAction45('sleepToggle')">
+              <button type="button" class="yd-qbtn ${isSleepActive ? "active-btn" : ""}" onclick="quickAction46('sleepToggle')">
                 <span class="yd-qicon" style="background:var(--lavender-bg);">😴</span>
                 <span class="yd-qlbl">${isSleepActive ? "Uyku Bitir" : "Uyku Başlat"}</span>
               </button>
-              <button type="button" class="yd-qbtn ${isLeftActive ? "active-btn" : ""}" onclick="quickAction45('feedL')">
+              <button type="button" class="yd-qbtn ${isLeftActive ? "active-btn" : ""}" onclick="quickAction46('feedL')">
                 <span class="yd-qicon" style="background:var(--sage-bg);">🤱</span>
                 <span class="yd-qlbl">${isLeftActive ? "Sol Emzirme Bitir" : "Sol Emzir"}</span>
               </button>
-              <button type="button" class="yd-qbtn ${isRightActive ? "active-btn" : ""}" onclick="quickAction45('feedR')">
+              <button type="button" class="yd-qbtn ${isRightActive ? "active-btn" : ""}" onclick="quickAction46('feedR')">
                 <span class="yd-qicon" style="background:var(--sage-bg);">🤱</span>
                 <span class="yd-qlbl">${isRightActive ? "Sağ Emzirme Bitir" : "Sağ Emzir"}</span>
               </button>
@@ -2720,15 +2727,15 @@
                 <span class="yd-qicon" style="background:var(--sky-bg);">🍼</span>
                 <span class="yd-qlbl">Detaylı Besle</span>
               </button>
-              <button type="button" class="yd-qbtn" onclick="quickAction45('diaperWet')">
+              <button type="button" class="yd-qbtn" onclick="quickAction46('diaperWet')">
                 <span class="yd-qicon" style="background:var(--rose-bg);">💧</span>
                 <span class="yd-qlbl">Çiş</span>
               </button>
-              <button type="button" class="yd-qbtn" onclick="quickAction45('diaperBoth')">
+              <button type="button" class="yd-qbtn" onclick="quickAction46('diaperBoth')">
                 <span class="yd-qicon" style="background:var(--rose-bg);">🧷</span>
                 <span class="yd-qlbl">Çiş + Kaka</span>
               </button>
-              <button type="button" class="yd-qbtn ${isTummyActive ? "active-btn" : ""}" onclick="quickAction45('tummyToggle')">
+              <button type="button" class="yd-qbtn ${isTummyActive ? "active-btn" : ""}" onclick="quickAction46('tummyToggle')">
                 <span class="yd-qicon" style="background:var(--amber-bg);">💪</span>
                 <span class="yd-qlbl">${isTummyActive ? "Karın Üstü Bitir" : "Karın Üstü"}</span>
               </button>
@@ -2739,7 +2746,7 @@
             </div>
           </div>
 
-          <!-- 6. Gelismis Gunluk Zaman Cizelgesi (Son 3 kayit + Devam edenler) -->
+          <!-- 7. Gunluk Zaman Cizelgesi (Son 3 kayit + Devam edenler) -->
           <div class="yd-card">
             <div class="yd-sec-head">
               <span class="yd-sec-title">Günlük Zaman Çizelgesi</span>
@@ -2750,11 +2757,11 @@
               : ongoingRows.join("") + recentRowsHtml}
           </div>
 
-          <!-- 7. Gelisim ve Saglik -->
+          <!-- 8. Gelisim ve Saglik -->
           <div class="yd-card">
             <div class="yd-sec-head">
               <span class="yd-sec-title">Gelişim ve Sağlık</span>
-              <button type="button" style="background:none;border:none;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;" onclick="nextTip45()">Sonraki ipucu →</button>
+              <button type="button" style="background:none;border:none;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;" onclick="nextTip46()">Sonraki ipucu →</button>
             </div>
             <div class="yd-health-pills">
               <div class="yd-hpill" onclick="openSheet('vitamin')">
@@ -2770,15 +2777,19 @@
                 <div class="yd-hpill-val">${mileDone}/12 Adım</div>
               </div>
             </div>
-            <div class="yd-tip-box">🛡️ ${tips45[tipIdx45]}</div>
+            <div class="yd-tip-box">🛡️ ${tips46[tipIdx46]}</div>
           </div>
         `;
       };
 
-      renderDash45();
-      setInterval(() => {
+      window.renderPrediction = renderDash46;
+      renderDash46();
+
+      // Tek bir interval garantisi
+      if (window.__yusufTicker46) clearInterval(window.__yusufTicker46);
+      window.__yusufTicker46 = setInterval(() => {
         if (state && (state.activeSleepStart || state.activeFeedSession || state.activeFeedStart || state.activeTummyStart)) {
-          renderDash45();
+          renderDash46();
         }
       }, 1000);
     })();
