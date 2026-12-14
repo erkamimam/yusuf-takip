@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f6f1ea" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23f5d77f'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle'%3E%F0%9F%91%B6%3C/text%3E%3C/svg%3E" />
+  <title>Yusuf Takip — 4 Ay 23 Gün</title>
+  <style>
+    :root {
+      --bg: #f6f1ea;
+      --surface: #fffdf9;
+      --surface-soft: #efe9df;
+      --text: #1f1c18;
+      --muted: #6e675f;
+      --border: #e4ddd2;
+      --green: #4c7c44;
+      --purple: #6b5b95;
+      --coral: #d9776c;
+      --amber: #c98a1c;
+      --blue: #4a78a6;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      padding-bottom: 92px;
+    }
+    .app { max-width: 480px; margin: 0 auto; padding: 16px 16px 24px; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .baby-info { display: flex; align-items: center; gap: 12px; }
+    .avatar {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: #f5d77f; display: grid; place-items: center; font-size: 26px;
+      border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    }
+    .baby-name { font-size: 20px; font-weight: 700; line-height: 1.15; }
+    .baby-age { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .icon-btns { display: flex; gap: 6px; }
+    .circle-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: var(--surface-soft); color: var(--text); font-size: 15px;
+      display: grid; place-items: center; cursor: pointer;
+    }
+    .card {
+      background: var(--surface); border-radius: var(--radius-lg);
+      padding: 16px; margin-bottom: 12px;
+      box-shadow: 0 2px 10px rgba(31, 28, 24, 0.04);
+      border: 1px solid rgba(228, 221, 210, 0.7);
+    }
+    .tip-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #f8ece6; color: #b4532a; font-weight: 700; font-size: 12px;
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
+    }
+    .tip-text { font-size: 14px; line-height: 1.45; color: #2c2722; margin: 0; }
+    .tip-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .dots { display: flex; gap: 5px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #d6cec2; }
+    .dot.active { width: 16px; border-radius: 999px; background: var(--amber); }
+    .pred-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .pred-val { font-size: 15px; font-weight: 600; color: var(--text); }
+    .pred-alert { background: #fff4db; border-color: #f0c96b; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .tile {
+      background: var(--surface); border-radius: var(--radius-lg); padding: 15px;
+      min-height: 142px; display: flex; flex-direction: column; justify-content: space-between;
+      position: relative; border: 1.5px solid transparent;
+      box-shadow: 0 2px 10px rgba(31, 28, 24, 0.04);
+    }
+    .tile.feed { border-color: rgba(76, 124, 68, 0.25); }
+    .tile.sleep { border-color: rgba(107, 91, 149, 0.25); }
+    .tile.diaper { border-color: rgba(217, 119, 108, 0.25); }
+    .tile.tummy { border-color: rgba(201, 138, 28, 0.25); }
+    .tile-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .tile.feed .tile-head { color: var(--green); }
+    .tile.sleep .tile-head { color: var(--purple); }
+    .tile.diaper .tile-head { color: var(--coral); }
+    .tile.tummy .tile-head { color: var(--amber); }
+    .tile-main { font-size: 16px; font-weight: 700; margin: 8px 0 4px; }
+    .tile-sub { font-size: 12px; color: var(--muted); }
+    .bar-wrap { height: 6px; background: #ede7dd; border-radius: 999px; overflow: hidden; margin-top: 8px; width: 76%; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width .25s ease; }
+    .plus-btn {
+      position: absolute; right: 12px; bottom: 12px;
+      width: 34px; height: 34px; border-radius: 50%; border: none; color: #fff;
+      font-size: 20px; line-height: 1; display: grid; place-items: center; cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,.12);
+    }
+    .tile.feed .plus-btn { background: #7aa36e; }
+    .tile.sleep .plus-btn { background: #8e7cc3; }
+    .tile.diaper .plus-btn { background: #d68b82; }
+    .tile.tummy .plus-btn { background: #c9973b; }
+    .module-row {
+      background: var(--surface); border-radius: var(--radius-md); padding: 14px 16px;
+      margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+      border: 1px solid var(--border);
+    }
+    .module-left { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .module-val { color: var(--muted); font-weight: 600; font-size: 13px; margin-left: 6px; text-transform: none; }
+    .small-plus {
+      width: 30px; height: 30px; border-radius: 50%; border: none;
+      background: var(--surface-soft); color: var(--text); font-size: 18px; cursor: pointer;
+    }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: rgba(255, 253, 249, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+      padding: 8px 0 12px; z-index: 20;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--text); }
+    .nav-btn span:first-child { font-size: 20px; }
+    .pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .pill {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      white-space: nowrap; cursor: pointer;
+    }
+    .pill.active { background: var(--green); color: #fff; border-color: var(--green); }
+    .seg-wrap { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface-soft); padding: 4px; border-radius: 14px; margin-bottom: 14px; }
+    .seg-btn { border: none; background: transparent; padding: 8px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .seg-btn.active { background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+    .log-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .log-title { font-weight: 700; font-size: 14px; }
+    .log-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .del-btn { background: #fdecec; color: #b42318; border: none; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .bars { display: flex; align-items: flex-end; justify-content: space-between; height: 140px; padding: 14px 8px 6px; background: #faf6f0; border-radius: 16px; margin-top: 10px; }
+    .bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+    .bar-stack { width: 22px; display: flex; flex-direction: column-reverse; border-radius: 8px 8px 0 0; overflow: hidden; }
+    .bar-night { background: #b8c7e0; }
+    .bar-nap { background: #4c6ef5; }
+    .bar-day { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(25, 22, 18, 0.42);
+      display: none; align-items: flex-end; justify-content: center; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .sheet {
+      width: 100%; max-width: 480px; background: var(--bg);
+      border-radius: 28px 28px 0 0; padding: 12px 18px 28px;
+      max-height: 88vh; overflow-y: auto;
+    }
+    .handle { width: 42px; height: 4px; background: #cfc7bc; border-radius: 999px; margin: 0 auto 12px; }
+    .sheet-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .sheet-title { font-size: 18px; font-weight: 700; margin: 0 auto; }
+    .big-circle {
+      width: 156px; height: 156px; border-radius: 50%; border: none; color: #fff;
+      font-size: 16px; font-weight: 700; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 8px; margin: 18px auto; cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0,0,0,.14);
+    }
+    .btn-primary {
+      width: 100%; border: none; border-radius: 18px; padding: 14px;
+      font-size: 15px; font-weight: 700; color: #fff; background: #c98a7e; cursor: pointer; margin-top: 10px;
+    }
+    .btn-secondary {
+      width: 100%; border: 1px solid var(--border); border-radius: 16px; padding: 11px;
+      font-size: 14px; font-weight: 600; color: var(--text); background: var(--surface); cursor: pointer; margin-top: 8px;
+    }
+    .choice-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 13px 14px; margin-bottom: 9px; display: flex; align-items: center; gap: 12px;
+      cursor: pointer; text-align: left; width: 100%;
+    }
+    .choice-card.selected { border-color: var(--coral); background: #fff6f4; }
+    .side-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+    .side-btn {
+      border: 1.5px solid var(--border); background: var(--surface); border-radius: 18px;
+      padding: 18px 10px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .side-btn.suggested { background: #7aa36e; color: #fff; border-color: #7aa36e; }
+    .timer-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px; text-align: center; margin: 12px 0;
+    }
+    .timer-digits { font-size: 32px; font-weight: 800; letter-spacing: .04em; color: var(--green); }
+    input, textarea, select {
+      width: 100%; border: 1px solid var(--border); background: var(--surface);
+      border-radius: 14px; padding: 11px 12px; font-size: 14px; color: var(--text); margin-top: 6px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="view-home">
+      <div class="header">
+        <div class="baby-info">
+          <div class="avatar">👶</div>
+          <div>
+            <div class="baby-name">Yusuf</div>
+            <div class="baby-age" id="syncBadge">4 ay 23 günlük · Yerel mod</div>
+          </div>
+        </div>
+        <div class="icon-btns">
+          <button class="circle-btn" onclick="openSheet('db')" title="Supabase DB">☁️</button>
+          <button class="circle-btn" onclick="openSheet('vitamin')" title="D Vitamini">💊</button>
+          <button class="circle-btn" onclick="openSheet('note')" title="Not Ekle">✏️</button>
+          <button class="circle-btn" onclick="openSheet('info')" title="Asistan Tavsiyesi">💡</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tip-badge">🛡️ Gelişim ve Güvenlik</div>
+        <p class="tip-text" id="tipText">Yusuf dönmeye ve etrafı keşfetmeye başlarken yatakta/koltukta tek başına bırakmayın; karın üstü oyunları her zaman gözlem altında yapın.</p>
+        <div class="tip-footer">
+          <div class="dots" id="tipDots"></div>
+          <button style="background:none;border:none;color:var(--muted);font-weight:600;cursor:pointer;" onclick="nextTip()">Sonraki →</button>
+        </div>
+      </div>
+
+      <div class="card" id="predCard">
+        <div class="pred-label">UYKU TAHMİNİ (WAKE WINDOW)</div>
+        <div class="pred-val" id="predText">Uyanma saati girildiğinde bir sonraki uyku aralığı hesaplanır.</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="tile feed">
+          <div>
+            <div class="tile-head">🤱 BESLENME</div>
+            <div class="tile-main" id="feedSummary">--</div>
+            <div class="tile-sub" id="feedSub">Bugün 0 kayıt</div>
+          </div>
+          <button class="plus-btn" onclick="openSheet('feeding')">+</button>
+        </div>
+
+        <div class="tile sleep">
+          <div>
+            <div class="tile-head">😴 UYKU</div>
+            <div class="tile-main" id="sleepSummary">0 sa / 14 sa</div>
+            <div class="bar-wrap"><div class="bar-fill" id="sleepBar" style="width:0%;background:var(--purple)"></div></div>
+          </div>
+          <button class="plus-btn" onclick="openSheet('sleep')">+</button>
+        </div>
+
+        <div class="tile diaper">
+          <div>
+            <div class="tile-head">🧷 BEZ</div>
+            <div class="tile-main" id="diaperSummary">--</div>
+            <div class="tile-sub" id="diaperWet">💧 0 ıslak bugün</div>
+          </div>
+          <button class="plus-btn" onclick="openSheet('diaper')">+</button>
+        </div>
+
+        <div class="tile tummy">
+          <div>
+            <div class="tile-head">💪 KARIN ÜSTÜ</div>
+            <div class="tile-main" id="tummySummary">0 / 45 dk</div>
+            <div class="bar-wrap"><div class="bar-fill" id="tummyBar" style="width:0%;background:var(--amber)"></div></div>
+          </div>
+          <button class="plus-btn" onclick="openSheet('tummy')">+</button>
+        </div>
+      </div>
+
+      <div class="module-row">
+        <div class="module-left">🍼 SÜT SAĞMA <span class="module-val" id="pumpVal">--</span></div>
+        <button class="small-plus" onclick="openSheet('pump')">+</button>
+      </div>
+      <div class="module-row">
+        <div class="module-left">📏 BÜYÜME <span class="module-val" id="growthVal">Kayıt yok</span></div>
+        <button class="small-plus" onclick="openSheet('growth')">+</button>
+      </div>
+      <div class="module-row">
+        <div class="module-left">⭐ GELİŞİM ADIMLARI <span class="module-val" id="mileVal">0/12 ✓</span></div>
+        <button class="small-plus" onclick="openSheet('milestones')">+</button>
+      </div>
+      <div class="module-row">
+        <div class="module-left">💊 SAĞLIK / D VİT. <span class="module-val" id="healthVal">D Vitamini takibi</span></div>
+        <button class="small-plus" onclick="openSheet('vitamin')">+</button>
+      </div>
+    </div>
+
+    <div id="view-timeline" class="hidden">
+      <h2 style="margin:4px 0 12px;font-size:22px;">Zaman Çizelgesi</h2>
+      <div class="pills">
+        <button class="pill active" data-f="all" onclick="setFilter('all', this)">✨ Tümü</button>
+        <button class="pill" data-f="feeding" onclick="setFilter('feeding', this)">🍼 Beslenme</button>
+        <button class="pill" data-f="sleep" onclick="setFilter('sleep', this)">😴 Uyku</button>
+        <button class="pill" data-f="diaper" onclick="setFilter('diaper', this)">🧷 Bez</button>
+        <button class="pill" data-f="tummy" onclick="setFilter('tummy', this)">💪 Karın Üstü</button>
+      </div>
+      <div id="timelineList"></div>
+    </div>
+
+    <div id="view-stats" class="hidden">
+      <h2 style="margin:4px 0 4px;font-size:22px;">İstatistikler</h2>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:12px;">Yusuf · 10–14 Aralık 2026 Rapor Referansı + Canlı Kayıtlar</div>
+      <div class="seg-wrap">
+        <button class="seg-btn active" onclick="setStatTab('sleep', this)">Uyku</button>
+        <button class="seg-btn" onclick="setStatTab('feeding', this)">Beslenme</button>
+        <button class="seg-btn" onclick="setStatTab('diaper', this)">Bez & Bakım</button>
+      </div>
+      <div id="statsBody"></div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-home" onclick="switchTab('home')"><span>🏠</span><span>Ana Sayfa</span></button>
+    <button class="nav-btn" id="nav-timeline" onclick="switchTab('timeline')"><span>📋</span><span>Zaman Çizelgesi</span></button>
+    <button class="nav-btn" id="nav-stats" onclick="switchTab('stats')"><span>📊</span><span>İstatistikler</span></button>
+  </nav>
+
+  <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="handle"></div>
+      <div class="sheet-top">
+        <button style="background:none;border:none;font-size:20px;cursor:pointer;" onclick="closeSheet()">✕</button>
+        <h3 class="sheet-title" id="sheetTitle">Kayıt</h3>
+        <span style="width:20px;"></span>
+      </div>
+      <div id="sheetContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "yusuf_takip_v2";
+    const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
+    const tips = [
+      "Yusuf dönmeye ve etrafı keşfetmeye başlarken yatakta/koltukta tek başına bırakmayın; karın üstü oyunları her zaman gözlem altında yapın.",
+      "4 ay 23 günlük dönemde uyanık kalma pencereleri genelde 1 sa 45 dk – 2 sa 30 dk arasındadır; esneme ve bakış dalmaları erken yorgunluk işaretidir.",
+      "D vitamini damlasını her gün yaklaşık aynı saatte (örneğin sabah ilk uyanma veya kahvaltı/emzirme sonrası) vermek rutini oturtturur."
+    ];
+    let tipIdx = 0;
+    let activeFilter = "all";
+    let activeStat = "sleep";
+    let timerInterval = null;
+    let syncStatusText = "Yerel mod";
+
+    const defaultState = {
+      activeSleepStart: null,
+      activeTummyStart: null,
+      activeFeedSide: null,
+      activeFeedStart: null,
+      lastSide: "R",
+      growth: null,
+      milestones: [false,false,false,false,false,false,false,false,false,false,false,false],
+      logs: [
+        { id: 1, type: "sleep", title: "Gece Uykusu (Referans)", detail: "11 sa 6 dk · 5 gece uyanması (10–14 Ara ort.)", durationMin: 666, time: "10–14 Ara" },
+        { id: 2, type: "feeding", title: "Emzirme Ortalaması (Referans)", detail: "Günde 9 öğün · Ort. 1 sa 9 dk/gün", durationMin: 69, time: "10–14 Ara" },
+        { id: 3, type: "diaper", title: "Bez Durumu (Referans)", detail: "Ort. 5 ıslak/gün · Çoğunlukla yeşil, yumuşak kaka", wet: 5, dirty: true, time: "10–14 Ara" }
+      ]
+    };
+
+    function loadDbCfg() {
+      try {
+        return JSON.parse(localStorage.getItem(DB_CFG_KEY) || "null") || { url: "", key: "", rowId: "yusuf-erkam" };
+      } catch { return { url: "", key: "", rowId: "yusuf-erkam" }; }
+    }
+    let dbCfg = loadDbCfg();
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+      } catch { return structuredClone(defaultState); }
+    }
+
+    async function pushToSupabase() {
+      if (!dbCfg.url || !dbCfg.key) return;
+      const base = dbCfg.url.replace(/\/+$/, "");
+      const rowId = encodeURIComponent(dbCfg.rowId || "yusuf-erkam");
+      try {
+        const res = await fetch(`${base}/rest/v1/yusuf_state?on_conflict=id`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": dbCfg.key,
+            "Authorization": `Bearer ${dbCfg.key}`,
+            "Prefer": "resolution=merge-duplicates,return=minimal"
+          },
+          body: JSON.stringify([{
+            id: decodeURIComponent(rowId),
+            payload: state,
+            updated_at: new Date().toISOString()
+          }])
+        });
+        syncStatusText = res.ok ? "Supabase bağlı" : "DB hata";
+      } catch {
+        syncStatusText = "Çevrimdışı (yerel)";
+      }
+      renderBadge();
+    }
+
+    async function pullFromSupabase() {
+      if (!dbCfg.url || !dbCfg.key) return;
+      const base = dbCfg.url.replace(/\/+$/, "");
+      const rowId = encodeURIComponent(dbCfg.rowId || "yusuf-erkam");
+      try {
+        const res = await fetch(`${base}/rest/v1/yusuf_state?id=eq.${rowId}&select=payload,updated_at`, {
+          headers: {
+            "apikey": dbCfg.key,
+            "Authorization": `Bearer ${dbCfg.key}`
+          }
+        });
+        if (!res.ok) { syncStatusText = "DB hata"; renderBadge(); return; }
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+          state = { ...defaultState, ...rows[0].payload };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          syncStatusText = "Supabase güncel";
+          renderAll();
+        } else {
+          syncStatusText = "Supabase bağlı";
+          await pushToSupabase();
+        }
+      } catch {
+        syncStatusText = "Çevrimdışı (yerel)";
+        renderBadge();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      pushToSupabase();
+    }
+
+    function renderBadge() {
+      document.getElementById("syncBadge").textContent = `4 ay 23 günlük · ${syncStatusText}`;
+    }
+
+    function nowTimeStr(d = new Date()) {
+      return d.toTimeString().slice(0, 5);
+    }
+
+    function formatElapsed(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function nextTip() {
+      tipIdx = (tipIdx + 1) % tips.length;
+      renderTips();
+    }
+
+    function renderTips() {
+      document.getElementById("tipText").textContent = tips[tipIdx];
+      document.getElementById("tipDots").innerHTML = tips.map((_, i) =>
+        `<div class="dot ${i === tipIdx ? "active" : ""}"></div>`
+      ).join("");
+    }
+
+    function renderPrediction() {
+      const predCard = document.getElementById("predCard");
+      const predText = document.getElementById("predText");
+      predCard.classList.remove("pred-alert");
+
+      if (state.activeSleepStart) {
+        const mins = Math.max(0, Math.round((Date.now() - state.activeSleepStart) / 60000));
+        predText.textContent = `Yusuf şu an uykuda (${mins} dk oldu). Uyandığında 1 sa 45 dk – 2 sa 30 dk uyanıklık penceresi başlar.`;
+        return;
+      }
+
+      const lastWake = [...state.logs].reverse().find(l => l.type === "sleep" && l.wakeTimestamp);
+      if (!lastWake) {
+        predText.textContent = "Bugünkü uyanma veya uyku saatini girdiğinizde tahmini uyku penceresi (±15 dk) burada görünür.";
+        return;
+      }
+
+      const awakeMins = Math.max(0, Math.round((Date.now() - lastWake.wakeTimestamp) / 60000));
+      const minStart = new Date(lastWake.wakeTimestamp + 105 * 60000);
+      const maxEnd = new Date(lastWake.wakeTimestamp + 150 * 60000);
+      const windowStr = `${nowTimeStr(minStart)} – ${nowTimeStr(maxEnd)}`;
+
+      if (awakeMins >= 90 && awakeMins <= 155) {
+        predCard.classList.add("pred-alert");
+        predText.textContent = `Uyku penceresi yaklaşıyor! (${awakeMins} dk uyanık) · Tahmini aralık: ${windowStr}`;
+      } else if (awakeMins > 155) {
+        predCard.classList.add("pred-alert");
+        predText.textContent = `Uyanık kalma süresi uzadı (${awakeMins} dk). Yorgunluk belirtilerine göre sakinleştirici rutine geçebilirsiniz (Pencere: ${windowStr}).`;
+      } else {
+        predText.textContent = `Uyanık kalma süresi: ${awakeMins} dk · Tahmini uyku penceresi: ${windowStr}`;
+      }
+    }
+
+    function renderAll() {
+      renderTips();
+      renderPrediction();
+      renderBadge();
+
+      const feedLogs = state.logs.filter(l => l.type === "feeding" && l.time !== "10–14 Ara");
+      const feedMin = feedLogs.reduce((a, b) => a + (b.durationMin || 0), 0);
+      if (state.activeFeedStart && state.activeFeedSide) {
+        const liveMin = Math.max(0, Math.round((Date.now() - state.activeFeedStart) / 60000));
+        document.getElementById("feedSummary").textContent = `${state.activeFeedSide === "L" ? "Sol" : "Sağ"} aktif (${liveMin} dk)`;
+        document.getElementById("feedSub").textContent = "Bitirmek için + dokunun";
+      } else {
+        document.getElementById("feedSummary").textContent = feedLogs.length ? `${feedLogs.length} öğün (${feedMin} dk)` : "--";
+        document.getElementById("feedSub").textContent = feedLogs.length ? "Bugünkü kayıtlar" : "Rapor ort: 9/gün";
+      }
+
+      const sleepLogs = state.logs.filter(l => l.type === "sleep" && l.time !== "10–14 Ara");
+      const liveSleepMin = state.activeSleepStart ? Math.round((Date.now() - state.activeSleepStart) / 60000) : 0;
+      const sleepMin = sleepLogs.reduce((a, b) => a + (b.durationMin || 0), 0) + liveSleepMin;
+      const sleepHrs = (sleepMin / 60).toFixed(1).replace(".0", "");
+      document.getElementById("sleepSummary").textContent = state.activeSleepStart ? `Uyuyor (${liveSleepMin} dk)` : `${sleepHrs} sa / 14 sa`;
+      document.getElementById("sleepBar").style.width = `${Math.min(100, Math.round((sleepMin / 840) * 100))}%`;
+
+      const diaperLogs = state.logs.filter(l => l.type === "diaper" && l.time !== "10–14 Ara");
+      const wetCount = diaperLogs.reduce((a, b) => a + (b.wet || 0), 0);
+      const lastDiaper = diaperLogs[diaperLogs.length - 1];
+      document.getElementById("diaperSummary").textContent = lastDiaper ? lastDiaper.shortType : "Yeşil, yumuşak";
+      document.getElementById("diaperWet").textContent = `💧 ${wetCount} ıslak bugün`;
+
+      const tummyLogs = state.logs.filter(l => l.type === "tummy");
+      const liveTummyMin = state.activeTummyStart ? Math.round((Date.now() - state.activeTummyStart) / 60000) : 0;
+      const tummyMin = tummyLogs.reduce((a, b) => a + (b.durationMin || 0), 0) + liveTummyMin;
+      document.getElementById("tummySummary").textContent = state.activeTummyStart ? `Aktif (${liveTummyMin} dk)` : `${tummyMin} / 45 dk`;
+      document.getElementById("tummyBar").style.width = `${Math.min(100, Math.round((tummyMin / 45) * 100))}%`;
+
+      const pumpLogs = state.logs.filter(l => l.type === "pump");
+      document.getElementById("pumpVal").textContent = pumpLogs.length ? `${pumpLogs.reduce((a,b)=>a+(b.ml||0),0)} ml` : "--";
+
+      document.getElementById("growthVal").textContent = state.growth ? `${state.growth.kg} kg · ${state.growth.cm} cm` : "Kayıt yok";
+      const doneMiles = state.milestones.filter(Boolean).length;
+      document.getElementById("mileVal").textContent = `${doneMiles}/12 ✓`;
+
+      const vitLogs = state.logs.filter(l => l.type === "vitamin");
+      document.getElementById("healthVal").textContent = vitLogs.length ? `D Vitamini: ${vitLogs[vitLogs.length - 1].time}` : "D Vitamini bekleniyor";
+
+      renderTimeline();
+      renderStats();
+    }
+
+    function openSheet(kind) {
+      const box = document.getElementById("sheetContent");
+      const title = document.getElementById("sheetTitle");
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+
+      if (kind === "db") {
+        title.textContent = "Supabase Veritabanı Ayarı";
+        box.innerHTML = `
+          <p style="color:var(--muted);font-size:13px;margin-top:0;">Kayıtlar önce cihazda (localStorage) saklanır, girilirse Supabase <code>public.yusuf_state</code> tablosuna da eşitlenir.</p>
+          <label>Project URL</label>
+          <input type="url" id="sbUrl" value="${dbCfg.url || ""}" placeholder="https://xxxx.supabase.co" />
+          <label>Publishable / anon API Key</label>
+          <input type="text" id="sbKey" value="${dbCfg.key || ""}" placeholder="sb_publishable_... veya eyJ..." />
+          <label>Kayıt Anahtarı (ID)</label>
+          <input type="text" id="sbRowId" value="${dbCfg.rowId || "yusuf-erkam"}" />
+          <button class="btn-primary" style="background:var(--blue);" onclick="saveDbConfig()">Kaydet ve Eşitle</button>
+          <button class="btn-secondary" onclick="clearDbConfig()">DB Bağlantısını Kaldır (Sadece Yerel)</button>
+        `;
+      } else if (kind === "sleep") {
+        title.textContent = "Uyku";
+        if (state.activeSleepStart) {
+          box.innerHTML = `
+            <p style="text-align:center;color:var(--muted);">Uyku başladı: ${nowTimeStr(new Date(state.activeSleepStart))}</p>
+            <button class="big-circle" style="background:#5a4a82;" onclick="stopSleep()">⏰<br/>Uyandı / Bitir</button>
+          `;
+        } else {
+          box.innerHTML = `
+            <button class="btn-secondary" onclick="togglePastBox('pastSleepBox')">🕒 Daha erken mi başladı?</button>
+            <button class="big-circle" style="background:var(--purple);" onclick="startSleep()">😴<br/>Uykuyu Başlat</button>
+            <p style="text-align:center;color:var(--muted);font-size:13px;">Günün saatine ve uyanıklık penceresine göre kaydedilir</p>
+            <div id="pastSleepBox" class="hidden card">
+              <label>Başlangıç Saati</label><input type="time" id="psStart" value="${nowTimeStr()}" />
+              <label>Bitiş Saati (boş bırakılırsa uyuyor sayılır)</label><input type="time" id="psEnd" />
+              <button class="btn-primary" style="background:var(--purple);" onclick="savePastSleep()">Geçmiş Uyku Kaydet</button>
+            </div>
+          `;
+        }
+      } else if (kind === "feeding") {
+        title.textContent = "Beslenme";
+        const sug = state.lastSide === "L" ? "R" : "L";
+        const activeFeedHtml = state.activeFeedStart && state.activeFeedSide ? `
+          <div class="timer-box">
+            <div style="font-size:13px;color:var(--muted);margin-bottom:4px;">
+              Aktif Emzirme: <b>${state.activeFeedSide === "L" ? "Sol" : "Sağ"}</b> (${nowTimeStr(new Date(state.activeFeedStart))} başladı)
+            </div>
+            <div class="timer-digits" id="feedLiveClock">${formatElapsed(Date.now() - state.activeFeedStart)}</div>
+            <div class="side-grid" style="margin-bottom:4px;">
+              <button class="btn-secondary" style="margin-top:0;" onclick="switchActiveSide()">Taraf Değiştir</button>
+              <button class="btn-primary" style="margin-top:0;background:var(--green);" onclick="finishActiveFeed()">Bitir ve Kaydet</button>
+            </div>
+          </div>
+        ` : "";
+
+        box.innerHTML = `
+          <div class="seg-wrap" style="grid-template-columns:1fr 1fr;">
+            <button class="seg-btn active" id="fTabBreast" onclick="switchFeedMode('breast')">🤱 Emzirme</button>
+            <button class="seg-btn" id="fTabBottle" onclick="switchFeedMode('bottle')">🍼 Biberon / Ek</button>
+          </div>
+          <div id="feedBreastArea">
+            ${activeFeedHtml}
+            <p style="text-align:center;color:var(--muted);margin:6px 0;">Sayaç başlatmak için taraf seçin (Önerilen: <b>${sug === "L" ? "Sol" : "Sağ"}</b>)</p>
+            <div class="side-grid">
+              <button class="side-btn ${sug === "L" ? "suggested" : ""}" onclick="startFeedTimer('L')">▶ Sol Başlat<br/><small>${sug === "L" ? "Önerilen" : "Sol meme"}</small></button>
+              <button class="side-btn ${sug === "R" ? "suggested" : ""}" onclick="startFeedTimer('R')">▶ Sağ Başlat<br/><small>${sug === "R" ? "Önerilen" : "Sağ meme"}</small></button>
+            </div>
+            <button class="btn-secondary" onclick="togglePastBox('manualFeedBox')">✍️ Unutuldu / Manuel Emzirme Gir</button>
+            <div id="manualFeedBox" class="hidden card">
+              <label>Taraf</label>
+              <select id="manFeedSide">
+                <option value="L" ${sug === "L" ? "selected" : ""}>Sol</option>
+                <option value="R" ${sug === "R" ? "selected" : ""}>Sağ</option>
+              </select>
+              <label>Başlangıç Saati</label><input type="time" id="manFeedStart" value="${nowTimeStr()}" />
+              <label>Süre (dakika)</label><input type="number" id="manFeedMin" value="15" min="1" max="180" />
+              <button class="btn-primary" style="background:var(--green);" onclick="saveManualFeed()">Manuel Emzirme Kaydet</button>
+            </div>
+          </div>
+          <div id="feedBottleArea" class="hidden">
+            <label>Miktar (ml)</label><input type="number" id="bottleMl" placeholder="Örn: 120" />
+            <label>Not / Ek Gıda Tadımı</label><input type="text" id="bottleNote" placeholder="Örn: Sağım süt veya kabak tadımı" />
+            <button class="btn-primary" style="background:var(--green);" onclick="saveBottleFeed()">Kaydet</button>
+          </div>
+        `;
+
+        if (state.activeFeedStart) {
+          timerInterval = setInterval(() => {
+            const el = document.getElementById("feedLiveClock");
+            if (el) el.textContent = formatElapsed(Date.now() - state.activeFeedStart);
+          }, 1000);
+        }
+      } else if (kind === "diaper") {
+        title.textContent = "Bez Değişimi";
+        box.innerHTML = `
+          <p style="font-weight:700;margin-top:0;">Bez türü nedir?</p>
+          <button class="choice-card selected" data-dtype="wet" onclick="pickDiaper(this)">💧<div><b>Islak</b><div class="log-meta">Sadece ıslak bez</div></div></button>
+          <button class="choice-card" data-dtype="dirty" onclick="pickDiaper(this)">💩<div><b>Kakalı</b><div class="log-meta">Kaka mevcut (renk/kıvam notlayabilirsiniz)</div></div></button>
+          <button class="choice-card" data-dtype="mixed" onclick="pickDiaper(this)">💧💩<div><b>Karışık</b><div class="log-meta">Hem ıslak hem kakalı</div></div></button>
+          <button class="choice-card" data-dtype="dry" onclick="pickDiaper(this)">✨<div><b>Kuru</b><div class="log-meta">Kontrol edildi, değişim gerekmedi</div></div></button>
+          <label>Not (ör. yeşil, yumuşak)</label>
+          <input type="text" id="diaperNote" value="Yeşil, yumuşak" />
+          <button class="btn-primary" onclick="saveDiaper()">Bez Kaydet</button>
+        `;
+      } else if (kind === "tummy") {
+        title.textContent = "Karın Üstü (Tummy Time)";
+        if (state.activeTummyStart) {
+          box.innerHTML = `<button class="big-circle" style="background:#9c6615;" onclick="stopTummy()">⏹️<br/>Bitir ve Kaydet</button>`;
+        } else {
+          box.innerHTML = `
+            <button class="big-circle" style="background:var(--amber);" onclick="startTummy()">💪<br/>Başlat</button>
+            <label>Hızlı Süre Ekle (dk)</label>
+            <input type="number" id="tummyManual" value="10" min="1" max="90" />
+            <button class="btn-secondary" onclick="saveManualTummy()">Süreyi Ekle</button>
+          `;
+        }
+      } else if (kind === "pump") {
+        title.textContent = "Süt Sağma";
+        box.innerHTML = `
+          <label>Sağılan Miktar (ml)</label><input type="number" id="pumpMl" value="100" />
+          <label>Süre (dk)</label><input type="number" id="pumpMin" value="15" />
+          <button class="btn-primary" style="background:var(--blue);" onclick="savePump()">Sağma Kaydet</button>
+        `;
+      } else if (kind === "growth") {
+        title.textContent = "Büyüme Kaydı";
+        box.innerHTML = `
+          <label>Kilo (kg)</label><input type="number" step="0.05" id="gKg" value="${state.growth?.kg || ""}" placeholder="Örn: 7.4" />
+          <label>Boy (cm)</label><input type="number" step="0.5" id="gCm" value="${state.growth?.cm || ""}" placeholder="Örn: 66" />
+          <button class="btn-primary" style="background:var(--green);" onclick="saveGrowth()">Büyümeyi Kaydet</button>
+        `;
+      } else if (kind === "milestones") {
+        title.textContent = "6. Aya Kadar Gelişim Adımları";
+        const items = [
+          "Karın üstü destekle başını dik tutma",
+          "Sırt üstünden yana/yüz üstüne dönme denemesi",
+          "İsmine veya sese başını çevirerek tepki verme",
+          "Oyuncaklara uzanıp yakalama",
+          "Sesli gülme ve hecelerle karşılık verme",
+          "Aynadaki yansımasına bakma",
+          "Ellerini ağzına ve ayaklarına götürme",
+          "Farklı dokuları inceleme",
+          "Tanıdık yüzlere gülümseme",
+          "Nesneleri gözle takip etme",
+          "Kucakta/destekle oturma dengesi denemesi",
+          "Yüksek/alçak ses tonlarına tepki"
+        ];
+        box.innerHTML = items.map((txt, idx) => `
+          <label style="display:flex;align-items:center;gap:10px;background:var(--surface);padding:10px 12px;border-radius:12px;margin-bottom:8px;border:1px solid var(--border);">
+            <input type="checkbox" style="width:18px;height:18px;margin:0;" ${state.milestones[idx] ? "checked" : ""} onchange="toggleMilestone(${idx}, this.checked)" />
+            <span style="font-size:13px;">${txt}</span>
+          </label>
+        `).join("");
+      } else if (kind === "vitamin" || kind === "note" || kind === "info") {
+        if (kind === "vitamin") {
+          title.textContent = "D Vitamini Kaydı";
+          box.innerHTML = `
+            <p style="color:var(--muted);font-size:13px;">Günlük D vitamini dozunu zaman damgasıyla kaydedin.</p>
+            <label>Saat</label><input type="time" id="vitTime" value="${nowTimeStr()}" />
+            <button class="btn-primary" style="background:var(--blue);" onclick="saveVitamin()">D Vitamini Verildi</button>
+          `;
+        } else if (kind === "note") {
+          title.textContent = "Hızlı Not Ekle";
+          box.innerHTML = `
+            <textarea id="quickNote" rows="3" placeholder="Örn: Bugün 5 kez gece uyandı, uykuya dalarken zorlandı."></textarea>
+            <button class="btn-primary" style="background:var(--text);" onclick="saveNote()">Notu Kaydet</button>
+          `;
+        } else {
+          title.textContent = "Yusuf Asistan Özeti";
+          box.innerHTML = `
+            <div class="card">
+              <b>4 Ay 23 Gün Değerlendirmesi</b>
+              <p class="tip-text" style="margin-top:6px;">10–14 Aralık raporuna göre ortalama 11 sa 30 dk uyku, 5 gece uyanması ve günde 9 emzirme görülüyor. Gündüz uyanıklık pencerelerini 1 sa 45 dk – 2 sa 30 dk bandında tutmak gece bölünmelerini yumuşatmaya yardımcı olur.</p>
+            </div>
+          `;
+        }
+      }
+
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function saveDbConfig() {
+      const url = document.getElementById("sbUrl").value.trim();
+      const key = document.getElementById("sbKey").value.trim();
+      const rowId = (document.getElementById("sbRowId").value || "yusuf-erkam").trim();
+      dbCfg = { url, key, rowId };
+      localStorage.setItem(DB_CFG_KEY, JSON.stringify(dbCfg));
+      closeSheet();
+      pullFromSupabase();
+    }
+
+    function clearDbConfig() {
+      dbCfg = { url: "", key: "", rowId: "yusuf-erkam" };
+      localStorage.removeItem(DB_CFG_KEY);
+      syncStatusText = "Yerel mod";
+      renderBadge();
+      closeSheet();
+    }
+
+    function closeSheet() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+    function backdropClose(e) { if (e.target.id === "modalBackdrop") closeSheet(); }
+    function togglePastBox(id) { document.getElementById(id).classList.toggle("hidden"); }
+
+    function startSleep() { state.activeSleepStart = Date.now(); saveState(); closeSheet(); }
+    function stopSleep() {
+      const min = Math.max(1, Math.round((Date.now() - state.activeSleepStart) / 60000));
+      state.logs.push({
+        id: Date.now(), type: "sleep", title: "Uyku",
+        detail: `${min} dk sürdü`, durationMin: min,
+        time: nowTimeStr(), wakeTimestamp: Date.now()
+      });
+      state.activeSleepStart = null;
+      saveState(); closeSheet();
+    }
+    function savePastSleep() {
+      const startVal = document.getElementById("psStart").value;
+      const endVal = document.getElementById("psEnd").value;
+      const [sh, sm] = startVal.split(":").map(Number);
+      const startDate = new Date(); startDate.setHours(sh, sm, 0, 0);
+      if (!endVal) {
+        state.activeSleepStart = startDate.getTime();
+      } else {
+        const [eh, em] = endVal.split(":").map(Number);
+        let endDate = new Date(); endDate.setHours(eh, em, 0, 0);
+        if (endDate < startDate) endDate.setDate(endDate.getDate() + 1);
+        const min = Math.max(1, Math.round((endDate - startDate) / 60000));
+        state.logs.push({
+          id: Date.now(), type: "sleep", title: "Uyku",
+          detail: `${startVal} – ${endVal} (${min} dk)`, durationMin: min,
+          time: endVal, wakeTimestamp: endDate.getTime()
+        });
+      }
+      saveState(); closeSheet();
+    }
+
+    function switchFeedMode(mode) {
+      document.getElementById("fTabBreast").classList.toggle("active", mode === "breast");
+      document.getElementById("fTabBottle").classList.toggle("active", mode === "bottle");
+      document.getElementById("feedBreastArea").classList.toggle("hidden", mode !== "breast");
+      document.getElementById("feedBottleArea").classList.toggle("hidden", mode !== "bottle");
+    }
+    function startFeedTimer(side) {
+      state.activeFeedSide = side;
+      state.activeFeedStart = Date.now();
+      saveState();
+      openSheet("feeding");
+    }
+    function switchActiveSide() {
+      if (!state.activeFeedSide) return;
+      state.activeFeedSide = state.activeFeedSide === "L" ? "R" : "L";
+      saveState();
+      openSheet("feeding");
+    }
+    function finishActiveFeed() {
+      if (!state.activeFeedStart || !state.activeFeedSide) return;
+      const min = Math.max(1, Math.round((Date.now() - state.activeFeedStart) / 60000));
+      const side = state.activeFeedSide;
+      state.lastSide = side;
+      state.logs.push({
+        id: Date.now(), type: "feeding",
+        title: `Emzirme (${side === "L" ? "Sol" : "Sağ"})`,
+        detail: `${min} dk · ${nowTimeStr(new Date(state.activeFeedStart))}–${nowTimeStr()}`,
+        durationMin: min, time: nowTimeStr()
+      });
+      state.activeFeedSide = null;
+      state.activeFeedStart = null;
+      saveState();
+      closeSheet();
+    }
+    function saveManualFeed() {
+      const side = document.getElementById("manFeedSide").value;
+      const startTime = document.getElementById("manFeedStart").value || nowTimeStr();
+      const min = Math.max(1, Number(document.getElementById("manFeedMin").value || 15));
+      state.lastSide = side;
+      state.logs.push({
+        id: Date.now(), type: "feeding",
+        title: `Emzirme (${side === "L" ? "Sol" : "Sağ"})`,
+        detail: `${min} dk · Başlangıç ${startTime} (Manuel)`,
+        durationMin: min, time: startTime
+      });
+      saveState();
+      closeSheet();
+    }
+    function saveBottleFeed() {
+      const ml = Number(document.getElementById("bottleMl").value || 0);
+      const note = document.getElementById("bottleNote").value.trim() || "Biberon / Ek";
+      state.logs.push({
+        id: Date.now(), type: "feeding", title: note,
+        detail: ml ? `${ml} ml` : "Kaydedildi", durationMin: 10, time: nowTimeStr()
+      });
+      saveState(); closeSheet();
+    }
+
+    function pickDiaper(el) {
+      document.querySelectorAll(".choice-card").forEach(c => c.classList.remove("selected"));
+      el.classList.add("selected");
+    }
+    function saveDiaper() {
+      const sel = document.querySelector(".choice-card.selected")?.dataset.dtype || "wet";
+      const note = document.getElementById("diaperNote").value.trim();
+      const map = { wet: "Islak", dirty: "Kakalı", mixed: "Karışık", dry: "Kuru" };
+      const wet = (sel === "wet" || sel === "mixed") ? 1 : 0;
+      state.logs.push({
+        id: Date.now(), type: "diaper",
+        title: `Bez: ${map[sel]}`, shortType: note || map[sel],
+        detail: note || map[sel], wet, time: nowTimeStr()
+      });
+      saveState(); closeSheet();
+    }
+
+    function startTummy() { state.activeTummyStart = Date.now(); saveState(); closeSheet(); }
+    function stopTummy() {
+      const min = Math.max(1, Math.round((Date.now() - state.activeTummyStart) / 60000));
+      state.logs.push({ id: Date.now(), type: "tummy", title: "Karın Üstü", detail: `${min} dk`, durationMin: min, time: nowTimeStr() });
+      state.activeTummyStart = null; saveState(); closeSheet();
+    }
+    function saveManualTummy() {
+      const min = Math.max(1, Number(document.getElementById("tummyManual").value || 10));
+      state.logs.push({ id: Date.now(), type: "tummy", title: "Karın Üstü", detail: `${min} dk`, durationMin: min, time: nowTimeStr() });
+      saveState(); closeSheet();
+    }
+
+    function savePump() {
+      const ml = Number(document.getElementById("pumpMl").value || 0);
+      const min = Number(document.getElementById("pumpMin").value || 15);
+      state.logs.push({ id: Date.now(), type: "pump", title: "Süt Sağma", detail: `${ml} ml · ${min} dk`, ml, durationMin: min, time: nowTimeStr() });
+      saveState(); closeSheet();
+    }
+    function saveGrowth() {
+      const kg = document.getElementById("gKg").value;
+      const cm = document.getElementById("gCm").value;
+      state.growth = { kg, cm };
+      state.logs.push({ id: Date.now(), type: "growth", title: "Büyüme Güncellendi", detail: `${kg} kg · ${cm} cm`, time: nowTimeStr() });
+      saveState(); closeSheet();
+    }
+    function toggleMilestone(idx, checked) { state.milestones[idx] = checked; saveState(); }
+    function saveVitamin() {
+      const t = document.getElementById("vitTime").value || nowTimeStr();
+      state.logs.push({ id: Date.now(), type: "vitamin", title: "D Vitamini", detail: "Günlük damla verildi", time: t });
+      saveState(); closeSheet();
+    }
+    function saveNote() {
+      const txt = document.getElementById("quickNote").value.trim();
+      if (!txt) return;
+      state.logs.push({ id: Date.now(), type: "note", title: "Not", detail: txt, time: nowTimeStr() });
+      saveState(); closeSheet();
+    }
+
+    function deleteLog(id) {
+      state.logs = state.logs.filter(l => l.id !== id);
+      saveState();
+    }
+
+    function setFilter(f, btn) {
+      activeFilter = f;
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderTimeline();
+    }
+
+    function renderTimeline() {
+      const list = document.getElementById("timelineList");
+      const items = [...state.logs].reverse().filter(l => activeFilter === "all" || l.type === activeFilter);
+      if (!items.length) {
+        list.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">Bu filtrede henüz kayıt yok.</div>`;
+        return;
+      }
+      list.innerHTML = items.map(item => `
+        <div class="log-item">
+          <div>
+            <div class="log-title">${item.title}</div>
+            <div class="log-meta">${item.time} · ${item.detail}</div>
+          </div>
+          <button class="del-btn" onclick="deleteLog(${item.id})">Sil</button>
+        </div>
+      `).join("");
+    }
+
+    function setStatTab(tab, btn) {
+      activeStat = tab;
+      document.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderStats();
+    }
+
+    function renderStats() {
+      const body = document.getElementById("statsBody");
+      if (activeStat === "sleep") {
+        const refDays = [
+          { d: "Per", n: 85, s: 24 },
+          { d: "Cum", n: 75, s: 22 },
+          { d: "Cmt", n: 64, s: 20 },
+          { d: "Paz", n: 84, s: 26 },
+          { d: "Pzt", n: 8, s: 10 }
+        ];
+        body.innerHTML = `
+          <div class="card">
+            <div class="pred-label">RAPOR ÖZETİ (10–14 ARALIK 2026)</div>
+            <div style="font-size:15px;font-weight:700;margin-bottom:6px;">Ort. 11 sa 30 dk/gün · Gece 11 sa 6 dk · Kestirme 2 sa 37 dk</div>
+            <div style="font-size:13px;color:var(--muted);">Gece uyanma ortalaması: 5 kez/gece</div>
+            <div class="bars">
+              ${refDays.map(x => `
+                <div class="bar-col">
+                  <div class="bar-stack">
+                    <div class="bar-night" style="height:${x.n}px;"></div>
+                    <div class="bar-nap" style="height:${x.s}px;"></div>
+                  </div>
+                  <div class="bar-day">${x.d}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      } else if (activeStat === "feeding") {
+        body.innerHTML = `
+          <div class="card">
+            <div class="pred-label">BESLENME ÖZETİ</div>
+            <div style="font-size:15px;font-weight:700;">Rapor ortalaması: 9 öğün/gün · 1 sa 9 dk/gün</div>
+            <p class="tip-text" style="margin-top:8px;">Eklediğiniz yeni emzirme ve biberon kayıtları Zaman Çizelgesi sekmesinde listelenir.</p>
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="card">
+            <div class="pred-label">BEZ & D VİTAMİNİ</div>
+            <div style="font-size:15px;font-weight:700;">Ort. 5 ıslak bez/gün · Çoğunlukla yeşil, yumuşak kaka</div>
+            <p class="tip-text" style="margin-top:8px;">D vitamini dozlarını düzenli saatte kaydetmeyi sürdürün; olağandışı değişimlerde doktorunuza danışın.</p>
+          </div>
+        `;
+      }
+    }
+
+    function switchTab(tab) {
+      ["home", "timeline", "stats"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`nav-${t}`).classList.toggle("active", t === tab);
+      });
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    renderAll();
+    pullFromSupabase();
+    setInterval(renderPrediction, 30000);
+  </script>
+</body>
+</html>
