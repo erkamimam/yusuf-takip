@@ -3775,37 +3775,36 @@
   };
 })();
 </script>
-<script id="yusuf-ai-hub-v82">
+<script id="yusuf-ai-hub-v83">
 (function () {
   
-  // Mevcut tarayici localStorage icindeki Supabase ayarlarini tum moduller icin otomatik esitle
-  (function syncSbKeys82() {
-    let foundUrl = "";
-    let foundKey = "";
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      const v = localStorage.getItem(k) || "";
-      const uM = v.match(/https:\/\/[a-z0-9]{15,30}\.supabase\.co/i);
-      const kM = v.match(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/);
-      if (uM && !foundUrl) foundUrl = uM[0];
-      if (kM && !foundKey) foundKey = kM[0];
-    }
-    if (foundUrl && foundKey) {
-      ["supabaseUrl", "supabase_url", "sb_url", "yusuf_supabase_url", "YUSUF_SUPABASE_URL"].forEach(k => {
-        if (!localStorage.getItem(k)) localStorage.setItem(k, foundUrl);
-      });
-      ["supabaseAnonKey", "supabase_anon_key", "supabaseKey", "sb_key", "sb_anon_key", "yusuf_supabase_key", "YUSUF_SUPABASE_KEY"].forEach(k => {
-        if (!localStorage.getItem(k)) localStorage.setItem(k, foundKey);
-      });
-      try {
-        const cfg = JSON.parse(localStorage.getItem("yusuf_sb_config") || "{}");
-        if (!cfg.url || !cfg.anonKey) {
-          localStorage.setItem("yusuf_sb_config", JSON.stringify({ url: foundUrl, anonKey: foundKey, key: foundKey }));
+  // Hatasiz Supabase localStorage esitleme
+  (function syncSbKeys83() {
+    try {
+      let foundUrl = window.SUPABASE_URL || "";
+      let foundKey = window.SUPABASE_ANON_KEY || "";
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const v = String(localStorage.getItem(k) || "");
+        if (!foundUrl && v.includes(".supabase.co")) {
+          const mU = v.match(/https:\/\/[a-z0-9-]+\.supabase\.co/i);
+          if (mU) foundUrl = mU[0];
         }
-      } catch (_) {}
-    }
+        if (!foundKey && v.includes("eyJ")) {
+          const mK = v.match(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/);
+          if (mK) foundKey = mK[0];
+        }
+      }
+      if (foundUrl && foundKey) {
+        ["supabaseUrl", "supabase_url", "sb_url", "yusuf_supabase_url", "YUSUF_SUPABASE_URL"].forEach(k => {
+          if (!localStorage.getItem(k)) localStorage.setItem(k, foundUrl);
+        });
+        ["supabaseAnonKey", "supabase_anon_key", "supabaseKey", "sb_key", "sb_anon_key", "yusuf_supabase_key", "YUSUF_SUPABASE_KEY"].forEach(k => {
+          if (!localStorage.getItem(k)) localStorage.setItem(k, foundKey);
+        });
+      }
+    } catch (_) {}
   })();
-
   let aiHubMainTab = "yusuf";
   let aiPeriod = 7;
   let aiLoading = false;
