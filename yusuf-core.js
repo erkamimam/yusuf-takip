@@ -1511,26 +1511,8 @@
   }
 
   function getCloudConfig() {
-    let url = "https://mgkplqxwmnvhikymvcrn.supabase.co";
-    let anonKey = "";
-    try {
-      const rawCfg = localStorage.getItem("yusuf_cloud_cfg") || localStorage.getItem("sb_config") || localStorage.getItem("yusuf_sb_config");
-      if (rawCfg) {
-        const parsed = JSON.parse(rawCfg);
-        if (parsed && parsed.url) url = parsed.url;
-        if (parsed && (parsed.anonKey || parsed.key)) anonKey = parsed.anonKey || parsed.key;
-      }
-      url = localStorage.getItem("yusuf_sb_url") || localStorage.getItem("supabase_url") || localStorage.getItem("supabaseUrl") || url;
-      anonKey = localStorage.getItem("yusuf_sb_key") || localStorage.getItem("supabase_anon_key") || localStorage.getItem("supabaseAnonKey") || anonKey;
-      for (let i = 0; !anonKey && i < localStorage.length; i++) {
-        const v = String(localStorage.getItem(localStorage.key(i)) || "");
-        const m = v.match(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/);
-        if (m) anonKey = m[0];
-      }
-    } catch (_) {}
-    const cleanUrl = String(url || "").trim().replace(/\/+$/, "");
-    const cleanKey = String(anonKey || "").trim();
-    return { url: cleanUrl, anonKey: cleanKey, key: cleanKey };
+    const db = getDbConfig();
+    return { url: db.url, anonKey: db.key, key: db.key };
   }
 
   async function askYusufAi({ mode = "chat", question = "", periodDays = 7, refDateKey } = {}) {
