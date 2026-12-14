@@ -333,7 +333,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=70"></script>
+  <script src="yusuf-core.js?v=71"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -3773,7 +3773,7 @@
   };
 })();
 </script>
-<script id="yusuf-ai-tab-v70">
+<script id="yusuf-ai-tab-v71">
 (function () {
   try {
     const cur = JSON.parse(localStorage.getItem("yusuf_supabase_cfg_v1") || "{}");
@@ -3817,81 +3817,36 @@
   `;
   document.head.appendChild(style);
 
-  // 1. Ana ekrandaki "Yusuf AI · Akıllı Asistan" kartini kaldir ve yerine 24 saatlik cizelgeyi koy
+  // 1. Ana ekrandaki "Yusuf AI · Akıllı Asistan" kartini kaldir ve alttaki "24 SAATLİK ÇİZELGE" kartini onun yerine tasi
   function replaceHomeAiCardWithTimeline() {
-    const cards = Array.from(document.querySelectorAll(".yd-card, [class*='card'], section, div"))
-      .filter(el => el.children.length > 0 && el.textContent && el.textContent.includes("Yusuf AI") && el.textContent.includes("Yusuf’a Sor"));
+    const allCards = Array.from(document.querySelectorAll(".yd-card, [class*='card'], section, div"))
+      .filter(el => el.parentElement && el.children.length > 0);
 
-    // En icteki kart konteynerini bul
-    const targetCard = cards.sort((a, b) => a.innerHTML.length - b.innerHTML.length)[0];
-    if (targetCard && !targetCard.dataset.replacedTimeline) {
-      targetCard.dataset.replacedTimeline = "1";
-      targetCard.innerHTML = `<div id="home-24h-timeline-slot"></div>`;
+    const aiCards = allCards.filter(el =>
+      el.textContent &&
+      el.textContent.includes("Yusuf AI") &&
+      (el.textContent.includes("Yusuf’a Sor") || el.textContent.includes("Yusuf'a Sor"))
+    );
+    const aiCard = aiCards.sort((a, b) => a.innerHTML.length - b.innerHTML.length)[0];
+
+    const timelineCards = allCards.filter(el =>
+      el !== aiCard &&
+      (!aiCard || !el.contains(aiCard)) &&
+      el.textContent &&
+      el.textContent.toUpperCase().includes("24 SAATLİK ÇİZELGE")
+    );
+    const timelineCard = timelineCards.sort((a, b) => a.innerHTML.length - b.innerHTML.length)[0];
+
+    if (aiCard && timelineCard) {
+      if (aiCard.parentElement === timelineCard.parentElement) {
+        aiCard.parentElement.insertBefore(timelineCard, aiCard);
+      } else {
+        aiCard.parentElement.insertBefore(timelineCard, aiCard);
+      }
+      aiCard.style.display = "none";
+    } else if (aiCard) {
+      aiCard.style.display = "none";
     }
-
-    const slot = document.getElementById("home-24h-timeline-slot");
-    if (!slot) return;
-
-    // Sayfadaki mevcut 24 saatlik cizelge / zaman cizelgesi icerigini bul
-    const timelineSource =
-      document.querySelector("#timeline-view, #view-timeline, [id*='timeline'], [id*='cizelge'], .timeline-wrap") ||
-      Array.from(document.querySelectorAll(".yd-card, section, div")).find(el =>
-        el !== targetCard &&
-        !el.contains(targetCard) &&
-        el.textContent &&
-        (el.textContent.includes("24 Saatlik") || el.textContent.includes("00:00")) &&
-        (el.textContent.includes("06:00") || el.textContent.includes("12:00"))
-      );
-
-    if (timelineSource) {
-      slot.innerHTML = "";
-      const clone = timelineSource.cloneNode(true);
-      clone.style.display = "block";
-      clone.removeAttribute("hidden");
-      slot.appendChild(clone);
-    } else if (!slot.innerHTML.trim()) {
-      // Eger henuz render edilmediyse mevcut kayitlardan canli 24 saatlik cizelge olustur
-      renderFallback24hTimeline(slot);
-    }
-  }
-
-  function renderFallback24hTimeline(container) {
-    let raw = null;
-    try {
-      raw = JSON.parse(localStorage.getItem("yusuf_tracker_state_v1") || localStorage.getItem("yusuf_state_v1") || "null");
-    } catch (_) {}
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const logs = Array.isArray(raw?.logs) ? raw.logs.filter(l => String(l.date || l.startTime || "").startsWith(todayStr)) : [];
-
-    const hoursHtml = Array.from({ length: 24 }, (_, h) => {
-      const hh = String(h).padStart(2, "0");
-      const hourLogs = logs.filter(l => {
-        const t = String(l.time || l.startTime || "");
-        const m = t.match(/(\d{2}):\d{2}/);
-        return m && Number(m[1]) === h;
-      });
-      const badges = hourLogs.map(l => {
-        const type = String(l.type || l.category || "");
-        const bg = type.includes("uyku") || type.includes("sleep") ? "#efecf7" : "#eef5f0";
-        const col = type.includes("uyku") || type.includes("sleep") ? "#6b5b95" : "#2f5d3d";
-        return `<span style="padding:2px 6px;border-radius:6px;background:${bg};color:${col};font-size:10px;font-weight:700;">${esc(l.label || l.title || type || "Kayıt")}</span>`;
-      }).join(" ");
-
-      return `
-        <div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed #ede7de;font-size:11px;">
-          <span style="width:38px;font-weight:800;color:#6e685f;">${hh}:00</span>
-          <div style="flex:1;display:flex;flex-wrap:wrap;gap:4px;min-height:16px;">${badges || '<span style="color:#c8c0b4;">—</span>'}</div>
-        </div>`;
-    }).join("");
-
-    container.innerHTML = `
-      <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span style="font-size:13.5px;font-weight:800;color:#2c2825;">🕒 Bugünkü 24 Saatlik Çizelge</span>
-          <span style="font-size:11px;color:#6e685f;font-weight:700;">${todayStr}</span>
-        </div>
-        <div style="max-height:240px;overflow-y:auto;padding-right:4px;">${hoursHtml}</div>
-      </div>`;
   }
 
   let aiHubMainTab = "yusuf";
