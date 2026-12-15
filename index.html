@@ -466,7 +466,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=121"></script>
+  <script src="yusuf-core.js?v=122"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -3876,8 +3876,8 @@
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px;">
-            <button type="button" onclick="runAiPeriodAnalysis55(7)" style="padding:9px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiPeriod59 === 7 ? "#6b5b95" : "#fff"};color:${aiPeriod59 === 7 ? "#fff" : "#2c2825"};font-size:12px;font-weight:800;cursor:pointer;">📊 Son 7 Gün Analizi</button>
-            <button type="button" onclick="runAiPeriodAnalysis55(30)" style="padding:9px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiPeriod59 === 30 ? "#6b5b95" : "#fff"};color:${aiPeriod59 === 30 ? "#fff" : "#2c2825"};font-size:12px;font-weight:800;cursor:pointer;">📅 Son 30 Gün Analizi</button>
+            <button type="button" onclick="runAiPeriodAnalysis55(7)" style="padding:9px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiPeriod59 === 7 ? "#6b5b95" : "var(--surface-soft)"};color:${aiPeriod59 === 7 ? "#fff" : "var(--text)"};font-size:12px;font-weight:800;cursor:pointer;">📊 Son 7 Gün Analizi</button>
+            <button type="button" onclick="runAiPeriodAnalysis55(30)" style="padding:9px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiPeriod59 === 30 ? "#6b5b95" : "var(--surface-soft)"};color:${aiPeriod59 === 30 ? "#fff" : "var(--text)"};font-size:12px;font-weight:800;cursor:pointer;">📅 Son 30 Gün Analizi</button>
           </div>
 
           ${win ? `
@@ -3911,7 +3911,7 @@
             ${aiMessages59.length === 0
               ? `<div style="padding:10px 12px;border-radius:14px;background:var(--surface-soft);font-size:12.5px;color:var(--muted);">Hazır sorulardan birini seçin veya aşağıya kendi sorunuzu yazın.</div>`
               : aiMessages59.map(m => `
-                <div style="padding:10px 12px;border-radius:14px;background:${m.role === "user" ? "#efecf7" : (m.isError ? "#fdecec" : "#faf7f2")};border:1px solid #e6dfd5;font-size:12.5px;line-height:1.5;color:${m.isError ? "#9b2c2c" : "#2c2825"};">
+                <div style="padding:10px 12px;border-radius:14px;background:${m.role === "user" ? "var(--lavender-bg)" : (m.isError ? "var(--rose-bg)" : "var(--surface-soft)")};border:1px solid #e6dfd5;font-size:12.5px;line-height:1.5;color:${m.isError ? "var(--coral)" : "var(--text)"};">
                   <div style="font-size:10.5px;font-weight:800;margin-bottom:3px;color:${m.role === "user" ? "#6b5b95" : "#4c7c59"};">${m.role === "user" ? "Siz" : "✨ Yusuf AI"}</div>
                   <div>${formatAiText(m.text)}</div>
                 </div>
@@ -5441,6 +5441,36 @@ window.YusufMealAssistant = (function () {
     background: rgba(230, 171, 76, 0.16) !important;
     border-color: rgba(230, 171, 76, 0.35) !important;
     color: #f6cf8a !important;
+  }
+
+  /* AI Hub tam ekran overlay ve ic kartlar (v122) */
+  html.dark-theme #yusufAiHubModal,
+  html.dark-theme #yusufAiHubOverlay,
+  html.dark-theme [id*="AiHub"],
+  html.dark-theme [id*="aiHub"] {
+    background: #131210 !important;
+    color: #f3eee6 !important;
+  }
+  html.dark-theme #yusufAiHubModal .yd-card,
+  html.dark-theme #yusufAiHubOverlay .yd-card,
+  html.dark-theme [id*="AiHub"] .yd-card,
+  html.dark-theme [id*="aiHub"] .yd-card {
+    background: #1d1b18 !important;
+    border-color: rgba(255, 248, 235, 0.11) !important;
+    color: #f3eee6 !important;
+  }
+  html.dark-theme .yd-sum-item {
+    background: #25221e !important;
+    border-color: rgba(255, 248, 235, 0.11) !important;
+    color: #f3eee6 !important;
+  }
+  html.dark-theme .yd-sum-val,
+  html.dark-theme .yd-sum-lbl,
+  html.dark-theme .yd-sec-title {
+    color: #f3eee6 !important;
+  }
+  html.dark-theme .yd-sum-sub {
+    color: #a89f93 !important;
   }
 </style>
 </body>
