@@ -378,7 +378,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=108"></script>
+  <script src="yusuf-core.js?v=109"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -2745,7 +2745,6 @@
               <span>${longDate}</span>
               <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
   <button id="sleepNotifBtn103" type="button" onclick="window.toggleSleepNotif103()" style="border:1px solid #2c2825;background:#2c2825;color:#ffffff;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">🔔 Bildirim Aç</button>
-  <button type="button" title="Uygulamayı Yenile" onclick="(async function(){try{if('caches'in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}if('serviceWorker'in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));}}catch(e){}location.replace(location.pathname+'?v='+Date.now());})()" style="border:1px solid #d8cfc0;background:#f7f4ee;color:#2c2825;border-radius:999px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">🔄 v106</button>
 </div><span class="yd-sync-badge">● ${typeof syncStatusText !== "undefined" ? syncStatusText : "Hazır"}</span>
             </div>
             <div class="yd-personal-strip">
