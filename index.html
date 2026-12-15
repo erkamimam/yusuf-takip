@@ -378,7 +378,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=113"></script>
+  <script src="yusuf-core.js?v=114"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -4833,6 +4833,150 @@ window.YusufMealAssistant = (function () {
       obs.observe(document.body, { childList: true, subtree: true });
     });
   }
+})();
+</script>
+<script id="yusuf-growth-history-v114">
+(function () {
+  function getGrowthLogs114() {
+    let logs = [];
+    if (typeof state !== "undefined" && state && Array.isArray(state.logs)) logs = state.logs;
+    else if (window.state && Array.isArray(window.state.logs)) logs = window.state.logs;
+    else if (window.YusufCore && typeof window.YusufCore.getState === "function") {
+      const st = window.YusufCore.getState();
+      if (st && Array.isArray(st.logs)) logs = st.logs;
+    }
+    return logs
+      .filter(l => l && l.type === "growth")
+      .slice()
+      .sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
+  }
+
+  function fmtDateTr114(l) {
+    const dStr = l.date || (l.ts ? new Date(l.ts).toISOString().slice(0, 10) : "");
+    if (!dStr) return "";
+    const parts = dStr.split("-");
+    if (parts.length !== 3) return dStr;
+    const months = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+    const mIdx = parseInt(parts[1], 10) - 1;
+    return `${parseInt(parts[2], 10)} ${months[mIdx] || parts[1]} ${parts[0]}`;
+  }
+
+  function extractMetrics114(l) {
+    const w = l.weight ?? l.kilo ?? l.weightKg ?? null;
+    const h = l.height ?? l.length ?? l.boy ?? l.heightCm ?? null;
+    const hc = l.head ?? l.headCirc ?? l.headCircumference ?? l.bas ?? null;
+    return {
+      w: (w !== null && w !== "" && !isNaN(Number(w))) ? Number(w) : null,
+      h: (h !== null && h !== "" && !isNaN(Number(h))) ? Number(h) : null,
+      hc: (hc !== null && hc !== "" && !isNaN(Number(hc))) ? Number(hc) : null
+    };
+  }
+
+  window.deleteGrowthLog114 = function (id) {
+    if (!confirm("Bu büyüme ölçümünü silmek istiyor musunuz?")) return;
+    if (typeof state !== "undefined" && state && Array.isArray(state.logs)) {
+      state.logs = state.logs.filter(l => String(l.id) !== String(id));
+      if (typeof save === "function") save();
+      else if (typeof saveState === "function") saveState();
+      if (typeof renderAll === "function") renderAll();
+      if (typeof window.renderPrediction === "function") window.renderPrediction();
+    }
+    setTimeout(window.renderGrowthHistory114, 80);
+  };
+
+  window.renderGrowthHistory114 = function () {
+    const sheetBody = document.getElementById("sheetBody") || document.querySelector(".sheet-body, #sheetContent");
+    if (!sheetBody) return;
+    const sheetTitleEl = document.getElementById("sheetTitle") || document.querySelector(".sheet-title, #sheet h2, #sheet h3");
+    const titleTxt = sheetTitleEl ? (sheetTitleEl.textContent || "") : (sheetBody.textContent || "");
+    if (!/Büyüme/i.test(titleTxt)) return;
+
+    let box = document.getElementById("growthHistoryBox114");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "growthHistoryBox114";
+      box.style.cssText = "margin-top:18px;padding-top:14px;border-top:1px solid #e6dfd3;";
+      sheetBody.appendChild(box);
+    }
+
+    const items = getGrowthLogs114();
+    if (!items.length) {
+      box.innerHTML = `<div style="font-size:12px;font-weight:800;color:#7a7267;margin-bottom:6px;">📏 BÜYÜME GEÇMİŞİ</div>
+        <div style="font-size:12.5px;color:#8c8479;background:#f7f4ee;padding:10px 12px;border-radius:12px;">Henüz kayıtlı büyüme ölçümü bulunmuyor.</div>`;
+      return;
+    }
+
+    const rowsHtml = items.map((item, idx) => {
+      const cur = extractMetrics114(item);
+      const prev = idx + 1 < items.length ? extractMetrics114(items[idx + 1]) : null;
+      const pills = [];
+
+      if (cur.w !== null) {
+        let diff = "";
+        if (prev && prev.w !== null) {
+          const d = +(cur.w - prev.w).toFixed(2);
+          if (d !== 0) diff = ` <span style="color:${d > 0 ? "#3d6b4b" : "#b85c4f"};font-weight:800;">(${d > 0 ? "+" : ""}${d} kg)</span>`;
+        }
+        pills.push(`⚖️ <b>${cur.w} kg</b>${diff}`);
+      }
+      if (cur.h !== null) {
+        let diff = "";
+        if (prev && prev.h !== null) {
+          const d = +(cur.h - prev.h).toFixed(1);
+          if (d !== 0) diff = ` <span style="color:${d > 0 ? "#3d6b4b" : "#b85c4f"};font-weight:800;">(${d > 0 ? "+" : ""}${d} cm)</span>`;
+        }
+        pills.push(`📏 <b>${cur.h} cm</b>${diff}`);
+      }
+      if (cur.hc !== null) {
+        let diff = "";
+        if (prev && prev.hc !== null) {
+          const d = +(cur.hc - prev.hc).toFixed(1);
+          if (d !== 0) diff = ` <span style="color:${d > 0 ? "#3d6b4b" : "#b85c4f"};font-weight:800;">(${d > 0 ? "+" : ""}${d} cm)</span>`;
+        }
+        pills.push(`🧢 <b>${cur.hc} cm</b>${diff}`);
+      }
+
+      const fallbackDetail = !pills.length ? (item.detail || item.note || "Ölçüm kaydı") : pills.join(" &nbsp;·&nbsp; ");
+      const noteLine = (pills.length && item.note) ? `<div style="font-size:11.5px;color:#7a7267;margin-top:3px;">Not: ${item.note}</div>` : "";
+
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fffdf9;border:1px solid #e6dfd3;border-radius:12px;padding:9px 11px;margin-bottom:7px;">
+        <div>
+          <div style="font-size:11.5px;font-weight:800;color:#7a7267;margin-bottom:2px;">${fmtDateTr114(item)} ${idx === 0 ? '<span style="background:#eaf3ec;color:#2f5d3d;padding:1px 6px;border-radius:999px;font-size:10px;margin-left:4px;">Son</span>' : ''}</div>
+          <div style="font-size:13px;color:#2c2825;">${fallbackDetail}</div>
+          ${noteLine}
+        </div>
+        ${item.id ? `<button type="button" onclick="window.deleteGrowthLog114('${item.id}')" style="border:1px solid #e6d5d2;background:#fdf6f5;color:#a84a3e;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Sil</button>` : ''}
+      </div>`;
+    }).join("");
+
+    box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <span style="font-size:12px;font-weight:800;color:#7a7267;letter-spacing:0.3px;">📏 BÜYÜME GEÇMİŞİ (${items.length} kayıt)</span>
+    </div>${rowsHtml}`;
+  };
+
+  // openSheet cagrildiginda ve kayit yapildiginda gecmisi otomatik ciz
+  const origOpen114 = window.openSheet;
+  if (typeof origOpen114 === "function") {
+    window.openSheet = function (type) {
+      const res = origOpen114.apply(this, arguments);
+      if (type === "growth") {
+        setTimeout(window.renderGrowthHistory114, 50);
+        setTimeout(window.renderGrowthHistory114, 250);
+      }
+      return res;
+    };
+  }
+
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[onclick*=\"openSheet('growth')\"]") || e.target.closest("[onclick*='openSheet(\"growth\")']")) {
+      setTimeout(window.renderGrowthHistory114, 80);
+      setTimeout(window.renderGrowthHistory114, 300);
+    }
+    const btn = e.target.closest("button");
+    if (btn && /Kaydet/i.test(btn.textContent || "")) {
+      setTimeout(window.renderGrowthHistory114, 150);
+    }
+  }, true);
 })();
 </script>
 </body>
