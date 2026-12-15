@@ -665,8 +665,16 @@
                 <option value="L" ${sug === "L" ? "selected" : ""}>Sol</option>
                 <option value="R" ${sug === "R" ? "selected" : ""}>Sağ</option>
               </select>
-              <label>Başlangıç Saati</label><input type="time" id="manFeedStart" value="${nowTimeStr()}" />
-              <label>Süre (dakika)</label><input type="number" id="manFeedMin" value="15" min="1" max="180" />
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                <div>
+                  <label style="margin-top:0;">Başlangıç Saati</label>
+                  <input type="time" id="manFeedStart" value="${nowTimeStr()}" />
+                </div>
+                <div>
+                  <label style="margin-top:0;">Bitiş Saati</label>
+                  <input type="time" id="manFeedEnd" value="${nowTimeStr()}" />
+                </div>
+              </div>
               <button type="button" class="btn-primary" style="background:var(--green);" onclick="saveManualFeed()">Manuel Emzirme Kaydet</button>
             </div>
           </div>
@@ -876,12 +884,18 @@
     function saveManualFeed() {
       const side = document.getElementById("manFeedSide").value;
       const startTime = document.getElementById("manFeedStart").value || nowTimeStr();
-      const min = Math.max(1, Number(document.getElementById("manFeedMin").value || 15));
+      const endEl = document.getElementById("manFeedEnd");
+      const endTime = (endEl && endEl.value) ? endEl.value : nowTimeStr();
+      const [sh, sm] = startTime.split(":").map(Number);
+      const [eh, em] = endTime.split(":").map(Number);
+      let diff = (eh * 60 + em) - (sh * 60 + sm);
+      if (diff < 0) diff += 1440;
+      const min = Math.max(1, diff || 1);
       state.lastSide = side;
       state.logs.push({
         id: Date.now(), type: "feeding",
         title: `Emzirme (${side === "L" ? "Sol" : "Sağ"})`,
-        detail: `${min} dk · Başlangıç ${startTime} (Manuel)`,
+        detail: `${min} dk · ${startTime}–${endTime} (Manuel)`,
         durationMin: min, time: startTime
       });
       saveState();
@@ -2684,7 +2698,7 @@
               const nx = (cx + r * Math.cos(nowRad)).toFixed(1);
               const ny = (cy + r * Math.sin(nowRad)).toFixed(1);
               return `
-                <div id="ringChartWrap89" style="position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:2px 0;" onclick="window.closeRingDotDetail89()">
+                <div id="ringChartWrap89" style="position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:2px 0;" >
                   <svg width="220" height="220" viewBox="0 0 220 220">
                     <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ebe4d8" stroke-width="14"></circle>
                     <circle cx="${cx}" cy="${cy}" r="54" fill="none" stroke="#efe9df" stroke-width="1"></circle>
@@ -2697,8 +2711,7 @@
                     <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">Şu An</text>
                     <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="17" font-weight="800" fill="#1f1c18">${nowTimeTr()}</text>
                   </svg>
-                  <div id="ringDotPopover89" onclick="event.stopPropagation()" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(270px,88%);background:#fffdf9;border:1.5px solid #e2d9cb;border-radius:16px;padding:11px 12px;box-shadow:0 12px 30px rgba(31,28,24,0.18);z-index:40;text-align:left;"></div>
-                </div>`;
+                  </div>`;
             })()}
           </div>
 
@@ -4009,58 +4022,67 @@ window.YusufMealAssistant = (function () {
   }
 
   window.closeRingDotDetail89 = function () {
-    const pop = document.getElementById("ringDotPopover89");
-    if (pop) pop.style.display = "none";
+    const backdrop = document.getElementById("ringDotBackdrop91");
+    if (backdrop) backdrop.style.display = "none";
   };
 
   window.openRingDotDetail89 = function (idx) {
     const logs = window.__ringLogs89 || [];
     const target = logs[idx];
-    const pop = document.getElementById("ringDotPopover89");
-    if (!target || !pop) return;
+    if (!target) return;
+
+    let backdrop = document.getElementById("ringDotBackdrop91");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "ringDotBackdrop91";
+      backdrop.style.cssText = "display:none;position:fixed;inset:0;background:rgba(31,28,24,0.28);z-index:1200;align-items:center;justify-content:center;padding:16px;";
+      backdrop.addEventListener("click", function (e) {
+        if (e.target === backdrop) window.closeRingDotDetail89();
+      });
+      document.body.appendChild(backdrop);
+    }
 
     const Core = window.YusufCore;
     const tMin = Core && Core.parseClockToMin ? Core.parseClockToMin(target.time) : null;
-
-    // Ayni dakikaya yakin (±15 dk) ust uste binen kayitlari da birlikte goster
     const nearby = tMin !== null
       ? logs.filter(item => {
           const im = Core.parseClockToMin(item.time);
           return im !== null && Math.abs(im - tMin) <= 15;
         })
       : [target];
-
     const list = nearby.length ? nearby : [target];
 
-    pop.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid #eee7dc;">
-        <span style="font-size:11px;font-weight:800;color:#726a61;">🕐 ${esc(target.time || "")} ${list.length > 1 ? `(${list.length} kayıt)` : "Kayıt Detayı"}</span>
-        <button type="button" onclick="window.closeRingDotDetail89()" style="border:none;background:#f3ede3;color:#2c2825;border-radius:999px;width:22px;height:22px;font-size:12px;font-weight:800;cursor:pointer;line-height:1;">✕</button>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px;max-height:165px;overflow-y:auto;">
-        ${list.map(item => {
-          const col = typeColors[item.type] || "#4c7c59";
-          const ic = typeIcons[item.type] || "•";
-          const name = typeNames[item.type] || item.title || "Kayıt";
-          const detail = item.detail || (item.durationMin ? `${item.durationMin} dk` : "");
-          const note = item.note || item.notes || "";
-          return `
-            <div style="padding:7px 9px;border-radius:11px;background:#faf7f2;border-left:3.5px solid ${col};">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <span style="font-size:12.5px;font-weight:800;color:#1f1c18;">${ic} ${esc(name)}</span>
-                <span style="font-size:11px;font-weight:700;color:${col};">${esc(item.time || "")}</span>
+    backdrop.innerHTML = `
+      <div onclick="event.stopPropagation()" style="width:min(320px,92vw);background:#fffdf9;border:1.5px solid #e2d9cb;border-radius:18px;padding:13px 14px;box-shadow:0 16px 38px rgba(31,28,24,0.24);text-align:left;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #eee7dc;">
+          <span style="font-size:11.5px;font-weight:800;color:#726a61;">🕐 ${esc(target.time || "")} ${list.length > 1 ? `(${list.length} kayıt)` : "Kayıt Detayı"}</span>
+          <button type="button" onclick="window.closeRingDotDetail89()" style="border:none;background:#f3ede3;color:#2c2825;border-radius:999px;width:24px;height:24px;font-size:13px;font-weight:800;cursor:pointer;line-height:1;">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px;max-height:230px;overflow-y:auto;">
+          ${list.map(item => {
+            const col = typeColors[item.type] || "#4c7c59";
+            const ic = typeIcons[item.type] || "•";
+            const name = typeNames[item.type] || item.title || "Kayıt";
+            const detail = item.detail || (item.durationMin ? `${item.durationMin} dk` : "");
+            const note = item.note || item.notes || "";
+            return `
+              <div style="padding:8px 10px;border-radius:12px;background:#faf7f2;border-left:3.5px solid ${col};">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <span style="font-size:13px;font-weight:800;color:#1f1c18;">${ic} ${esc(name)}</span>
+                  <span style="font-size:11.5px;font-weight:700;color:${col};">${esc(item.time || "")}</span>
+                </div>
+                ${detail ? `<div style="font-size:12px;color:#4a453e;margin-top:3px;">${esc(detail)}</div>` : ""}
+                ${note ? `<div style="font-size:11.5px;color:#726a61;margin-top:2px;">📝 ${esc(note)}</div>` : ""}
               </div>
-              ${detail ? `<div style="font-size:11.5px;color:#4a453e;margin-top:2px;">${esc(detail)}</div>` : ""}
-              ${note ? `<div style="font-size:11px;color:#726a61;margin-top:2px;">📝 ${esc(note)}</div>` : ""}
-            </div>
-          `;
-        }).join("")}
-      </div>
-      <div style="margin-top:8px;display:flex;justify-content:flex-end;">
-        <button type="button" onclick="window.closeRingDotDetail89();if(typeof switchTab==='function')switchTab('timeline');" style="border:none;background:#eef5f0;color:#2f5d3d;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;">Zaman Çizelgesi →</button>
+            `;
+          }).join("")}
+        </div>
+        <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+          <button type="button" onclick="window.closeRingDotDetail89();if(typeof switchTab==='function')switchTab('timeline');" style="border:none;background:#eef5f0;color:#2f5d3d;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;">Zaman Çizelgesi →</button>
+        </div>
       </div>
     `;
-    pop.style.display = "block";
+    backdrop.style.display = "flex";
   };
 })();
 </script>
