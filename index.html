@@ -379,7 +379,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=99"></script>
+  <script src="yusuf-core.js?v=100"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -4400,6 +4400,56 @@ window.YusufMealAssistant = (function () {
       }
     };
   }
+})();
+</script>
+<script id="yusuf-fix-stats-render-v100">
+(function () {
+  function showStatsTab100() {
+    ["view-home", "view-timeline", "view-development"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add("hidden");
+        el.style.display = "none";
+      }
+    });
+    const sv = document.getElementById("view-stats");
+    if (sv) {
+      sv.classList.remove("hidden");
+      sv.style.display = "block";
+    }
+    document.querySelectorAll(".nav-btn, [data-tab]").forEach(btn => {
+      btn.classList.toggle("active", btn.id === "nav-stats" || btn.getAttribute("data-tab") === "stats");
+    });
+    if (typeof window.renderStatsDayView95 === "function") {
+      window.renderStatsDayView95();
+    }
+  }
+
+  const prevSwitch100 = window.switchTab;
+  window.switchTab = function (tab) {
+    if (tab === "stats" || tab === "timeline") {
+      showStatsTab100();
+      return;
+    }
+    const sv = document.getElementById("view-stats");
+    if (sv) {
+      sv.classList.add("hidden");
+      sv.style.display = "none";
+    }
+    if (typeof prevSwitch100 === "function") {
+      prevSwitch100(tab);
+    }
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const navStats = document.getElementById("nav-stats");
+    if (navStats) {
+      navStats.addEventListener("click", (e) => {
+        e.preventDefault();
+        showStatsTab100();
+      });
+    }
+  });
 })();
 </script>
 </body>
