@@ -363,7 +363,6 @@
 
   <nav class="bottom-nav">
     <button type="button" class="nav-btn active" id="nav-home" onclick="switchTab('home')"><span>🏠</span><span>Ana Sayfa</span></button>
-    <button type="button" class="nav-btn" id="nav-timeline" onclick="switchTab('timeline')"><span>📋</span><span>Zaman Çizelgesi</span></button>
     <button type="button" class="nav-btn" id="nav-stats" onclick="switchTab('stats')"><span>📊</span><span>İstatistikler</span></button>
     <button type="button" class="nav-btn" id="nav-ai-hub" data-tab="ai-hub" style="position:relative;z-index:9999;pointer-events:auto;cursor:pointer;" onclick="window.openYusufAiHub()"><span>✨</span><span>AI</span></button>
   </nav>
@@ -380,7 +379,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=97"></script>
+  <script src="yusuf-core.js?v=98"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -2927,7 +2926,7 @@
           <div class="yd-card">
             <div class="yd-sec-head">
               <span class="yd-sec-title">Günlük Zaman Çizelgesi</span>
-              <button type="button" class="pill" style="padding:5px 11px;font-size:11.5px;" onclick="switchTab('timeline')">Tümünü Gör (${todayLogs.length}) →</button>
+              <button type="button" class="pill" style="padding:5px 11px;font-size:11.5px;" onclick="switchTab('stats')">Tümünü Gör (${todayLogs.length}) →</button>
             </div>
             ${(ongoingRows.length === 0 && recentThree.length === 0)
               ? `<div style="font-size:13px;color:var(--muted);">Bugün henüz kayıt bulunmuyor.</div>`
@@ -4171,7 +4170,7 @@ window.YusufMealAssistant = (function () {
           }).join("")}
         </div>
         <div style="margin-top:10px;display:flex;justify-content:flex-end;">
-          <button type="button" onclick="window.closeRingDotDetail89();if(typeof switchTab==='function')switchTab('timeline');" style="border:none;background:#eef5f0;color:#2f5d3d;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;">Zaman Çizelgesi →</button>
+          <button type="button" onclick="window.closeRingDotDetail89();if(typeof switchTab==='function')switchTab('stats');" style="border:none;background:#eef5f0;color:#2f5d3d;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;">İstatistikler →</button>
         </div>
       </div>
     `;
