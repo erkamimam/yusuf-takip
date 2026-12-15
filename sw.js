@@ -1,4 +1,4 @@
-const CACHE_NAME = "yusuf-takip-network-first-v91";
+const CACHE_NAME = "yusuf-takip-network-first-v92";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -27,3 +27,5 @@ self.addEventListener("fetch", (event) => {
       .catch(() => caches.match(event.request))
   );
 });
+
+self.addEventListener("message", e => { if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting(); });
