@@ -344,10 +344,16 @@
 
     <div id="view-development" class="hidden" style="display:none;max-width:480px;margin:0 auto;padding:12px 14px 96px;"></div>
 <div id="view-stats" class="hidden">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><h2 style="margin:4px 0 4px;font-size:22px;">İstatistikler</h2></div>
-      <div style="color:var(--muted);font-size:13px;margin-bottom:12px;">Yusuf · Canlı Kayıt İstatistikleri</div>
-      <div class="seg-wrap">
-        <button type="button" class="seg-btn active" onclick="setStatTab('sleep', this)">Uyku</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+        <h2 style="margin:4px 0;font-size:22px;">📊 İstatistikler</h2>
+        <span id="statsSelectedDayBadge" style="font-size:12px;font-weight:700;color:var(--sage);background:#eaf3ec;padding:4px 10px;border-radius:999px;">Bugün</span>
+      </div>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:10px;">Gün seçerek o güne ait özetleri ve kayıtları inceleyin</div>
+      <div id="statsDayNavigator95"></div>
+      <div id="statsDaySummary95"></div>
+      <div class="seg-wrap" style="margin-top:10px;">
+        <button type="button" class="seg-btn active" onclick="setStatTab('all', this)">Tümü</button>
+        <button type="button" class="seg-btn" onclick="setStatTab('sleep', this)">Uyku</button>
         <button type="button" class="seg-btn" onclick="setStatTab('feeding', this)">Beslenme</button>
         <button type="button" class="seg-btn" onclick="setStatTab('diaper', this)">Bez & Bakım</button>
       </div>
@@ -359,7 +365,6 @@
     <button type="button" class="nav-btn active" id="nav-home" onclick="switchTab('home')"><span>🏠</span><span>Ana Sayfa</span></button>
     <button type="button" class="nav-btn" id="nav-timeline" onclick="switchTab('timeline')"><span>📋</span><span>Zaman Çizelgesi</span></button>
     <button type="button" class="nav-btn" id="nav-stats" onclick="switchTab('stats')"><span>📊</span><span>İstatistikler</span></button>
-  <a id="gunlerBottomBtn" href="./gunler.html" style="text-decoration:none;color:inherit;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 10px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;"><span style="font-size:16px;line-height:1;">📅</span><span>Günler</span></a>
     <button type="button" class="nav-btn" id="nav-ai-hub" data-tab="ai-hub" style="position:relative;z-index:9999;pointer-events:auto;cursor:pointer;" onclick="window.openYusufAiHub()"><span>✨</span><span>AI</span></button>
   </nav>
 
@@ -375,7 +380,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=94"></script>
+  <script src="yusuf-core.js?v=95"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -2707,7 +2712,7 @@
                 </div>
               </div>
               <div style="display:flex;gap:5px;">
-                <a href="./gunler.html" class="pill" style="padding:4px 8px;font-size:11px;text-decoration:none;">Düzenle</a>
+                <button type="button" class="pill" style="padding:4px 8px;font-size:11px;" onclick="switchTab('stats')">Düzenle</button>
                 <button type="button" class="del-btn" style="padding:4px 8px;font-size:11px;" onclick="deleteLog46('${l.id}')">Sil</button>
               </div>
             </div>`;
@@ -2995,7 +3000,7 @@
           host = document.createElement("div");
           host.id = "smartAnalysisHost47";
           host.style.cssText = "display:flex;flex-direction:column;gap:12px;margin-bottom:16px;";
-          statsView.prepend(host);
+          /* gun bazli istatistik aktif */
         }
 
         const Core = window.YusufCore;
@@ -4172,6 +4177,213 @@ window.YusufMealAssistant = (function () {
     `;
     backdrop.style.display = "flex";
   };
+})();
+</script>
+<script id="yusuf-stats-day-grouped-v95">
+(function () {
+  let selectedDateKey = null;
+  let activeCategory = "all";
+
+  function getCore() {
+    return window.YusufCore || null;
+  }
+
+  function getTodayKey() {
+    const c = getCore();
+    if (c && typeof c.getTrDateKey === "function") return c.getTrDateKey();
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function shiftDateKey(dk, deltaDays) {
+    const [y, m, d] = dk.split("-").map(Number);
+    const dt = new Date(y, m - 1, d + deltaDays);
+    return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+  }
+
+  function formatDateLabel(dk) {
+    const today = getTodayKey();
+    if (dk === today) return "Bugün";
+    if (dk === shiftDateKey(today, -1)) return "Dün";
+    const [y, m, d] = dk.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
+  }
+
+  function formatShortChip(dk) {
+    const today = getTodayKey();
+    if (dk === today) return "Bugün";
+    if (dk === shiftDateKey(today, -1)) return "Dün";
+    const [y, m, d] = dk.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+  }
+
+  function fmtDur(min) {
+    const m = Math.round(Number(min) || 0);
+    if (m <= 0) return "0 dk";
+    const h = Math.floor(m / 60), rem = m % 60;
+    return h > 0 ? `${h} sa ${rem} dk` : `${rem} dk`;
+  }
+
+  function getLogsForDay(dk) {
+    const allLogs = (window.state && Array.isArray(window.state.logs)) ? window.state.logs : [];
+    const c = getCore();
+    return allLogs.filter(l => {
+      const ldk = l.dateKey || l.date || (l.ts && c && c.getTrDateKey ? c.getTrDateKey(l.ts) : getTodayKey());
+      return ldk === dk;
+    }).sort((a, b) => {
+      const am = c && c.parseClockToMin ? (c.parseClockToMin(a.time) ?? 0) : 0;
+      const bm = c && c.parseClockToMin ? (c.parseClockToMin(b.time) ?? 0) : 0;
+      return bm - am;
+    });
+  }
+
+  window.selectStatsDay95 = function (dk) {
+    selectedDateKey = dk || getTodayKey();
+    window.renderStatsDayView95();
+  };
+
+  window.setStatTab = function (tab, btnEl) {
+    activeCategory = tab || "all";
+    if (btnEl && btnEl.parentElement) {
+      btnEl.parentElement.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+      btnEl.classList.add("active");
+    }
+    window.renderStatsDayView95();
+  };
+
+  window.deleteStatsLog95 = function (id) {
+    if (!confirm("Bu kaydı silmek istiyor musunuz?")) return;
+    if (typeof window.deleteLog46 === "function") {
+      window.deleteLog46(id);
+    } else if (window.state && Array.isArray(window.state.logs)) {
+      window.state.logs = window.state.logs.filter(l => String(l.id) !== String(id));
+      if (typeof window.saveState === "function") window.saveState();
+    }
+    window.renderStatsDayView95();
+  };
+
+  window.renderStatsDayView95 = function () {
+    const today = getTodayKey();
+    if (!selectedDateKey) selectedDateKey = today;
+
+    const badge = document.getElementById("statsSelectedDayBadge");
+    if (badge) badge.textContent = formatDateLabel(selectedDateKey);
+
+    const navEl = document.getElementById("statsDayNavigator95");
+    if (navEl) {
+      const chips = [];
+      for (let i = 0; i < 14; i++) {
+        const dk = shiftDateKey(today, -i);
+        const count = getLogsForDay(dk).length;
+        const active = dk === selectedDateKey;
+        chips.push(`
+          <button type="button" onclick="window.selectStatsDay95('${dk}')" style="flex:0 0 auto;border:1.5px solid ${active ? "#4e7d5b" : "#e6dfd4"};background:${active ? "#eaf3ec" : "#fffdf9"};color:${active ? "#264d32" : "#2c2825"};border-radius:12px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">
+            ${formatShortChip(dk)} <span style="opacity:0.7;">(${count})</span>
+          </button>
+        `);
+      }
+
+      navEl.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;background:#fffdf9;border:1px solid #e6dfd4;border-radius:16px;padding:8px 10px;gap:8px;margin-bottom:8px;">
+          <button type="button" onclick="window.selectStatsDay95('${shiftDateKey(selectedDateKey, -1)}')" style="border:1px solid #e6dfd4;background:#f7f4ee;border-radius:10px;padding:7px 11px;font-size:13px;font-weight:800;cursor:pointer;">◀</button>
+          <input type="date" value="${selectedDateKey}" max="${today}" onchange="if(this.value)window.selectStatsDay95(this.value)" style="border:1px solid #e6dfd4;border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:700;background:#f7f4ee;color:#1e1b18;text-align:center;" />
+          <button type="button" ${selectedDateKey >= today ? "disabled" : ""} onclick="window.selectStatsDay95('${shiftDateKey(selectedDateKey, 1)}')" style="border:1px solid #e6dfd4;background:#f7f4ee;border-radius:10px;padding:7px 11px;font-size:13px;font-weight:800;cursor:pointer;opacity:${selectedDateKey >= today ? "0.4" : "1"};">▶</button>
+        </div>
+        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;">
+          ${chips.join("")}
+        </div>
+      `;
+    }
+
+    const dayLogs = getLogsForDay(selectedDateKey);
+    const sleepLogs = dayLogs.filter(l => l.type === "sleep");
+    const feedLogs = dayLogs.filter(l => l.type === "feeding" || l.type === "pump");
+    const diaperLogs = dayLogs.filter(l => l.type === "diaper");
+    const tummyLogs = dayLogs.filter(l => l.type === "tummy");
+
+    const sleepMin = sleepLogs.reduce((acc, l) => acc + (Number(l.durationMin) || 0), 0);
+    const feedMin = feedLogs.reduce((acc, l) => acc + (Number(l.durationMin) || 0), 0);
+    const tummyMin = tummyLogs.reduce((acc, l) => acc + (Number(l.durationMin) || 0), 0);
+
+    const sumEl = document.getElementById("statsDaySummary95");
+    if (sumEl) {
+      sumEl.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px;">
+          <div style="background:#fffdf9;border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
+            <div style="font-size:11px;color:#736b62;font-weight:700;">😴 Uyku</div>
+            <div style="font-size:15px;font-weight:800;color:#5a4a82;margin-top:2px;">${fmtDur(sleepMin)}</div>
+            <div style="font-size:10.5px;color:#736b62;">${sleepLogs.length} uyku</div>
+          </div>
+          <div style="background:#fffdf9;border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
+            <div style="font-size:11px;color:#736b62;font-weight:700;">🤱 Beslenme</div>
+            <div style="font-size:15px;font-weight:800;color:#3d6b4b;margin-top:2px;">${feedLogs.length} kez</div>
+            <div style="font-size:10.5px;color:#736b62;">${fmtDur(feedMin)}</div>
+          </div>
+          <div style="background:#fffdf9;border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
+            <div style="font-size:11px;color:#736b62;font-weight:700;">🧷 Bez / Karın</div>
+            <div style="font-size:15px;font-weight:800;color:#b85a52;margin-top:2px;">${diaperLogs.length} bez</div>
+            <div style="font-size:10.5px;color:#736b62;">${fmtDur(tummyMin)} karın</div>
+          </div>
+        </div>
+      `;
+    }
+
+    const bodyEl = document.getElementById("statsBody");
+    if (bodyEl) {
+      const filtered = dayLogs.filter(l => {
+        if (activeCategory === "all") return true;
+        if (activeCategory === "feeding") return l.type === "feeding" || l.type === "pump";
+        if (activeCategory === "diaper") return l.type === "diaper" || l.type === "tummy" || l.type === "vitamin";
+        return l.type === activeCategory;
+      });
+
+      const icons = { sleep: "😴", feeding: "🤱", diaper: "🧷", tummy: "💪", pump: "🍼", vitamin: "💊", note: "📝" };
+
+      if (!filtered.length) {
+        bodyEl.innerHTML = `
+          <div style="background:#fffdf9;border:1px solid #e6dfd4;border-radius:16px;padding:20px;text-align:center;color:#736b62;font-size:13px;margin-top:8px;">
+            ${formatDateLabel(selectedDateKey)} için bu kategoride kayıt bulunmuyor.
+          </div>
+        `;
+      } else {
+        bodyEl.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            ${filtered.map(l => {
+              const timeStr = (l.endTime && l.endTime !== l.time) ? `${l.time} – ${l.endTime}` : (l.time || "--:--");
+              return `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fffdf9;border:1px solid #e6dfd4;border-radius:14px;padding:10px 12px;">
+                  <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                    <span style="background:#f1ece2;color:#2c2825;font-size:11.5px;font-weight:800;padding:5px 8px;border-radius:9px;white-space:nowrap;">${timeStr}</span>
+                    <div style="min-width:0;">
+                      <div style="font-size:13.5px;font-weight:800;color:#1e1b18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${icons[l.type] || "•"} ${l.title || "Kayıt"}</div>
+                      ${l.detail ? `<div style="font-size:12px;color:#736b62;margin-top:1px;">${l.detail}</div>` : ""}
+                      ${l.note ? `<div style="font-size:11.5px;color:#4e7d5b;margin-top:2px;">📝 ${l.note}</div>` : ""}
+                    </div>
+                  </div>
+                  <button type="button" onclick="window.deleteStatsLog95('${l.id}')" style="border:none;background:#fdecec;color:#b42318;border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;flex:0 0 auto;">Sil</button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+    }
+  };
+
+  // Eski stats renderer'i ezerek tekrarli uzun listeyi kapat ve gun bazli gorunumu bagla
+  window.renderStats = window.renderStatsDayView95;
+
+  if (typeof window.switchTab === "function") {
+    const origSwitch95 = window.switchTab;
+    window.switchTab = function (tab) {
+      origSwitch95(tab);
+      if (tab === "stats") {
+        window.renderStatsDayView95();
+      }
+    };
+  }
 })();
 </script>
 </body>
