@@ -216,6 +216,27 @@
       display: none !important;
     }
 
+  
+    input[type="time"], input[type="date"], input[type="number"], input[type="text"], select {
+      box-sizing: border-box !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+    }
+    input[type="time"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+    }
+    .time-grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+    .time-grid-2 > div {
+      min-width: 0;
+    }
+
   </style>
 
   
@@ -354,7 +375,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=92"></script>
+  <script src="yusuf-core.js?v=93"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -623,7 +644,7 @@
           ${activeBlock}
           <div id="pastSleepBox" class="card" style="margin-top:14px;">
             <div style="font-size:13px;font-weight:800;margin-bottom:8px;color:var(--text);">🕒 Manuel Uyku Saati Gir</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="time-grid-2">
               <div>
                 <label style="margin-top:0;">Başlangıç Saati</label>
                 <input type="time" id="psStart" value="${nowTimeStr()}" />
@@ -640,15 +661,22 @@
       } else if (kind === "feeding") {
         title.textContent = "Beslenme";
         const sug = state.lastSide === "L" ? "R" : "L";
-        const activeFeedHtml = state.activeFeedStart && state.activeFeedSide ? `
+        const hasActiveFeed = (state.activeFeedStart || state.activeFeedPaused) && state.activeFeedSide;
+        const currentElapsedMs = (state.activeFeedAccumulatedMs || 0) + (state.activeFeedStart ? (Date.now() - state.activeFeedStart) : 0);
+        const feedOriginTs = state.activeFeedFirstStart || state.activeFeedStart || Date.now();
+        const activeFeedHtml = hasActiveFeed ? `
           <div class="timer-box">
             <div style="font-size:13px;color:var(--muted);margin-bottom:4px;">
-              Aktif Emzirme: <b>${state.activeFeedSide === "L" ? "Sol" : "Sağ"}</b> (${nowTimeStr(new Date(state.activeFeedStart))} başladı)
+              ${state.activeFeedPaused ? "⏸ Duraklatıldı" : "Aktif Emzirme"}: <b>${state.activeFeedSide === "L" ? "Sol" : "Sağ"}</b> (${nowTimeStr(new Date(feedOriginTs))} başladı)
             </div>
-            <div class="timer-digits" id="feedLiveClock">${formatElapsed(Date.now() - state.activeFeedStart)}</div>
-            <div class="side-grid" style="margin-bottom:4px;">
-              <button type="button" class="btn-secondary" style="margin-top:0;" onclick="switchActiveSide()">Taraf Değiştir</button>
-              <button type="button" class="btn-primary" style="margin-top:0;background:var(--green);" onclick="finishActiveFeed()">Bitir ve Kaydet</button>
+            <div class="timer-digits" id="feedLiveClock">${formatElapsed(currentElapsedMs)}</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:4px;">
+              ${state.activeFeedPaused
+                ? `<button type="button" class="btn-primary" style="margin-top:0;background:#d9822b;padding:10px 6px;font-size:12.5px;" onclick="resumeActiveFeed()">▶ Devam Et</button>`
+                : `<button type="button" class="btn-secondary" style="margin-top:0;background:#fff4e5;border-color:#e6c28b;color:#8a5300;padding:10px 6px;font-size:12.5px;" onclick="pauseActiveFeed()">⏸ Duraklat</button>`
+              }
+              <button type="button" class="btn-secondary" style="margin-top:0;padding:10px 6px;font-size:12.5px;" onclick="switchActiveSide()">Taraf Değiş</button>
+              <button type="button" class="btn-primary" style="margin-top:0;background:var(--green);padding:10px 6px;font-size:12.5px;" onclick="finishActiveFeed()">Bitir</button>
             </div>
           </div>
         ` : "";
@@ -672,7 +700,7 @@
                 <option value="L" ${sug === "L" ? "selected" : ""}>Sol</option>
                 <option value="R" ${sug === "R" ? "selected" : ""}>Sağ</option>
               </select>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+              <div class="time-grid-2" style="margin-top:8px;">
                 <div>
                   <label style="margin-top:0;">Başlangıç Saati</label>
                   <input type="time" id="manFeedStart" value="${nowTimeStr()}" />
@@ -692,10 +720,11 @@
           </div>
         `;
 
-        if (state.activeFeedStart) {
+        if (state.activeFeedStart && !state.activeFeedPaused) {
           timerInterval = setInterval(() => {
             const el = document.getElementById("feedLiveClock");
-            if (el) el.textContent = formatElapsed(Date.now() - state.activeFeedStart);
+            const totalMs = (state.activeFeedAccumulatedMs || 0) + (state.activeFeedStart ? (Date.now() - state.activeFeedStart) : 0);
+            if (el) el.textContent = formatElapsed(totalMs);
           }, 1000);
         }
       } else if (kind === "diaper") {
@@ -861,8 +890,27 @@
       document.getElementById("feedBottleArea").classList.toggle("hidden", mode !== "bottle");
     }
     function startFeedTimer(side) {
+      const now = Date.now();
       state.activeFeedSide = side;
+      state.activeFeedStart = now;
+      state.activeFeedFirstStart = now;
+      state.activeFeedAccumulatedMs = 0;
+      state.activeFeedPaused = false;
+      saveState();
+      openSheet("feeding");
+    }
+    function pauseActiveFeed() {
+      if (!state.activeFeedStart || state.activeFeedPaused) return;
+      state.activeFeedAccumulatedMs = (state.activeFeedAccumulatedMs || 0) + (Date.now() - state.activeFeedStart);
+      state.activeFeedStart = null;
+      state.activeFeedPaused = true;
+      saveState();
+      openSheet("feeding");
+    }
+    function resumeActiveFeed() {
+      if (!state.activeFeedPaused || !state.activeFeedSide) return;
       state.activeFeedStart = Date.now();
+      state.activeFeedPaused = false;
       saveState();
       openSheet("feeding");
     }
@@ -873,18 +921,23 @@
       openSheet("feeding");
     }
     function finishActiveFeed() {
-      if (!state.activeFeedStart || !state.activeFeedSide) return;
-      const min = Math.max(1, Math.round((Date.now() - state.activeFeedStart) / 60000));
+      if ((!state.activeFeedStart && !state.activeFeedPaused) || !state.activeFeedSide) return;
+      const totalMs = (state.activeFeedAccumulatedMs || 0) + (state.activeFeedStart ? (Date.now() - state.activeFeedStart) : 0);
+      const min = Math.max(1, Math.round(totalMs / 60000));
       const side = state.activeFeedSide;
+      const originTs = state.activeFeedFirstStart || state.activeFeedStart || Date.now();
       state.lastSide = side;
       state.logs.push({
         id: Date.now(), type: "feeding",
         title: `Emzirme (${side === "L" ? "Sol" : "Sağ"})`,
-        detail: `${min} dk · ${nowTimeStr(new Date(state.activeFeedStart))}–${nowTimeStr()}`,
+        detail: `${min} dk · ${nowTimeStr(new Date(originTs))}–${nowTimeStr()}`,
         durationMin: min, time: nowTimeStr()
       });
       state.activeFeedSide = null;
       state.activeFeedStart = null;
+      state.activeFeedFirstStart = null;
+      state.activeFeedAccumulatedMs = 0;
+      state.activeFeedPaused = false;
       saveState();
       closeSheet();
     }
