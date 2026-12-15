@@ -148,7 +148,7 @@
     .pill.active { background: var(--green); color: #fff; border-color: var(--green); }
     .seg-wrap { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface-soft); padding: 4px; border-radius: 14px; margin-bottom: 14px; }
     .seg-btn { border: none; background: transparent; padding: 8px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
-    .seg-btn.active { background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+    .seg-btn.active { background: var(--surface); box-shadow: 0 2px 6px rgba(0,0,0,.06); }
     .log-item {
       background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
       padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
@@ -240,7 +240,95 @@
   </style>
 
   
-  </head>
+  <style id="yusuf-clean-dark-v118">
+  html.dark-theme {
+    --bg: #131210;
+    --surface: #1d1b18;
+    --surface-soft: #272420;
+    --card: #1d1b18;
+    --soft: #272420;
+    --text: #f3eee6;
+    --muted: #a89f93;
+    --border: rgba(255, 248, 235, 0.10);
+    --green: #7cb874;
+    --sage: #82bf8c;
+    --sage-bg: rgba(130, 191, 140, 0.16);
+    --purple: #b5a3e3;
+    --lavender: #b5a3e3;
+    --lavender-bg: rgba(181, 163, 227, 0.16);
+    --coral: #e58b80;
+    --rose-bg: rgba(229, 139, 128, 0.16);
+    --amber: #e6ab4c;
+    --amber-bg: rgba(230, 171, 76, 0.15);
+    --blue: #7aa7d6;
+  }
+
+  html.dark-theme body {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  html.dark-theme .bottom-nav {
+    background: rgba(23, 21, 18, 0.94);
+    border-top-color: var(--border);
+  }
+
+  html.dark-theme .nav-btn { color: var(--muted); }
+  html.dark-theme .nav-btn.active { color: var(--text); }
+
+  html.dark-theme .yd-sum-item.sleep { background: rgba(116, 98, 163, 0.22); }
+  html.dark-theme .yd-sum-item.feed { background: rgba(82, 134, 96, 0.22); }
+  html.dark-theme .yd-sum-item.diaper { background: rgba(209, 113, 104, 0.22); }
+  html.dark-theme .yd-sum-item.tummy { background: rgba(204, 138, 60, 0.22); }
+
+  html.dark-theme .yd-smart {
+    background: linear-gradient(145deg, #23202a 0%, #1c1a21 100%);
+  }
+  html.dark-theme .yd-live {
+    background: linear-gradient(145deg, #1d2620 0%, #18201b 100%);
+  }
+  html.dark-theme #yusufDailyAssistantCard48 {
+    background: linear-gradient(145deg, #211f1b 0%, #191714 100%) !important;
+  }
+
+  /* Hizli Kayit butonlari ve aktif Uyku Bitir vurgusu */
+  html.dark-theme .yd-qbtn {
+    background: var(--surface-soft);
+    border: 1px solid rgba(255, 248, 235, 0.14);
+    color: var(--text);
+  }
+  html.dark-theme .yd-qbtn.active-btn {
+    background: #312a42;
+    border: 1.5px solid #b5a3e3;
+    color: #ffffff;
+    box-shadow: 0 0 0 1px rgba(181, 163, 227, 0.28);
+  }
+  html.dark-theme .yd-qbtn.active-btn .yd-qlbl {
+    color: #ffffff;
+  }
+
+  /* 24 Saatlik Cizelge SVG uyumu */
+  html.dark-theme #ringChartWrap89 svg circle[stroke="#ebe4d8"] { stroke: #2c2924; }
+  html.dark-theme #ringChartWrap89 svg circle[stroke="#efe9df"] { stroke: #35312b; }
+  html.dark-theme #ringChartWrap89 svg circle[fill="#fffdf9"] { fill: #1d1b18; }
+  html.dark-theme #ringChartWrap89 svg circle[fill="#1f1c18"] { fill: #f3eee6; }
+  html.dark-theme #ringChartWrap89 svg text[fill="#1f1c18"] { fill: #f3eee6; }
+  html.dark-theme #ringChartWrap89 svg text[fill="#726a61"] { fill: #a89f93; }
+
+  /* Form alanlari ve modal sheet */
+  html.dark-theme input,
+  html.dark-theme select,
+  html.dark-theme textarea {
+    background: var(--surface-soft);
+    color: var(--text);
+    border-color: rgba(255, 248, 235, 0.15);
+  }
+  html.dark-theme .del-btn {
+    background: rgba(229, 139, 128, 0.18);
+    color: #f3a69d;
+  }
+</style>
+</head>
 <body>
 <div class="app">
     <div id="view-home">
@@ -378,7 +466,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=117"></script>
+  <script src="yusuf-core.js?v=118"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -685,7 +773,7 @@
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:4px;">
               ${isFeedPaused
                 ? `<button type="button" class="btn-primary" style="margin-top:0;background:#d9822b;padding:10px 6px;font-size:12.5px;" onclick="resumeActiveFeed()">▶ Devam Et</button>`
-                : `<button type="button" class="btn-secondary" style="margin-top:0;background:#fff4e5;border-color:#e6c28b;color:#8a5300;padding:10px 6px;font-size:12.5px;" onclick="pauseActiveFeed()">⏸ Duraklat</button>`
+                : `<button type="button" class="btn-secondary" style="margin-top:0;background:#fff4e5;border-color:#e6c28b;color:var(--amber);padding:10px 6px;font-size:12.5px;" onclick="pauseActiveFeed()">⏸ Duraklat</button>`
               }
               <button type="button" class="btn-secondary" style="margin-top:0;padding:10px 6px;font-size:12.5px;" onclick="switchActiveSide();openSheet('feeding');">Taraf Değiş</button>
               <button type="button" class="btn-primary" style="margin-top:0;background:var(--green);padding:10px 6px;font-size:12.5px;" onclick="finishActiveFeed()">Bitir</button>
@@ -1664,18 +1752,18 @@
           <span style="font-size:11.5px;color:var(--muted);">${age.weeks}. hafta · ${age.diffDays} gün</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-          <button type="button" onclick="setDevMonth(${item.month - 1})" ${item.month <= 1 ? "disabled" : ""} style="padding:6px 10px;border-radius:8px;border:1px solid #e2dbd0;background:#fff;font-weight:700;cursor:pointer;">‹ Önceki Ay</button>
+          <button type="button" onclick="setDevMonth(${item.month - 1})" ${item.month <= 1 ? "disabled" : ""} style="padding:6px 10px;border-radius:8px;border:1px solid #e2dbd0;background:var(--surface);font-weight:700;cursor:pointer;">‹ Önceki Ay</button>
           <div style="font-size:13.5px;font-weight:800;text-align:center;">${item.label}</div>
-          <button type="button" onclick="setDevMonth(${item.month + 1})" ${item.month >= 12 ? "disabled" : ""} style="padding:6px 10px;border-radius:8px;border:1px solid #e2dbd0;background:#fff;font-weight:700;cursor:pointer;">Sonraki Ay ›</button>
+          <button type="button" onclick="setDevMonth(${item.month + 1})" ${item.month >= 12 ? "disabled" : ""} style="padding:6px 10px;border-radius:8px;border:1px solid #e2dbd0;background:var(--surface);font-weight:700;cursor:pointer;">Sonraki Ay ›</button>
         </div>
         <div style="display:grid;gap:7px;margin-bottom:10px;font-size:12.5px;line-height:1.45;">
-          <div style="padding:8px 10px;border-radius:10px;background:#fcfaf6;border:1px solid #f0e9de;">
+          <div style="padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid #f0e9de;">
             <b>Fiziksel & Motor:</b> ${item.physical}
           </div>
-          <div style="padding:8px 10px;border-radius:10px;background:#fcfaf6;border:1px solid #f0e9de;">
+          <div style="padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid #f0e9de;">
             <b>Bilişsel & Duyu:</b> ${item.cognitive}
           </div>
-          <div style="padding:8px 10px;border-radius:10px;background:#fcfaf6;border:1px solid #f0e9de;">
+          <div style="padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid #f0e9de;">
             <b>Sosyal & İletişim:</b> ${item.social}
           </div>
         </div>
@@ -1756,17 +1844,17 @@
         }
 
         summaryStrip.innerHTML = `
-          <div style="background:#faf7f2;border:1px solid #ede6dc;border-radius:10px;padding:8px;text-align:center;">
+          <div style="background:var(--surface-soft);border:1px solid #ede6dc;border-radius:10px;padding:8px;text-align:center;">
             <div style="font-size:11px;color:var(--muted);">Son Uyku</div>
             <div style="font-size:13px;font-weight:800;margin-top:2px;">${lastSleep.agoText}</div>
             <div style="font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${lastSleep.subText}</div>
           </div>
-          <div style="background:#faf7f2;border:1px solid #ede6dc;border-radius:10px;padding:8px;text-align:center;">
+          <div style="background:var(--surface-soft);border:1px solid #ede6dc;border-radius:10px;padding:8px;text-align:center;">
             <div style="font-size:11px;color:var(--muted);">Son Emzirme</div>
             <div style="font-size:13px;font-weight:800;margin-top:2px;">${lastFeed.agoText}</div>
             <div style="font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${lastFeed.subText}</div>
           </div>
-          <div style="background:#faf7f2;border:1px solid #ede6dc;border-radius:10px;padding:8px;text-align:center;">
+          <div style="background:var(--surface-soft);border:1px solid #ede6dc;border-radius:10px;padding:8px;text-align:center;">
             <div style="font-size:11px;color:var(--muted);">Son Bez</div>
             <div style="font-size:13px;font-weight:800;margin-top:2px;">${lastDiaper.agoText}</div>
             <div style="font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${lastDiaper.subText}</div>
@@ -1857,29 +1945,29 @@
           <button type="button" onclick="quickCircleTap('sleep'); return false;" style="background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;">
             <div style="position:relative;width:54px;height:54px;border-radius:50%;background:${state.activeSleepStart ? "#6b5b95" : "#eef2ff"};border:1.5px solid #9aa8e8;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 2px 6px rgba(0,0,0,0.05);">
               <span>${state.activeSleepStart ? "☀️" : "🌙"}</span>
-              <span style="position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid #6b82d6;color:#4f66c4;font-size:13px;font-weight:800;line-height:15px;">${state.activeSleepStart ? "✓" : "+"}</span>
+              <span style="position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:var(--surface);border:1.5px solid #6b82d6;color:#4f66c4;font-size:13px;font-weight:800;line-height:15px;">${state.activeSleepStart ? "✓" : "+"}</span>
             </div>
-            <div style="font-size:12px;font-weight:700;color:#444;margin-top:6px;line-height:1.25;">${sleepInfo}</div>
+            <div style="font-size:12px;font-weight:700;color:var(--text);margin-top:6px;line-height:1.25;">${sleepInfo}</div>
           </button>
 
           <button type="button" onclick="quickCircleTap('feeding'); return false;" style="background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;">
             <div style="position:relative;width:54px;height:54px;border-radius:50%;background:${state.activeFeedStart ? "#2f6f3e" : "#eef8ee"};border:1.5px solid #67b868;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 2px 6px rgba(0,0,0,0.05);">
               <span>💧</span>
-              <span style="position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid #48a84a;color:#2f8532;font-size:13px;font-weight:800;line-height:15px;">${state.activeFeedStart ? "✓" : "+"}</span>
+              <span style="position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:var(--surface);border:1.5px solid #48a84a;color:#2f8532;font-size:13px;font-weight:800;line-height:15px;">${state.activeFeedStart ? "✓" : "+"}</span>
             </div>
-            <div style="font-size:12px;font-weight:700;color:#444;margin-top:6px;line-height:1.25;">${feedSub}</div>
+            <div style="font-size:12px;font-weight:700;color:var(--text);margin-top:6px;line-height:1.25;">${feedSub}</div>
           </button>
 
           <button type="button" onclick="quickCircleTap('diaper'); return false;" style="background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;">
             <div style="position:relative;width:54px;height:54px;border-radius:50%;background:#f7effc;border:1.5px solid #c07ae8;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 2px 6px rgba(0,0,0,0.05);">
               <span>🧷</span>
-              <span style="position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid #a855f7;color:#8b3dff;font-size:13px;font-weight:800;line-height:15px;">+</span>
+              <span style="position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:var(--surface);border:1.5px solid #a855f7;color:#8b3dff;font-size:13px;font-weight:800;line-height:15px;">+</span>
             </div>
-            <div style="font-size:12px;font-weight:700;color:#444;margin-top:6px;line-height:1.25;">${diaperSub}</div>
+            <div style="font-size:12px;font-weight:700;color:var(--text);margin-top:6px;line-height:1.25;">${diaperSub}</div>
           </button>
 
           <button type="button" onclick="quickCircleTap('more'); return false;" style="background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;">
-            <div style="width:54px;height:54px;border-radius:50%;background:#fff;border:1.5px solid #555;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;letter-spacing:2px;color:#333;box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+            <div style="width:54px;height:54px;border-radius:50%;background:var(--surface);border:1.5px solid #555;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;letter-spacing:2px;color:#333;box-shadow:0 2px 6px rgba(0,0,0,0.05);">
               •••
             </div>
             <div style="font-size:12px;font-weight:700;color:#666;margin-top:6px;line-height:1.25;">Diğer</div>
@@ -2642,7 +2730,7 @@
               </div>
               <div class="yd-live-actions">
                 ${sess.paused
-                  ? `<button type="button" class="yd-live-btn alt" style="background:#fff4e5;color:#8a5300;" onclick="resumeActiveFeed()">▶ Devam Et</button>`
+                  ? `<button type="button" class="yd-live-btn alt" style="background:#fff4e5;color:var(--amber);" onclick="resumeActiveFeed()">▶ Devam Et</button>`
                   : `<button type="button" class="yd-live-btn alt" onclick="pauseActiveFeed()">⏸ Duraklat</button>`
                 }
                 <button type="button" class="yd-live-btn alt" onclick="switchActiveSide('${otherSide}')">⇄ ${otherLbl}</button>
@@ -3782,7 +3870,7 @@
           <div class="yd-sec-head">
             <div>
               <div style="font-size:16px;font-weight:800;color:#6b5b95;">✨ Yusuf AI</div>
-              <div style="font-size:11.5px;color:#6e685f;">Kayıtlara dayalı yapay zekâ değerlendirmesi</div>
+              <div style="font-size:11.5px;color:var(--muted);">Kayıtlara dayalı yapay zekâ değerlendirmesi</div>
             </div>
             <button type="button" class="pill" style="padding:5px 11px;font-size:11.5px;cursor:pointer;" onclick="closeYusufAi55()">← Kapat</button>
           </div>
@@ -3794,12 +3882,12 @@
 
           ${win ? `
             <div class="yd-sum-grid" style="margin-top:9px;">
-              <div class="yd-sum-item" style="background:#fff;border:1px solid #e6dfd5;">
+              <div class="yd-sum-item" style="background:var(--surface);border:1px solid #e6dfd5;">
                 <span class="yd-sum-lbl">😴 Ort. Günlük Uyku</span>
                 <span class="yd-sum-val">${win.sleep.avgDailyMin !== null ? win.sleep.avgDailyMin + " dk" : "Veri yok"}</span>
                 <span class="yd-sum-sub">Önceki ${aiPeriod59} gün: ${prevWin && prevWin.sleep.avgDailyMin !== null ? prevWin.sleep.avgDailyMin + " dk" : "—"}</span>
               </div>
-              <div class="yd-sum-item" style="background:#fff;border:1px solid #e6dfd5;">
+              <div class="yd-sum-item" style="background:var(--surface);border:1px solid #e6dfd5;">
                 <span class="yd-sum-lbl">🤱 Ort. Beslenme</span>
                 <span class="yd-sum-val">${win.feeding.avgDailyCount !== null ? win.feeding.avgDailyCount + " öğün" : "Veri yok"}</span>
                 <span class="yd-sum-sub">Kayıtlı gün: ${win.activeDays}/${aiPeriod59} (${win.missingDays} eksik)</span>
@@ -3810,29 +3898,29 @@
 
         <div class="yd-card">
           <div class="yd-sec-head">
-            ${aiMessages59.length ? `<button type="button" onclick="clearYusufAiChat55()" style="background:none;border:none;font-size:11px;color:#6e685f;cursor:pointer;">Temizle</button>` : ""}
+            ${aiMessages59.length ? `<button type="button" onclick="clearYusufAiChat55()" style="background:none;border:none;font-size:11px;color:var(--muted);cursor:pointer;">Temizle</button>` : ""}
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
             ${presets.map(q => `
-              <button type="button" onclick="sendYusufAiQuestion55('${escAi(q)}')" style="border:1px solid #e6dfd5;background:#faf7f2;border-radius:999px;padding:6px 11px;font-size:11.5px;font-weight:700;color:#2c2825;cursor:pointer;text-align:left;">${escAi(q)}</button>
+              <button type="button" onclick="sendYusufAiQuestion55('${escAi(q)}')" style="border:1px solid #e6dfd5;background:var(--surface-soft);border-radius:999px;padding:6px 11px;font-size:11.5px;font-weight:700;color:var(--text);cursor:pointer;text-align:left;">${escAi(q)}</button>
             `).join("")}
           </div>
 
           <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;margin-bottom:10px;">
             ${aiMessages59.length === 0
-              ? `<div style="padding:10px 12px;border-radius:14px;background:#faf7f2;font-size:12.5px;color:#6e685f;">Hazır sorulardan birini seçin veya aşağıya kendi sorunuzu yazın.</div>`
+              ? `<div style="padding:10px 12px;border-radius:14px;background:var(--surface-soft);font-size:12.5px;color:var(--muted);">Hazır sorulardan birini seçin veya aşağıya kendi sorunuzu yazın.</div>`
               : aiMessages59.map(m => `
                 <div style="padding:10px 12px;border-radius:14px;background:${m.role === "user" ? "#efecf7" : (m.isError ? "#fdecec" : "#faf7f2")};border:1px solid #e6dfd5;font-size:12.5px;line-height:1.5;color:${m.isError ? "#9b2c2c" : "#2c2825"};">
                   <div style="font-size:10.5px;font-weight:800;margin-bottom:3px;color:${m.role === "user" ? "#6b5b95" : "#4c7c59"};">${m.role === "user" ? "Siz" : "✨ Yusuf AI"}</div>
                   <div>${formatAiText(m.text)}</div>
                 </div>
               `).join("")}
-            ${aiLoading59 ? `<div style="padding:10px 12px;border-radius:14px;background:#faf7f2;font-size:12px;color:#6b5b95;font-weight:700;">⏳ Kayıtlar inceleniyor...</div>` : ""}
+            ${aiLoading59 ? `<div style="padding:10px 12px;border-radius:14px;background:var(--surface-soft);font-size:12px;color:#6b5b95;font-weight:700;">⏳ Kayıtlar inceleniyor...</div>` : ""}
           </div>
 
           <form onsubmit="submitYusufAiForm55(event)" style="display:flex;gap:6px;">
-            <input type="text" id="yusuf-ai-input-55" placeholder="Sorunuzu yazın..." style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid #e6dfd5;background:#faf7f2;font-size:12.5px;" ${aiLoading59 ? "disabled" : ""}>
+            <input type="text" id="yusuf-ai-input-55" placeholder="Sorunuzu yazın..." style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid #e6dfd5;background:var(--surface-soft);font-size:12.5px;" ${aiLoading59 ? "disabled" : ""}>
             <button type="submit" style="padding:10px 16px;border:none;border-radius:12px;background:#6b5b95;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;" ${aiLoading59 ? "disabled" : ""}>Sor</button>
           </form>
         </div>
@@ -3846,7 +3934,7 @@
       vAi.id = "view-ai";
       document.body.appendChild(vAi);
     }
-    vAi.style.cssText = "display:block !important;position:fixed;inset:0;z-index:9999;background:#f6f2eb;overflow-y:auto;padding:14px 14px 104px;";
+    vAi.style.cssText = "display:block !important;position:fixed;inset:0;z-index:9999;background:var(--surface-soft);overflow-y:auto;padding:14px 14px 104px;";
     window.renderYusufAiView55();
     if (initialQuestion) {
       window.sendYusufAiQuestion55(initialQuestion);
@@ -4144,10 +4232,10 @@ window.YusufMealAssistant = (function () {
     const list = nearby.length ? nearby : [target];
 
     backdrop.innerHTML = `
-      <div onclick="event.stopPropagation()" style="width:min(320px,92vw);background:#fffdf9;border:1.5px solid #e2d9cb;border-radius:18px;padding:13px 14px;box-shadow:0 16px 38px rgba(31,28,24,0.24);text-align:left;">
+      <div onclick="event.stopPropagation()" style="width:min(320px,92vw);background:var(--surface);border:1.5px solid #e2d9cb;border-radius:18px;padding:13px 14px;box-shadow:0 16px 38px rgba(31,28,24,0.24);text-align:left;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #eee7dc;">
           <span style="font-size:11.5px;font-weight:800;color:#726a61;">🕐 ${esc(target.time || "")} ${list.length > 1 ? `(${list.length} kayıt)` : "Kayıt Detayı"}</span>
-          <button type="button" onclick="window.closeRingDotDetail89()" style="border:none;background:#f3ede3;color:#2c2825;border-radius:999px;width:24px;height:24px;font-size:13px;font-weight:800;cursor:pointer;line-height:1;">✕</button>
+          <button type="button" onclick="window.closeRingDotDetail89()" style="border:none;background:#f3ede3;color:var(--text);border-radius:999px;width:24px;height:24px;font-size:13px;font-weight:800;cursor:pointer;line-height:1;">✕</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:7px;max-height:230px;overflow-y:auto;">
           ${list.map(item => {
@@ -4157,7 +4245,7 @@ window.YusufMealAssistant = (function () {
             const detail = item.detail || (item.durationMin ? `${item.durationMin} dk` : "");
             const note = item.note || item.notes || "";
             return `
-              <div style="padding:8px 10px;border-radius:12px;background:#faf7f2;border-left:3.5px solid ${col};">
+              <div style="padding:8px 10px;border-radius:12px;background:var(--surface-soft);border-left:3.5px solid ${col};">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                   <span style="font-size:13px;font-weight:800;color:#1f1c18;">${ic} ${esc(name)}</span>
                   <span style="font-size:11.5px;font-weight:700;color:${col};">${esc(item.time || "")}</span>
@@ -4301,10 +4389,10 @@ window.YusufMealAssistant = (function () {
       }
 
       navEl.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;background:#fffdf9;border:1px solid #e6dfd4;border-radius:16px;padding:8px 10px;gap:8px;margin-bottom:8px;">
-          <button type="button" onclick="window.selectStatsDay95('${shiftDateKey(selectedDateKey, -1)}')" style="border:1px solid #e6dfd4;background:#f7f4ee;border-radius:10px;padding:7px 11px;font-size:13px;font-weight:800;cursor:pointer;">◀</button>
-          <input type="date" value="${selectedDateKey}" max="${today}" onchange="if(this.value)window.selectStatsDay95(this.value)" style="border:1px solid #e6dfd4;border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:700;background:#f7f4ee;color:#1e1b18;text-align:center;" />
-          <button type="button" ${selectedDateKey >= today ? "disabled" : ""} onclick="window.selectStatsDay95('${shiftDateKey(selectedDateKey, 1)}')" style="border:1px solid #e6dfd4;background:#f7f4ee;border-radius:10px;padding:7px 11px;font-size:13px;font-weight:800;cursor:pointer;opacity:${selectedDateKey >= today ? "0.4" : "1"};">▶</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid #e6dfd4;border-radius:16px;padding:8px 10px;gap:8px;margin-bottom:8px;">
+          <button type="button" onclick="window.selectStatsDay95('${shiftDateKey(selectedDateKey, -1)}')" style="border:1px solid #e6dfd4;background:var(--surface-soft);border-radius:10px;padding:7px 11px;font-size:13px;font-weight:800;cursor:pointer;">◀</button>
+          <input type="date" value="${selectedDateKey}" max="${today}" onchange="if(this.value)window.selectStatsDay95(this.value)" style="border:1px solid #e6dfd4;border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:700;background:var(--surface-soft);color:var(--text);text-align:center;" />
+          <button type="button" ${selectedDateKey >= today ? "disabled" : ""} onclick="window.selectStatsDay95('${shiftDateKey(selectedDateKey, 1)}')" style="border:1px solid #e6dfd4;background:var(--surface-soft);border-radius:10px;padding:7px 11px;font-size:13px;font-weight:800;cursor:pointer;opacity:${selectedDateKey >= today ? "0.4" : "1"};">▶</button>
         </div>
         <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;">
           ${chips.join("")}
@@ -4326,20 +4414,20 @@ window.YusufMealAssistant = (function () {
     if (sumEl) {
       sumEl.innerHTML = `
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px;">
-          <div style="background:#fffdf9;border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
-            <div style="font-size:11px;color:#736b62;font-weight:700;">😴 Uyku</div>
+          <div style="background:var(--surface);border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);font-weight:700;">😴 Uyku</div>
             <div style="font-size:15px;font-weight:800;color:#5a4a82;margin-top:2px;">${fmtDur(sleepMin)}</div>
-            <div style="font-size:10.5px;color:#736b62;">${sleepLogs.length} uyku</div>
+            <div style="font-size:10.5px;color:var(--muted);">${sleepLogs.length} uyku</div>
           </div>
-          <div style="background:#fffdf9;border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
-            <div style="font-size:11px;color:#736b62;font-weight:700;">🤱 Beslenme</div>
+          <div style="background:var(--surface);border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);font-weight:700;">🤱 Beslenme</div>
             <div style="font-size:15px;font-weight:800;color:#3d6b4b;margin-top:2px;">${feedLogs.length} kez</div>
-            <div style="font-size:10.5px;color:#736b62;">${fmtDur(feedMin)}</div>
+            <div style="font-size:10.5px;color:var(--muted);">${fmtDur(feedMin)}</div>
           </div>
-          <div style="background:#fffdf9;border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
-            <div style="font-size:11px;color:#736b62;font-weight:700;">🧷 Bez / Karın</div>
+          <div style="background:var(--surface);border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);font-weight:700;">🧷 Bez / Karın</div>
             <div style="font-size:15px;font-weight:800;color:#b85a52;margin-top:2px;">${diaperLogs.length} bez</div>
-            <div style="font-size:10.5px;color:#736b62;">${fmtDur(tummyMin)} karın</div>
+            <div style="font-size:10.5px;color:var(--muted);">${fmtDur(tummyMin)} karın</div>
           </div>
         </div>
       `;
@@ -4359,7 +4447,7 @@ window.YusufMealAssistant = (function () {
 
       if (!filtered.length) {
         bodyEl.innerHTML = `
-          <div style="background:#fffdf9;border:1px solid #e6dfd4;border-radius:16px;padding:20px;text-align:center;color:#736b62;font-size:13px;margin-top:8px;">
+          <div style="background:var(--surface);border:1px solid #e6dfd4;border-radius:16px;padding:20px;text-align:center;color:var(--muted);font-size:13px;margin-top:8px;">
             ${formatDateLabel(selectedDateKey)} için bu kategoride kayıt bulunmuyor.
           </div>
         `;
@@ -4369,12 +4457,12 @@ window.YusufMealAssistant = (function () {
             ${filtered.map(l => {
               const timeStr = (l.endTime && l.endTime !== l.time) ? `${l.time} – ${l.endTime}` : (l.time || "--:--");
               return `
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fffdf9;border:1px solid #e6dfd4;border-radius:14px;padding:10px 12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid #e6dfd4;border-radius:14px;padding:10px 12px;">
                   <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                    <span style="background:#f1ece2;color:#2c2825;font-size:11.5px;font-weight:800;padding:5px 8px;border-radius:9px;white-space:nowrap;">${timeStr}</span>
+                    <span style="background:#f1ece2;color:var(--text);font-size:11.5px;font-weight:800;padding:5px 8px;border-radius:9px;white-space:nowrap;">${timeStr}</span>
                     <div style="min-width:0;">
-                      <div style="font-size:13.5px;font-weight:800;color:#1e1b18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${icons[l.type] || "•"} ${l.title || "Kayıt"}</div>
-                      ${l.detail ? `<div style="font-size:12px;color:#736b62;margin-top:1px;">${l.detail}</div>` : ""}
+                      <div style="font-size:13.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${icons[l.type] || "•"} ${l.title || "Kayıt"}</div>
+                      ${l.detail ? `<div style="font-size:12px;color:var(--muted);margin-top:1px;">${l.detail}</div>` : ""}
                       ${l.note ? `<div style="font-size:11.5px;color:#4e7d5b;margin-top:2px;">📝 ${l.note}</div>` : ""}
                     </div>
                   </div>
@@ -4437,18 +4525,18 @@ window.YusufMealAssistant = (function () {
       .replace(/>/g, "&gt;");
 
     host.innerHTML = `
-      <div style="background:#fffdf9;border:1px solid #e6dfd4;border-radius:16px;padding:11px 12px;margin-top:9px;">
+      <div style="background:var(--surface);border:1px solid #e6dfd4;border-radius:16px;padding:11px 12px;margin-top:9px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
-          <span style="font-size:12.5px;font-weight:800;color:#2c2825;">🩺 Günün Özel Notu / Doktor Hatırlatması</span>
+          <span style="font-size:12.5px;font-weight:800;color:var(--text);">🩺 Günün Özel Notu / Doktor Hatırlatması</span>
           <span id="dayDoctorNoteStatus102" style="font-size:11px;font-weight:800;color:#3d6b4b;opacity:0;transition:opacity 0.25s;">✓ Kaydedildi</span>
         </div>
         <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;">
-          <button type="button" onclick="window.appendDoctorTag102('🌡️ Ateş / Huzursuzluk')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:#f7f4ee;color:#3b352f;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">🌡️ Ateş / Huzursuzluk</button>
-          <button type="button" onclick="window.appendDoctorTag102('💉 Aşı')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:#f7f4ee;color:#3b352f;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">💉 Aşı</button>
-          <button type="button" onclick="window.appendDoctorTag102('🥄 Yeni Tadım')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:#f7f4ee;color:#3b352f;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">🥄 Yeni Tadım</button>
-          <button type="button" onclick="window.appendDoctorTag102('🩺 Doktora Sorulacak')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:#f7f4ee;color:#3b352f;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">🩺 Doktora Sorulacak</button>
+          <button type="button" onclick="window.appendDoctorTag102('🌡️ Ateş / Huzursuzluk')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:var(--surface-soft);color:var(--text);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">🌡️ Ateş / Huzursuzluk</button>
+          <button type="button" onclick="window.appendDoctorTag102('💉 Aşı')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:var(--surface-soft);color:var(--text);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">💉 Aşı</button>
+          <button type="button" onclick="window.appendDoctorTag102('🥄 Yeni Tadım')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:var(--surface-soft);color:var(--text);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">🥄 Yeni Tadım</button>
+          <button type="button" onclick="window.appendDoctorTag102('🩺 Doktora Sorulacak')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:var(--surface-soft);color:var(--text);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">🩺 Doktora Sorulacak</button>
         </div>
-        <textarea id="dayDoctorNoteInput102" rows="2" placeholder="Bugün farklı bir durum oldu mu? (Örn: Hafif ateş, aşı sonrası uyku, doktora sorulacaklar...)" style="width:100%;box-sizing:border-box;border:1px solid #e6dfd4;border-radius:11px;padding:8px 10px;font-size:13px;font-family:inherit;background:#faf7f2;color:#1e1b18;resize:vertical;">${escNote}</textarea>
+        <textarea id="dayDoctorNoteInput102" rows="2" placeholder="Bugün farklı bir durum oldu mu? (Örn: Hafif ateş, aşı sonrası uyku, doktora sorulacaklar...)" style="width:100%;box-sizing:border-box;border:1px solid #e6dfd4;border-radius:11px;padding:8px 10px;font-size:13px;font-family:inherit;background:var(--surface-soft);color:var(--text);resize:vertical;">${escNote}</textarea>
         <div style="display:flex;justify-content:flex-end;margin-top:6px;">
           <button type="button" onclick="window.saveDayDoctorNote102()" style="border:none;background:#4e7d5b;color:#fff;border-radius:10px;padding:6px 13px;font-size:12px;font-weight:800;cursor:pointer;">Notu Kaydet</button>
         </div>
@@ -4901,8 +4989,8 @@ window.YusufMealAssistant = (function () {
 
     const items = getGrowthLogs114();
     if (!items.length) {
-      box.innerHTML = `<div style="font-size:12px;font-weight:800;color:#7a7267;margin-bottom:6px;">📏 BÜYÜME GEÇMİŞİ</div>
-        <div style="font-size:12.5px;color:#8c8479;background:#f7f4ee;padding:10px 12px;border-radius:12px;">Henüz kayıtlı büyüme ölçümü bulunmuyor.</div>`;
+      box.innerHTML = `<div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px;">📏 BÜYÜME GEÇMİŞİ</div>
+        <div style="font-size:12.5px;color:#8c8479;background:var(--surface-soft);padding:10px 12px;border-radius:12px;">Henüz kayıtlı büyüme ölçümü bulunmuyor.</div>`;
       return;
     }
 
@@ -4937,12 +5025,12 @@ window.YusufMealAssistant = (function () {
       }
 
       const fallbackDetail = !pills.length ? (item.detail || item.note || "Ölçüm kaydı") : pills.join(" &nbsp;·&nbsp; ");
-      const noteLine = (pills.length && item.note) ? `<div style="font-size:11.5px;color:#7a7267;margin-top:3px;">Not: ${item.note}</div>` : "";
+      const noteLine = (pills.length && item.note) ? `<div style="font-size:11.5px;color:var(--muted);margin-top:3px;">Not: ${item.note}</div>` : "";
 
-      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fffdf9;border:1px solid #e6dfd3;border-radius:12px;padding:9px 11px;margin-bottom:7px;">
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border:1px solid #e6dfd3;border-radius:12px;padding:9px 11px;margin-bottom:7px;">
         <div>
-          <div style="font-size:11.5px;font-weight:800;color:#7a7267;margin-bottom:2px;">${fmtDateTr114(item)} ${idx === 0 ? '<span style="background:#eaf3ec;color:#2f5d3d;padding:1px 6px;border-radius:999px;font-size:10px;margin-left:4px;">Son</span>' : ''}</div>
-          <div style="font-size:13px;color:#2c2825;">${fallbackDetail}</div>
+          <div style="font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:2px;">${fmtDateTr114(item)} ${idx === 0 ? '<span style="background:#eaf3ec;color:#2f5d3d;padding:1px 6px;border-radius:999px;font-size:10px;margin-left:4px;">Son</span>' : ''}</div>
+          <div style="font-size:13px;color:var(--text);">${fallbackDetail}</div>
           ${noteLine}
         </div>
         ${item.id ? `<button type="button" onclick="window.deleteGrowthLog114('${item.id}')" style="border:1px solid #e6d5d2;background:#fdf6f5;color:#a84a3e;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Sil</button>` : ''}
@@ -4950,7 +5038,7 @@ window.YusufMealAssistant = (function () {
     }).join("");
 
     box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-      <span style="font-size:12px;font-weight:800;color:#7a7267;letter-spacing:0.3px;">📏 BÜYÜME GEÇMİŞİ (${items.length} kayıt)</span>
+      <span style="font-size:12px;font-weight:800;color:var(--muted);letter-spacing:0.3px;">📏 BÜYÜME GEÇMİŞİ (${items.length} kayıt)</span>
     </div>${rowsHtml}`;
   };
 
@@ -5017,8 +5105,8 @@ window.YusufMealAssistant = (function () {
     wrapper.id = "growthHeadWrap116";
     wrapper.style.cssText = "margin-top:12px;margin-bottom:14px;";
     wrapper.innerHTML = `
-      <label for="growthHead115" style="display:block;font-size:14px;font-weight:600;color:#2c2825;margin-bottom:6px;">Baş Çevresi (cm)</label>
-      <input id="growthHead115" type="text" inputmode="decimal" placeholder="${lastHead}" style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #d8cfc0;border-radius:14px;background:#fffdf9;font-size:16px;color:#2c2825;" />
+      <label for="growthHead115" style="display:block;font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px;">Baş Çevresi (cm)</label>
+      <input id="growthHead115" type="text" inputmode="decimal" placeholder="${lastHead}" style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #d8cfc0;border-radius:14px;background:var(--surface);font-size:16px;color:var(--text);" />
     `;
 
     if (saveBtn) {
@@ -5107,6 +5195,70 @@ window.YusufMealAssistant = (function () {
       return res;
     };
   }
+})();
+</script>
+<script id="yusuf-clean-dark-script-v118">
+(function () {
+  const OVERRIDE_KEY = "yusuf_theme_manual_v118";
+
+  function shouldAutoDark() {
+    const now = new Date();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    const isEveningOrNight = mins >= 1170 || mins < 420; // 19:30 - 07:00
+    const hasEveningActiveSleep = (typeof state !== "undefined" && state && state.activeSleepStart && (mins >= 1110 || mins < 480));
+    return Boolean(isEveningOrNight || hasEveningActiveSleep);
+  }
+
+  function getEffectiveMode() {
+    try {
+      const raw = sessionStorage.getItem(OVERRIDE_KEY);
+      if (raw === "dark" || raw === "light") return raw;
+    } catch (_) {}
+    return shouldAutoDark() ? "dark" : "light";
+  }
+
+  window.applyYusufTheme = function (mode) {
+    const effective = mode || getEffectiveMode();
+    const isDark = effective === "dark";
+    document.documentElement.classList.toggle("dark-theme", isDark);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", isDark ? "#131210" : "#f6f1ea");
+    document.querySelectorAll(".yusuf-theme-toggle-btn").forEach(btn => {
+      btn.textContent = isDark ? "☀️" : "🌙";
+    });
+  };
+
+  window.toggleYusufTheme = function () {
+    const currentlyDark = document.documentElement.classList.contains("dark-theme");
+    const next = currentlyDark ? "light" : "dark";
+    try { sessionStorage.setItem(OVERRIDE_KEY, next); } catch (_) {}
+    window.applyYusufTheme(next);
+  };
+
+  window.applyYusufTheme();
+  setInterval(() => window.applyYusufTheme(), 20000);
+
+  function ensureThemeButton() {
+    document.querySelectorAll(".icon-btns").forEach(bar => {
+      if (bar.querySelector(".yusuf-theme-toggle-btn")) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "icon-btn yusuf-theme-toggle-btn";
+      btn.textContent = document.documentElement.classList.contains("dark-theme") ? "☀️" : "🌙";
+      btn.setAttribute("aria-label", "Tema Değiştir");
+      btn.onclick = function (e) {
+        e.stopPropagation();
+        window.toggleYusufTheme();
+      };
+      bar.prepend(btn);
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    ensureThemeButton();
+    window.applyYusufTheme();
+  });
+  new MutationObserver(ensureThemeButton).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
 </body>
