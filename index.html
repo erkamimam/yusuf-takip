@@ -378,7 +378,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=109"></script>
+  <script src="yusuf-core.js?v=110"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -4680,6 +4680,56 @@ window.YusufMealAssistant = (function () {
       window.checkSleepReminder103();
     }
   });
+})();
+</script>
+<script id="yusuf-format-avg-sleep-v110">
+(function () {
+  function minsToHourMin110(totalMins) {
+    const m = Math.round(Number(totalMins) || 0);
+    if (m <= 0) return "0 dk";
+    const h = Math.floor(m / 60);
+    const rem = m % 60;
+    if (h > 0 && rem > 0) return `${h} sa ${rem} dk`;
+    if (h > 0) return `${h} sa`;
+    return `${rem} dk`;
+  }
+
+  function convertAvgSleepCard110() {
+    const allEls = document.querySelectorAll("div, span, p, h1, h2, h3, strong, b");
+    allEls.forEach(el => {
+      if (el.children.length > 0) return;
+      const txt = (el.textContent || "").trim();
+      // Ornek: "484 dk" -> "8 sa 4 dk" (sadece >= 60 dk olan ve Ort. Gunluk Uyku karti icindeki degerler)
+      const m = txt.match(/^(\d{2,4})\s*dk$/i);
+      if (m) {
+        const mins = parseInt(m[1], 10);
+        const card = el.closest("div[style], .card, .stat-card, .yd-card") || el.parentElement;
+        if (mins >= 60 && card && /Ort\.\s*Günlük\s*Uyku/i.test(card.textContent || "")) {
+          el.textContent = minsToHourMin110(mins);
+        }
+      }
+      // Ornek: "Önceki 7 gün: 450 dk" -> "Önceki 7 gün: 7 sa 30 dk"
+      const prevM = txt.match(/^(Önceki\s*7\s*gün:\s*)(\d{2,4})\s*dk$/i);
+      if (prevM) {
+        const mins = parseInt(prevM[2], 10);
+        if (mins >= 60) {
+          el.textContent = prevM[1] + minsToHourMin110(mins);
+        }
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", convertAvgSleepCard110);
+  setTimeout(convertAvgSleepCard110, 400);
+  setTimeout(convertAvgSleepCard110, 1200);
+  const obs = new MutationObserver(convertAvgSleepCard110);
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  } else {
+    document.addEventListener("DOMContentLoaded", () => {
+      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+  }
 })();
 </script>
 </body>
