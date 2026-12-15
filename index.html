@@ -351,6 +351,7 @@
       <div style="color:var(--muted);font-size:13px;margin-bottom:10px;">Gün seçerek o güne ait özetleri ve kayıtları inceleyin</div>
       <div id="statsDayNavigator95"></div>
       <div id="statsDaySummary95"></div>
+      <div id="statsDayDoctorNote102"></div>
       <div class="seg-wrap" style="margin-top:10px;grid-template-columns:repeat(4,minmax(0,1fr));font-size:12px;">
         <button type="button" class="seg-btn active" onclick="setStatTab('all', this)">Tümü</button>
         <button type="button" class="seg-btn" onclick="setStatTab('sleep', this)">Uyku</button>
@@ -379,7 +380,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=100"></script>
+  <script src="yusuf-core.js?v=102"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -4346,6 +4347,7 @@ window.YusufMealAssistant = (function () {
       `;
     }
 
+    renderDoctorNoteBox102(selectedDateKey);
     const bodyEl = document.getElementById("statsBody");
     if (bodyEl) {
       const filtered = dayLogs.filter(l => {
@@ -4387,6 +4389,74 @@ window.YusufMealAssistant = (function () {
       }
     }
   };
+
+
+  function getStateObj102() {
+    if (typeof state !== "undefined" && state) return state;
+    if (window.state) return window.state;
+    const c = getCore();
+    return (c && typeof c.getState === "function") ? c.getState() : null;
+  }
+
+  window.appendDoctorTag102 = function (tagText) {
+    const ta = document.getElementById("dayDoctorNoteInput102");
+    if (!ta) return;
+    const cur = ta.value.trim();
+    ta.value = cur ? (cur.includes(tagText) ? cur : cur + " · " + tagText) : tagText;
+    ta.focus();
+  };
+
+  window.saveDayDoctorNote102 = function () {
+    const dk = selectedDateKey || getTodayKey();
+    const ta = document.getElementById("dayDoctorNoteInput102");
+    const st = getStateObj102();
+    if (!ta || !st) return;
+    st.dailySummaries = st.dailySummaries || {};
+    st.dailySummaries[dk] = st.dailySummaries[dk] || {};
+    st.dailySummaries[dk].doctorNote = ta.value.trim();
+    st.dailySummaries[dk].updatedAt = Date.now();
+    if (typeof window.saveState === "function") {
+      window.saveState();
+    } else if (typeof persistAndSync === "function") {
+      persistAndSync();
+    }
+    const statusEl = document.getElementById("dayDoctorNoteStatus102");
+    if (statusEl) {
+      statusEl.textContent = "✓ Kaydedildi";
+      statusEl.style.opacity = "1";
+      setTimeout(() => { if (statusEl) statusEl.style.opacity = "0"; }, 2200);
+    }
+  };
+
+  function renderDoctorNoteBox102(dk) {
+    const host = document.getElementById("statsDayDoctorNote102");
+    if (!host) return;
+    const st = getStateObj102();
+    const existingNote = (st && st.dailySummaries && st.dailySummaries[dk] && st.dailySummaries[dk].doctorNote) || "";
+    const escNote = String(existingNote)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+    host.innerHTML = `
+      <div style="background:#fffdf9;border:1px solid #e6dfd4;border-radius:16px;padding:11px 12px;margin-top:9px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+          <span style="font-size:12.5px;font-weight:800;color:#2c2825;">🩺 Günün Özel Notu / Doktor Hatırlatması</span>
+          <span id="dayDoctorNoteStatus102" style="font-size:11px;font-weight:800;color:#3d6b4b;opacity:0;transition:opacity 0.25s;">✓ Kaydedildi</span>
+        </div>
+        <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;">
+          <button type="button" onclick="window.appendDoctorTag102('🌡️ Ateş / Huzursuzluk')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:#f7f4ee;color:#3b352f;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">🌡️ Ateş / Huzursuzluk</button>
+          <button type="button" onclick="window.appendDoctorTag102('💉 Aşı')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:#f7f4ee;color:#3b352f;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">💉 Aşı</button>
+          <button type="button" onclick="window.appendDoctorTag102('🥄 Yeni Tadım')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:#f7f4ee;color:#3b352f;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">🥄 Yeni Tadım</button>
+          <button type="button" onclick="window.appendDoctorTag102('🩺 Doktora Sorulacak')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:#f7f4ee;color:#3b352f;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">🩺 Doktora Sorulacak</button>
+        </div>
+        <textarea id="dayDoctorNoteInput102" rows="2" placeholder="Bugün farklı bir durum oldu mu? (Örn: Hafif ateş, aşı sonrası uyku, doktora sorulacaklar...)" style="width:100%;box-sizing:border-box;border:1px solid #e6dfd4;border-radius:11px;padding:8px 10px;font-size:13px;font-family:inherit;background:#faf7f2;color:#1e1b18;resize:vertical;">${escNote}</textarea>
+        <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+          <button type="button" onclick="window.saveDayDoctorNote102()" style="border:none;background:#4e7d5b;color:#fff;border-radius:10px;padding:6px 13px;font-size:12px;font-weight:800;cursor:pointer;">Notu Kaydet</button>
+        </div>
+      </div>
+    `;
+  }
 
   // Eski stats renderer'i ezerek tekrarli uzun listeyi kapat ve gun bazli gorunumu bagla
   window.renderStats = window.renderStatsDayView95;
