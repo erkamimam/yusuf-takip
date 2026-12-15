@@ -378,7 +378,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=116"></script>
+  <script src="yusuf-core.js?v=117"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -4981,6 +4981,13 @@ window.YusufMealAssistant = (function () {
 </script>
 <script id="yusuf-growth-head-field-v115">
 (function () {
+  function parseNum117(str) {
+    if (str === null || str === undefined) return null;
+    const cleaned = String(str).trim().replace(",", ".");
+    if (!cleaned || isNaN(Number(cleaned))) return null;
+    return Number(cleaned);
+  }
+
   function injectHeadInput115() {
     const sheetBody = document.getElementById("sheetBody") || document.querySelector(".sheet-body, #sheetContent");
     if (!sheetBody) return;
@@ -4988,26 +4995,32 @@ window.YusufMealAssistant = (function () {
     const titleTxt = sheetTitleEl ? (sheetTitleEl.textContent || "") : "";
     if (!/Büyüme/i.test(titleTxt)) return;
 
-    // Eski yanlis konumda eklenmis kutu varsa temizle
     const oldWrap = document.getElementById("growthHeadWrap116");
     if (oldWrap) oldWrap.remove();
     const oldInp = document.getElementById("growthHead115");
     if (oldInp && oldInp.parentElement) oldInp.parentElement.remove();
 
-    // "Büyümeyi Kaydet" butonunu veya "Boy (cm)" inputunu bul
     const saveBtn = Array.from(sheetBody.querySelectorAll("button")).find(b => /Büyümeyi\s*Kaydet|Kaydet/i.test(b.textContent || ""));
     const inputs = Array.from(sheetBody.querySelectorAll("input"));
     const boyInput = inputs[1] || inputs[0];
+
+    // Son kayitli bas cevresini placeholder olarak goster
+    let lastHead = "42,5";
+    if (typeof state !== "undefined" && state && Array.isArray(state.logs)) {
+      const prevWithHead = state.logs
+        .filter(l => l && l.type === "growth" && (l.head || l.headCirc))
+        .sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0))[0];
+      if (prevWithHead) lastHead = String(prevWithHead.head || prevWithHead.headCirc).replace(".", ",");
+    }
 
     const wrapper = document.createElement("div");
     wrapper.id = "growthHeadWrap116";
     wrapper.style.cssText = "margin-top:12px;margin-bottom:14px;";
     wrapper.innerHTML = `
       <label for="growthHead115" style="display:block;font-size:14px;font-weight:600;color:#2c2825;margin-bottom:6px;">Baş Çevresi (cm)</label>
-      <input id="growthHead115" type="text" inputmode="decimal" placeholder="Örn. 42,5" style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #d8cfc0;border-radius:14px;background:#fffdf9;font-size:16px;color:#2c2825;" />
+      <input id="growthHead115" type="text" inputmode="decimal" placeholder="${lastHead}" style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #d8cfc0;border-radius:14px;background:#fffdf9;font-size:16px;color:#2c2825;" />
     `;
 
-    // Tam olarak "Büyümeyi Kaydet" butonunun hemen ustune (Boy kutusunun altina) yerlestir
     if (saveBtn) {
       saveBtn.insertAdjacentElement("beforebegin", wrapper);
     } else if (boyInput) {
@@ -5015,7 +5028,6 @@ window.YusufMealAssistant = (function () {
     }
   }
 
-  // Kaydet butonuna basildiginda girilen Bas Cevresi degerini en son growth kaydina yaz ve gecmisi yenile
   document.addEventListener("click", function (e) {
     if (e.target.closest("[onclick*=\"openSheet('growth')\"]") || e.target.closest("[onclick*='openSheet(\"growth\")']")) {
       setTimeout(injectHeadInput115, 30);
@@ -5024,25 +5036,50 @@ window.YusufMealAssistant = (function () {
 
     const btn = e.target.closest("button");
     if (!btn || !/Büyümeyi\s*Kaydet|Kaydet/i.test(btn.textContent || "")) return;
-    const headInp = document.getElementById("growthHead115");
-    if (!headInp) return;
 
-    const rawVal = (headInp.value || "").trim().replace(",", ".");
-    const headVal = (rawVal !== "" && !isNaN(Number(rawVal))) ? Number(rawVal) : null;
+    const sheetBody = document.getElementById("sheetBody") || document.querySelector(".sheet-body, #sheetContent");
+    if (!sheetBody) return;
+    const sheetTitleEl = document.getElementById("sheetTitle") || document.querySelector(".sheet-title, #sheet h2, #sheet h3");
+    if (!sheetTitleEl || !/Büyüme/i.test(sheetTitleEl.textContent || "")) return;
+
+    // Inputlari tiklama aninda (form sifirlanmadan once) oku
+    const allInputs = Array.from(sheetBody.querySelectorAll("input")).filter(inp => inp.id !== "growthHead115");
+    const kiloInp = allInputs[0];
+    const boyInp = allInputs[1];
+    const headInp = document.getElementById("growthHead115");
+
+    // Eger kullanici kutuya yazmadiysa placeholder icindeki mevcut olcumu al
+    const wVal = kiloInp ? (parseNum117(kiloInp.value) ?? parseNum117(kiloInp.placeholder)) : null;
+    const hVal = boyInp ? (parseNum117(boyInp.value) ?? parseNum117(boyInp.placeholder)) : null;
+    const hcVal = headInp ? parseNum117(headInp.value) : null;
 
     setTimeout(() => {
       if (typeof state !== "undefined" && state && Array.isArray(state.logs)) {
         const growthLogs = state.logs.filter(l => l && l.type === "growth");
-        if (growthLogs.length && headVal !== null) {
+        if (growthLogs.length) {
           growthLogs.sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
           const latest = growthLogs[0];
-          latest.head = headVal;
-          latest.headCirc = headVal;
-          if (latest.detail && !/Baş/i.test(latest.detail)) {
-            latest.detail += ` · Baş: ${headVal} cm`;
-          } else if (!latest.detail) {
-            latest.detail = `Baş: ${headVal} cm`;
+
+          if (wVal !== null) {
+            latest.weight = wVal;
+            latest.kilo = wVal;
           }
+          if (hVal !== null) {
+            latest.height = hVal;
+            latest.length = hVal;
+            latest.boy = hVal;
+          }
+          if (hcVal !== null) {
+            latest.head = hcVal;
+            latest.headCirc = hcVal;
+          }
+
+          const parts = [];
+          if (latest.weight != null) parts.push(`${latest.weight} kg`);
+          if (latest.height != null) parts.push(`${latest.height} cm`);
+          if (latest.head != null) parts.push(`Baş: ${latest.head} cm`);
+          if (parts.length) latest.detail = parts.join(" · ");
+
           if (typeof save === "function") save();
           else if (typeof saveState === "function") saveState();
           if (typeof renderAll === "function") renderAll();
@@ -5052,12 +5089,11 @@ window.YusufMealAssistant = (function () {
       if (typeof window.renderGrowthHistory114 === "function") {
         window.renderGrowthHistory114();
       }
-      // Pencere kapanmadiysa kutuyu ve yerini koru
       setTimeout(() => {
         injectHeadInput115();
         if (typeof window.renderGrowthHistory114 === "function") window.renderGrowthHistory114();
       }, 120);
-    }, 80);
+    }, 90);
   }, true);
 
   const origOpen115 = window.openSheet;
