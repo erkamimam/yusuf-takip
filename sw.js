@@ -1,4 +1,4 @@
-const CACHE_NAME = "yusuf-takip-network-first-v118";
+const CACHE_NAME = "yusuf-takip-network-first-v119";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

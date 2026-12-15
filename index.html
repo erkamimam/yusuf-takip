@@ -466,7 +466,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=118"></script>
+  <script src="yusuf-core.js?v=119"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -5261,5 +5261,116 @@ window.YusufMealAssistant = (function () {
   new MutationObserver(ensureThemeButton).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
+<style id="yusuf-dark-polish-v119">
+  html.dark-theme {
+    --bg: #131210 !important;
+    --surface: #1d1b18 !important;
+    --surface-soft: #272420 !important;
+    --card: #1d1b18 !important;
+    --card-bg: #1d1b18 !important;
+    --soft: #272420 !important;
+    --text: #f3eee6 !important;
+    --muted: #a89f93 !important;
+    --border: rgba(255, 248, 235, 0.11) !important;
+  }
+
+  /* 1. Ana sayfa profil karti, Asistan karti, Gelisim Merkezi ve AI kartlari (gradient + acik zeminler) */
+  html.dark-theme .card,
+  html.dark-theme .yd-card,
+  html.dark-theme .yd-hero,
+  html.dark-theme #view-ai .card,
+  html.dark-theme #view-growth .card,
+  html.dark-theme #view-stats .card,
+  html.dark-theme [style*="linear-gradient"] {
+    background: #1d1b18 !important;
+    background-image: none !important;
+    border-color: rgba(255, 248, 235, 0.11) !important;
+    color: #f3eee6 !important;
+  }
+
+  /* Ana sayfa Gunluk Asistan ic kutusu */
+  html.dark-theme .yd-hero > div:last-child,
+  html.dark-theme #yusufDailyAssistantCard48 {
+    background: #25221e !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 248, 235, 0.10) !important;
+    color: #f3eee6 !important;
+  }
+
+  /* 2. Gelisim sekmesi guvenlik / uyari kutusu */
+  html.dark-theme [style*="rgba(201,138,28"],
+  html.dark-theme [style*="rgba(201, 138, 28"],
+  html.dark-theme [style*="#fdf6ec"],
+  html.dark-theme [style*="#fff8eb"] {
+    background: rgba(230, 171, 76, 0.16) !important;
+    border-color: rgba(230, 171, 76, 0.32) !important;
+    color: #f5ca82 !important;
+  }
+  html.dark-theme [style*="rgba(201,138,28"] *,
+  html.dark-theme [style*="rgba(201, 138, 28"] * {
+    color: #f5ca82 !important;
+  }
+
+  /* 3. Zaman Cizelgesi: Bugun(27) aktif hapi, sekme cubugu ve saat kutucuklari */
+  html.dark-theme .pill.active,
+  html.dark-theme button.pill.active,
+  html.dark-theme [style*="border:1.5px solid var(--green)"],
+  html.dark-theme [style*="border: 1.5px solid var(--green)"] {
+    background: rgba(124, 184, 116, 0.22) !important;
+    border-color: #7cb874 !important;
+    color: #eaf7e8 !important;
+  }
+
+  html.dark-theme .seg-btn,
+  html.dark-theme [role="tab"],
+  html.dark-theme .tab-btn {
+    color: #b5aca0 !important;
+  }
+  html.dark-theme .seg-btn.active,
+  html.dark-theme [role="tab"].active,
+  html.dark-theme .tab-btn.active {
+    background: #332f2a !important;
+    color: #f3eee6 !important;
+  }
+
+  /* Zaman cizelgesi sol saat rozetleri */
+  html.dark-theme .log-time,
+  html.dark-theme .time-pill,
+  html.dark-theme .tile-time,
+  html.dark-theme [class*="time-badge"],
+  html.dark-theme [style*="min-width:86px"],
+  html.dark-theme [style*="min-width: 86px"],
+  html.dark-theme [style*="min-width:82px"],
+  html.dark-theme [style*="min-width: 82px"] {
+    background: #2b2823 !important;
+    color: #e6dfd3 !important;
+    border: 1px solid rgba(255, 248, 235, 0.10) !important;
+  }
+
+  /* 4. AI sekmesi Ort. Gunluk Uyku & Ort. Beslenme kutulari */
+  html.dark-theme #view-ai .card > div > div,
+  html.dark-theme #view-ai [style*="border-radius:16px"],
+  html.dark-theme #view-ai [style*="border-radius: 16px"] {
+    background: #25221e !important;
+    border-color: rgba(255, 248, 235, 0.10) !important;
+    color: #f3eee6 !important;
+  }
+
+  /* 5. Gelisim Merkezi ust 2 kutu ve alttaki Yaklasan Donem seridi */
+  html.dark-theme #view-growth [style*="rgba(201,138,28,0.12)"],
+  html.dark-theme #view-growth [style*="rgba(201, 138, 28, 0.12)"] {
+    background: rgba(230, 171, 76, 0.18) !important;
+  }
+  html.dark-theme #view-growth [style*="rgba(76,124,68,0.12)"],
+  html.dark-theme #view-growth [style*="rgba(76, 124, 68, 0.12)"] {
+    background: rgba(124, 184, 116, 0.18) !important;
+  }
+  html.dark-theme #view-growth [style*="rgba(107,91,149,0.12)"],
+  html.dark-theme #view-growth [style*="rgba(107, 91, 149, 0.12)"],
+  html.dark-theme #view-growth [style*="rgba(107,91,149,0.10)"] {
+    background: rgba(181, 163, 227, 0.18) !important;
+    color: #e5dcf7 !important;
+  }
+</style>
 </body>
 </html>
