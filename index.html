@@ -466,7 +466,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=122"></script>
+  <script src="yusuf-core.js?v=123"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -5473,5 +5473,38 @@ window.YusufMealAssistant = (function () {
     color: #a89f93 !important;
   }
 </style>
+<script id="yusuf-nav-ai-close-v123">
+(function () {
+  function hideAllAiOverlays() {
+    if (typeof window.closeYusufAiHub === "function") {
+      try { window.closeYusufAiHub(); } catch (_) {}
+    }
+    if (typeof window.closeYusufAi55 === "function") {
+      try { window.closeYusufAi55(); } catch (_) {}
+    }
+    document.querySelectorAll('[id*="AiHub"], [id*="aiHub"], [id*="ai-hub-modal"], #yusufAiModal55').forEach(el => {
+      if (el.id !== "nav-ai-hub") {
+        el.style.display = "none";
+        el.classList.add("hidden");
+      }
+    });
+  }
+
+  const origSwitchTab = window.switchTab;
+  if (typeof origSwitchTab === "function") {
+    window.switchTab = function (tab) {
+      hideAllAiOverlays();
+      return origSwitchTab.apply(this, arguments);
+    };
+  }
+
+  ["nav-home", "nav-stats"].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) {
+      btn.addEventListener("click", hideAllAiOverlays, true);
+    }
+  });
+})();
+</script>
 </body>
 </html>
