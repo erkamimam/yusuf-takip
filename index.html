@@ -466,7 +466,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=119"></script>
+  <script src="yusuf-core.js?v=120"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -5243,7 +5243,7 @@ window.YusufMealAssistant = (function () {
       if (bar.querySelector(".yusuf-theme-toggle-btn")) return;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "icon-btn yusuf-theme-toggle-btn";
+      btn.className = "circle-btn yusuf-theme-toggle-btn";
       btn.textContent = document.documentElement.classList.contains("dark-theme") ? "☀️" : "🌙";
       btn.setAttribute("aria-label", "Tema Değiştir");
       btn.onclick = function (e) {
@@ -5370,6 +5370,19 @@ window.YusufMealAssistant = (function () {
   html.dark-theme #view-growth [style*="rgba(107,91,149,0.10)"] {
     background: rgba(181, 163, 227, 0.18) !important;
     color: #e5dcf7 !important;
+  }
+
+  html.dark-theme .yd-personal-strip {
+    background: #25221e !important;
+    border: 1px solid rgba(255, 248, 235, 0.10) !important;
+    color: #f3eee6 !important;
+  }
+  html.dark-theme .yd-personal-strip div {
+    color: #f3eee6 !important;
+  }
+  html.dark-theme .circle-btn {
+    background: #272420 !important;
+    color: #f3eee6 !important;
   }
 </style>
 </body>
