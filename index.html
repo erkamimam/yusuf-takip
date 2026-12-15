@@ -466,7 +466,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=123"></script>
+  <script src="yusuf-core.js?v=124"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -5473,37 +5473,143 @@ window.YusufMealAssistant = (function () {
     color: #a89f93 !important;
   }
 </style>
-<script id="yusuf-nav-ai-close-v123">
+<script id="yusuf-nav-ai-close-v124">
 (function () {
-  function hideAllAiOverlays() {
-    if (typeof window.closeYusufAiHub === "function") {
-      try { window.closeYusufAiHub(); } catch (_) {}
+  function findAiHubRoot() {
+    const candidates = Array.from(document.querySelectorAll("body > div, body > section, [id*='ai' i], [id*='hub' i], [class*='ai-hub' i]"));
+    for (const el of candidates) {
+      if (!el || el.id === "nav-ai-hub" || el.classList.contains("bottom-nav") || el.classList.contains("app")) continue;
+      const txt = el.textContent || "";
+      if (txt.includes("Akıllı Asistan Merkezi") || txt.includes("YUSUF'A SOR")) {
+        let root = el;
+        while (root.parentElement && root.parentElement !== document.body && !root.parentElement.classList.contains("app")) {
+          root = root.parentElement;
+        }
+        return root;
+      }
     }
-    if (typeof window.closeYusufAi55 === "function") {
-      try { window.closeYusufAi55(); } catch (_) {}
+    return null;
+  }
+
+  function closeAllOverlaysForTabSwitch() {
+    // 1. Varsa AI Hub icindeki "Ana Sayfa" veya "Kapat" kapatma mekanizmasini temiz sekilde gizle
+    const aiRoot = findAiHubRoot();
+    if (aiRoot) {
+      aiRoot.style.setProperty("display", "none", "important");
+      aiRoot.classList.add("hidden");
     }
-    document.querySelectorAll('[id*="AiHub"], [id*="aiHub"], [id*="ai-hub-modal"], #yusufAiModal55').forEach(el => {
+
+    // 2. Bilinen diger AI / Gelisim overlaylerini gizle
+    document.querySelectorAll('[id*="AiHub"], [id*="aiHub"], [id*="ai-hub"], #yusufAiModal55, #view-development').forEach(el => {
       if (el.id !== "nav-ai-hub") {
-        el.style.display = "none";
+        el.style.setProperty("display", "none", "important");
         el.classList.add("hidden");
+      }
+    });
+
+    // 3. Ana uygulama kapsayicisi gizlendiyse geri ac
+    document.querySelectorAll(".app, .wrap, .container, main").forEach(el => {
+      if (getComputedStyle(el).display === "none") {
+        el.style.display = "";
       }
     });
   }
 
-  const origSwitchTab = window.switchTab;
-  if (typeof origSwitchTab === "function") {
-    window.switchTab = function (tab) {
-      hideAllAiOverlays();
-      return origSwitchTab.apply(this, arguments);
-    };
+  function safeSwitchTab(tab) {
+    closeAllOverlaysForTabSwitch();
+
+    ["home", "timeline", "stats"].forEach(t => {
+      const view = document.getElementById("view-" + t);
+      if (view) {
+        if (t === tab) {
+          view.classList.remove("hidden");
+          view.style.removeProperty("display");
+        } else {
+          view.classList.add("hidden");
+          view.style.setProperty("display", "none", "important");
+        }
+      }
+      const nav = document.getElementById("nav-" + t);
+      if (nav) {
+        nav.classList.toggle("active", t === tab);
+      }
+    });
+
+    const aiNav = document.getElementById("nav-ai-hub");
+    if (aiNav) aiNav.classList.remove("active");
+
+    if (tab === "stats" && typeof window.renderStatsDayView95 === "function") {
+      try { window.renderStatsDayView95(); } catch (_) {}
+    }
+    if (tab === "home" && typeof window.renderAll === "function") {
+      try { window.renderAll(); } catch (_) {}
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  ["nav-home", "nav-stats"].forEach(id => {
-    const btn = document.getElementById(id);
-    if (btn) {
-      btn.addEventListener("click", hideAllAiOverlays, true);
+  window.switchTab = safeSwitchTab;
+
+  // Alt menu tiklamalarini capture fazinda yakala
+  const bindNav = () => {
+    const homeBtn = document.getElementById("nav-home");
+    const statsBtn = document.getElementById("nav-stats");
+    const aiBtn = document.getElementById("nav-ai-hub");
+
+    if (homeBtn) {
+      homeBtn.onclick = function (e) { e.preventDefault(); safeSwitchTab("home"); };
     }
-  });
+    if (statsBtn) {
+      statsBtn.onclick = function (e) { e.preventDefault(); safeSwitchTab("stats"); };
+    }
+    if (aiBtn) {
+      aiBtn.addEventListener("click", function () {
+        const aiRoot = findAiHubRoot();
+        if (aiRoot) {
+          aiRoot.style.removeProperty("display");
+          aiRoot.classList.remove("hidden");
+        }
+        setTimeout(polishAiHubDark, 60);
+        setTimeout(polishAiHubDark, 250);
+      }, false);
+    }
+  };
+
+  // AI Hub icinde kalan acik arka plan / koyu yazi kalintilarini anlik koyu temaya uyarla
+  function isLightRgb(str) {
+    const m = (str || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (!m) return false;
+    const r = +m[1], g = +m[2], b = +m[3];
+    return r > 220 && g > 215 && b > 205;
+  }
+  function isDarkRgb(str) {
+    const m = (str || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (!m) return false;
+    const r = +m[1], g = +m[2], b = +m[3];
+    return r < 70 && g < 70 && b < 70;
+  }
+
+  function polishAiHubDark() {
+    if (!document.documentElement.classList.contains("dark-theme")) return;
+    const root = findAiHubRoot();
+    if (!root) return;
+    root.style.setProperty("background", "#131210", "important");
+    root.querySelectorAll("div, button, input, textarea, span, h1, h2, h3").forEach(el => {
+      const cs = getComputedStyle(el);
+      if (isLightRgb(cs.backgroundColor)) {
+        el.style.setProperty("background", "#25221e", "important");
+        el.style.setProperty("border-color", "rgba(255, 248, 235, 0.14)", "important");
+      }
+      if (isDarkRgb(cs.color)) {
+        el.style.setProperty("color", "#f3eee6", "important");
+      }
+    });
+  }
+
+  bindNav();
+  document.addEventListener("DOMContentLoaded", bindNav);
+
+  const obs = new MutationObserver(() => polishAiHubDark());
+  obs.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>
