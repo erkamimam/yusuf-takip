@@ -603,23 +603,33 @@
         `;
       } else if (kind === "sleep") {
         title.textContent = "Uyku";
-        if (state.activeSleepStart) {
-          box.innerHTML = `
-            <p style="text-align:center;color:var(--muted);">Uyku başladı: ${nowTimeStr(new Date(state.activeSleepStart))}</p>
+        const activeBlock = state.activeSleepStart
+          ? `
+            <p style="text-align:center;color:var(--muted);margin-top:0;">Uyku başladı: <b>${nowTimeStr(new Date(state.activeSleepStart))}</b></p>
             <button type="button" class="big-circle" style="background:#5a4a82;" onclick="stopSleep()">⏰<br/>Uyandı / Bitir</button>
-          `;
-        } else {
-          box.innerHTML = `
-            <button type="button" class="btn-secondary" onclick="togglePastBox('pastSleepBox')">🕒 Daha erken mi başladı?</button>
+          `
+          : `
             <button type="button" class="big-circle" style="background:var(--purple);" onclick="startSleep()">😴<br/>Uykuyu Başlat</button>
             <p style="text-align:center;color:var(--muted);font-size:13px;">Günün saatine ve uyanıklık penceresine göre kaydedilir</p>
-            <div id="pastSleepBox" class="hidden card">
-              <label>Başlangıç Saati</label><input type="time" id="psStart" value="${nowTimeStr()}" />
-              <label>Bitiş Saati (boş bırakılırsa uyuyor sayılır)</label><input type="time" id="psEnd" />
-              <button type="button" class="btn-primary" style="background:var(--purple);" onclick="savePastSleep()">Geçmiş Uyku Kaydet</button>
-            </div>
           `;
-        }
+        box.innerHTML = `
+          ${activeBlock}
+          <div id="pastSleepBox" class="card" style="margin-top:14px;">
+            <div style="font-size:13px;font-weight:800;margin-bottom:8px;color:var(--text);">🕒 Manuel Uyku Saati Gir</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div>
+                <label style="margin-top:0;">Başlangıç Saati</label>
+                <input type="time" id="psStart" value="${nowTimeStr()}" />
+              </div>
+              <div>
+                <label style="margin-top:0;">Bitiş Saati</label>
+                <input type="time" id="psEnd" value="${nowTimeStr()}" />
+              </div>
+            </div>
+            <p style="font-size:11.5px;color:var(--muted);margin:6px 0 8px;">Bitiş saati boş bırakılırsa aktif uyku olarak başlatılır.</p>
+            <button type="button" class="btn-primary" style="background:var(--purple);" onclick="savePastSleep()">Uyku Kaydını Kaydet</button>
+          </div>
+        `;
       } else if (kind === "feeding") {
         title.textContent = "Beslenme";
         const sug = state.lastSide === "L" ? "R" : "L";
