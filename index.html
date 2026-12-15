@@ -378,7 +378,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=111"></script>
+  <script src="yusuf-core.js?v=112"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -4751,6 +4751,88 @@ window.YusufMealAssistant = (function () {
       }
     }
   };
+})();
+</script>
+<script id="yusuf-sheet-swipe-close-v112">
+(function () {
+  function attachSwipeToSheets112() {
+    const sheets = document.querySelectorAll(".sheet, .bottom-sheet, [id*='sheet' i], [class*='sheet' i]");
+    sheets.forEach(sheet => {
+      if (sheet.dataset.swipeBound112 === "1") return;
+      // Sadece gercekten acilir panel olanlari hedefle (kucuk butonlari degil)
+      const isModalPanel = sheet.matches(".sheet, .bottom-sheet, #sheet, #bottomSheet, #modalSheet") ||
+                           (sheet.querySelector(".sheet-handle, .handle") !== null);
+      if (!isModalPanel) return;
+      sheet.dataset.swipeBound112 = "1";
+
+      let startY = 0;
+      let currentY = 0;
+      let dragging = false;
+
+      sheet.addEventListener("touchstart", function (e) {
+        if (!e.touches || e.touches.length !== 1) return;
+        const rect = sheet.getBoundingClientRect();
+        const touchY = e.touches[0].clientY;
+        const offsetFromTop = touchY - rect.top;
+        // Ust tutamac/baslik bolgesinden (ilk 85px) tutulduysa veya icerik en ustteyse suruklemeyi baslat
+        if (offsetFromTop <= 85 || sheet.scrollTop <= 0) {
+          startY = touchY;
+          currentY = touchY;
+          dragging = true;
+          sheet.style.transition = "none";
+        }
+      }, { passive: true });
+
+      sheet.addEventListener("touchmove", function (e) {
+        if (!dragging || !e.touches || e.touches.length !== 1) return;
+        currentY = e.touches[0].clientY;
+        const deltaY = currentY - startY;
+        if (deltaY > 0) {
+          if (e.cancelable) e.preventDefault();
+          sheet.style.transform = `translateY(${deltaY}px)`;
+        }
+      }, { passive: false });
+
+      function endDrag() {
+        if (!dragging) return;
+        dragging = false;
+        const deltaY = currentY - startY;
+        sheet.style.transition = "transform 0.22s ease";
+        if (deltaY > 65) {
+          sheet.style.transform = "translateY(100%)";
+          setTimeout(() => {
+            sheet.style.transform = "";
+            sheet.style.transition = "";
+            if (typeof window.closeSheet === "function") {
+              window.closeSheet();
+            } else {
+              const closeBtn = sheet.querySelector("button[onclick*='close'], .close-btn, [aria-label*='Kapat' i]");
+              if (closeBtn) closeBtn.click();
+            }
+          }, 180);
+        } else {
+          sheet.style.transform = "";
+          setTimeout(() => { sheet.style.transition = ""; }, 220);
+        }
+        startY = 0;
+        currentY = 0;
+      }
+
+      sheet.addEventListener("touchend", endDrag, { passive: true });
+      sheet.addEventListener("touchcancel", endDrag, { passive: true });
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", attachSwipeToSheets112);
+  setTimeout(attachSwipeToSheets112, 500);
+  const obs = new MutationObserver(attachSwipeToSheets112);
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+  } else {
+    document.addEventListener("DOMContentLoaded", () => {
+      obs.observe(document.body, { childList: true, subtree: true });
+    });
+  }
 })();
 </script>
 </body>
