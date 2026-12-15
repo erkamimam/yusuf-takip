@@ -351,7 +351,7 @@
       <div style="color:var(--muted);font-size:13px;margin-bottom:10px;">Gün seçerek o güne ait özetleri ve kayıtları inceleyin</div>
       <div id="statsDayNavigator95"></div>
       <div id="statsDaySummary95"></div>
-      <div class="seg-wrap" style="margin-top:10px;">
+      <div class="seg-wrap" style="margin-top:10px;grid-template-columns:repeat(4,minmax(0,1fr));font-size:12px;">
         <button type="button" class="seg-btn active" onclick="setStatTab('all', this)">Tümü</button>
         <button type="button" class="seg-btn" onclick="setStatTab('sleep', this)">Uyku</button>
         <button type="button" class="seg-btn" onclick="setStatTab('feeding', this)">Beslenme</button>
@@ -380,7 +380,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=95"></script>
+  <script src="yusuf-core.js?v=97"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -4226,11 +4226,28 @@ window.YusufMealAssistant = (function () {
     return h > 0 ? `${h} sa ${rem} dk` : `${rem} dk`;
   }
 
-  function getLogsForDay(dk) {
-    const allLogs = (window.state && Array.isArray(window.state.logs)) ? window.state.logs : [];
+  function getAllLogsSafe() {
     const c = getCore();
+    if (typeof state !== "undefined" && state && Array.isArray(state.logs)) return state.logs;
+    if (window.state && Array.isArray(window.state.logs)) return window.state.logs;
+    if (c && typeof c.getState === "function") {
+      const st = c.getState();
+      if (st && Array.isArray(st.logs)) return st.logs;
+    }
+    try {
+      const raw = localStorage.getItem("yusuf_state_v1") || localStorage.getItem("yusuf_takip_state");
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && Array.isArray(parsed.logs)) return parsed.logs;
+    } catch (_) {}
+    return [];
+  }
+
+  function getLogsForDay(dk) {
+    const allLogs = getAllLogsSafe();
+    const c = getCore();
+    const today = getTodayKey();
     return allLogs.filter(l => {
-      const ldk = l.dateKey || l.date || (l.ts && c && c.getTrDateKey ? c.getTrDateKey(l.ts) : getTodayKey());
+      const ldk = l.dateKey || l.date || (l.ts && c && c.getTrDateKey ? c.getTrDateKey(l.ts) : today);
       return ldk === dk;
     }).sort((a, b) => {
       const am = c && c.parseClockToMin ? (c.parseClockToMin(a.time) ?? 0) : 0;
