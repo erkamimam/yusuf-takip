@@ -378,7 +378,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=114"></script>
+  <script src="yusuf-core.js?v=115"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -4977,6 +4977,85 @@ window.YusufMealAssistant = (function () {
       setTimeout(window.renderGrowthHistory114, 150);
     }
   }, true);
+})();
+</script>
+<script id="yusuf-growth-head-field-v115">
+(function () {
+  function injectHeadInput115() {
+    const sheetBody = document.getElementById("sheetBody") || document.querySelector(".sheet-body, #sheetContent");
+    if (!sheetBody) return;
+    const sheetTitleEl = document.getElementById("sheetTitle") || document.querySelector(".sheet-title, #sheet h2, #sheet h3");
+    const titleTxt = sheetTitleEl ? (sheetTitleEl.textContent || "") : "";
+    if (!/Büyüme/i.test(titleTxt)) return;
+
+    // Zaten bas cevresi inputu varsa tekrar ekleme
+    if (document.getElementById("growthHead115") || /Baş\s*Çevresi/i.test(sheetBody.textContent || "")) return;
+
+    // Boy veya Kilo inputunu bulup hemen altina Bas Cevresi (cm) alanini ekle
+    const inputs = Array.from(sheetBody.querySelectorAll("input"));
+    const targetInput = inputs.find(inp => /boy|height|length|kilo|weight/i.test((inp.id || "") + " " + (inp.name || "") + " " + (inp.placeholder || ""))) || inputs[inputs.length - 1];
+    if (!targetInput) return;
+
+    const wrapper = document.createElement("div");
+    wrapper.style.cssText = "margin-top:10px;margin-bottom:10px;";
+    wrapper.innerHTML = `
+      <label for="growthHead115" style="display:block;font-size:12.5px;font-weight:700;color:#2c2825;margin-bottom:5px;">🧢 Baş Çevresi (cm)</label>
+      <input id="growthHead115" type="number" step="0.1" inputmode="decimal" placeholder="Örn. 42.5" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #d8cfc0;border-radius:12px;background:#fffdf9;font-size:15px;color:#2c2825;" />
+    `;
+
+    const parentBlock = targetInput.closest("div") || targetInput;
+    parentBlock.insertAdjacentElement("afterend", wrapper);
+  }
+
+  // Kaydet butonuna basildiginda girilen Bas Cevresi degerini en son growth kaydina isle
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[onclick*=\"openSheet('growth')\"]") || e.target.closest("[onclick*='openSheet(\"growth\")']")) {
+      setTimeout(injectHeadInput115, 40);
+      setTimeout(injectHeadInput115, 200);
+    }
+
+    const btn = e.target.closest("button");
+    if (!btn || !/Kaydet/i.test(btn.textContent || "")) return;
+    const headInp = document.getElementById("growthHead115");
+    if (!headInp) return;
+    const rawVal = (headInp.value || "").trim().replace(",", ".");
+    const headVal = rawVal !== "" && !isNaN(Number(rawVal)) ? Number(rawVal) : null;
+    if (headVal === null) return;
+
+    setTimeout(() => {
+      if (typeof state !== "undefined" && state && Array.isArray(state.logs)) {
+        const growthLogs = state.logs.filter(l => l && l.type === "growth");
+        if (growthLogs.length) {
+          growthLogs.sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
+          const latest = growthLogs[0];
+          latest.head = headVal;
+          latest.headCirc = headVal;
+          if (latest.detail && !/Baş/i.test(latest.detail)) {
+            latest.detail += ` · Baş: ${headVal} cm`;
+          } else if (!latest.detail) {
+            latest.detail = `Baş: ${headVal} cm`;
+          }
+          if (typeof save === "function") save();
+          else if (typeof saveState === "function") saveState();
+          if (typeof renderAll === "function") renderAll();
+          if (typeof window.renderPrediction === "function") window.renderPrediction();
+          if (typeof window.renderGrowthHistory114 === "function") window.renderGrowthHistory114();
+        }
+      }
+    }, 90);
+  }, true);
+
+  const origOpen115 = window.openSheet;
+  if (typeof origOpen115 === "function") {
+    window.openSheet = function (type) {
+      const res = origOpen115.apply(this, arguments);
+      if (type === "growth") {
+        setTimeout(injectHeadInput115, 40);
+        setTimeout(injectHeadInput115, 200);
+      }
+      return res;
+    };
+  }
 })();
 </script>
 </body>
