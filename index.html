@@ -375,7 +375,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=93"></script>
+  <script src="yusuf-core.js?v=94"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -661,21 +661,30 @@
       } else if (kind === "feeding") {
         title.textContent = "Beslenme";
         const sug = state.lastSide === "L" ? "R" : "L";
-        const hasActiveFeed = (state.activeFeedStart || state.activeFeedPaused) && state.activeFeedSide;
-        const currentElapsedMs = (state.activeFeedAccumulatedMs || 0) + (state.activeFeedStart ? (Date.now() - state.activeFeedStart) : 0);
-        const feedOriginTs = state.activeFeedFirstStart || state.activeFeedStart || Date.now();
+        const sess = state.activeFeedSession;
+        const hasActiveFeed = Boolean(sess || (state.activeFeedStart && state.activeFeedSide));
+        const activeSideCode = sess ? sess.currentSide : state.activeFeedSide;
+        const isFeedPaused = Boolean(sess && sess.paused);
+        const feedOriginTs = (sess && sess.startedAt) || state.activeFeedStart || Date.now();
+        const calcFeedElapsedMs = () => {
+          if (sess) {
+            const seg = (!sess.paused && sess.segmentStart) ? Math.max(0, Date.now() - Number(sess.segmentStart)) : 0;
+            return (Number(sess.leftSec || 0) + Number(sess.rightSec || 0)) * 1000 + seg;
+          }
+          return state.activeFeedStart ? Math.max(0, Date.now() - Number(state.activeFeedStart)) : 0;
+        };
         const activeFeedHtml = hasActiveFeed ? `
           <div class="timer-box">
             <div style="font-size:13px;color:var(--muted);margin-bottom:4px;">
-              ${state.activeFeedPaused ? "⏸ Duraklatıldı" : "Aktif Emzirme"}: <b>${state.activeFeedSide === "L" ? "Sol" : "Sağ"}</b> (${nowTimeStr(new Date(feedOriginTs))} başladı)
+              ${isFeedPaused ? "⏸ Duraklatıldı" : "Aktif Emzirme"}: <b>${activeSideCode === "L" ? "Sol" : "Sağ"}</b> (${nowTimeStr(new Date(feedOriginTs))} başladı)
             </div>
-            <div class="timer-digits" id="feedLiveClock">${formatElapsed(currentElapsedMs)}</div>
+            <div class="timer-digits" id="feedLiveClock">${formatElapsed(calcFeedElapsedMs())}</div>
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:4px;">
-              ${state.activeFeedPaused
+              ${isFeedPaused
                 ? `<button type="button" class="btn-primary" style="margin-top:0;background:#d9822b;padding:10px 6px;font-size:12.5px;" onclick="resumeActiveFeed()">▶ Devam Et</button>`
                 : `<button type="button" class="btn-secondary" style="margin-top:0;background:#fff4e5;border-color:#e6c28b;color:#8a5300;padding:10px 6px;font-size:12.5px;" onclick="pauseActiveFeed()">⏸ Duraklat</button>`
               }
-              <button type="button" class="btn-secondary" style="margin-top:0;padding:10px 6px;font-size:12.5px;" onclick="switchActiveSide()">Taraf Değiş</button>
+              <button type="button" class="btn-secondary" style="margin-top:0;padding:10px 6px;font-size:12.5px;" onclick="switchActiveSide();openSheet('feeding');">Taraf Değiş</button>
               <button type="button" class="btn-primary" style="margin-top:0;background:var(--green);padding:10px 6px;font-size:12.5px;" onclick="finishActiveFeed()">Bitir</button>
             </div>
           </div>
@@ -720,11 +729,10 @@
           </div>
         `;
 
-        if (state.activeFeedStart && !state.activeFeedPaused) {
+        if (hasActiveFeed && !isFeedPaused) {
           timerInterval = setInterval(() => {
             const el = document.getElementById("feedLiveClock");
-            const totalMs = (state.activeFeedAccumulatedMs || 0) + (state.activeFeedStart ? (Date.now() - state.activeFeedStart) : 0);
-            if (el) el.textContent = formatElapsed(totalMs);
+            if (el) el.textContent = formatElapsed(calcFeedElapsedMs());
           }, 1000);
         }
       } else if (kind === "diaper") {
@@ -893,52 +901,61 @@
       const now = Date.now();
       state.activeFeedSide = side;
       state.activeFeedStart = now;
-      state.activeFeedFirstStart = now;
-      state.activeFeedAccumulatedMs = 0;
-      state.activeFeedPaused = false;
+      state.activeFeedSession = {
+        startedAt: now,
+        currentSide: side,
+        segmentStart: now,
+        leftSec: 0,
+        rightSec: 0,
+        paused: false
+      };
       saveState();
       openSheet("feeding");
     }
     function pauseActiveFeed() {
-      if (!state.activeFeedStart || state.activeFeedPaused) return;
-      state.activeFeedAccumulatedMs = (state.activeFeedAccumulatedMs || 0) + (Date.now() - state.activeFeedStart);
-      state.activeFeedStart = null;
-      state.activeFeedPaused = true;
+      const now = Date.now();
+      if (!state.activeFeedSession && state.activeFeedStart) {
+        const s = state.activeFeedSide === "R" ? "R" : "L";
+        state.activeFeedSession = {
+          startedAt: Number(state.activeFeedStart),
+          currentSide: s,
+          segmentStart: Number(state.activeFeedStart),
+          leftSec: 0,
+          rightSec: 0,
+          paused: false
+        };
+      }
+      const sess = state.activeFeedSession;
+      if (!sess || sess.paused) return;
+      const segSec = sess.segmentStart ? Math.max(0, Math.floor((now - Number(sess.segmentStart)) / 1000)) : 0;
+      if (sess.currentSide === "R") sess.rightSec = Number(sess.rightSec || 0) + segSec;
+      else sess.leftSec = Number(sess.leftSec || 0) + segSec;
+      sess.segmentStart = null;
+      sess.paused = true;
+      state.activeFeedStart = sess.startedAt;
+      state.activeFeedSide = sess.currentSide;
       saveState();
       openSheet("feeding");
     }
     function resumeActiveFeed() {
-      if (!state.activeFeedPaused || !state.activeFeedSide) return;
-      state.activeFeedStart = Date.now();
-      state.activeFeedPaused = false;
-      saveState();
-      openSheet("feeding");
-    }
-    function switchActiveSide() {
-      if (!state.activeFeedSide) return;
-      state.activeFeedSide = state.activeFeedSide === "L" ? "R" : "L";
+      const sess = state.activeFeedSession;
+      if (!sess || !sess.paused) return;
+      sess.segmentStart = Date.now();
+      sess.paused = false;
+      state.activeFeedStart = sess.startedAt;
+      state.activeFeedSide = sess.currentSide;
       saveState();
       openSheet("feeding");
     }
     function finishActiveFeed() {
-      if ((!state.activeFeedStart && !state.activeFeedPaused) || !state.activeFeedSide) return;
-      const totalMs = (state.activeFeedAccumulatedMs || 0) + (state.activeFeedStart ? (Date.now() - state.activeFeedStart) : 0);
-      const min = Math.max(1, Math.round(totalMs / 60000));
-      const side = state.activeFeedSide;
-      const originTs = state.activeFeedFirstStart || state.activeFeedStart || Date.now();
-      state.lastSide = side;
-      state.logs.push({
-        id: Date.now(), type: "feeding",
-        title: `Emzirme (${side === "L" ? "Sol" : "Sağ"})`,
-        detail: `${min} dk · ${nowTimeStr(new Date(originTs))}–${nowTimeStr()}`,
-        durationMin: min, time: nowTimeStr()
-      });
-      state.activeFeedSide = null;
-      state.activeFeedStart = null;
-      state.activeFeedFirstStart = null;
-      state.activeFeedAccumulatedMs = 0;
-      state.activeFeedPaused = false;
-      saveState();
+      if (typeof window.finishFeedSession === "function") {
+        window.finishFeedSession();
+      } else {
+        state.activeFeedSession = null;
+        state.activeFeedStart = null;
+        state.activeFeedSide = null;
+        saveState();
+      }
       closeSheet();
     }
     function saveManualFeed() {
@@ -2290,11 +2307,13 @@
 
       function getFeedSessionTotals(sess, nowTs) {
         if (!sess) return { leftSec: 0, rightSec: 0, totalSec: 0 };
-        const elapsed = (sess.currentSide && sess.segmentStart)
-          ? Math.max(0, Math.floor((nowTs - Number(sess.segmentStart)) / 1000))
-          : 0;
-        const leftSec = Number(sess.leftSec || 0) + (sess.currentSide === "L" ? elapsed : 0);
-        const rightSec = Number(sess.rightSec || 0) + (sess.currentSide === "R" ? elapsed : 0);
+        let leftSec = Number(sess.leftSec || 0);
+        let rightSec = Number(sess.rightSec || 0);
+        if (!sess.paused && sess.segmentStart) {
+          const seg = Math.max(0, Math.floor((nowTs - Number(sess.segmentStart)) / 1000));
+          if (sess.currentSide === "R") rightSec += seg;
+          else leftSec += seg;
+        }
         return { leftSec, rightSec, totalSec: leftSec + rightSec };
       }
 
@@ -2330,15 +2349,20 @@
             };
           }
         } else {
-          if (state.activeFeedSession.currentSide === nextSide) {
+          if (state.activeFeedSession.paused) {
+            state.activeFeedSession.currentSide = nextSide;
+            state.activeFeedSession.segmentStart = nowTs;
+            state.activeFeedSession.paused = false;
+          } else if (state.activeFeedSession.currentSide === nextSide) {
             window.finishFeedSession();
             return;
+          } else {
+            const totals = getFeedSessionTotals(state.activeFeedSession, nowTs);
+            state.activeFeedSession.leftSec = totals.leftSec;
+            state.activeFeedSession.rightSec = totals.rightSec;
+            state.activeFeedSession.currentSide = nextSide;
+            state.activeFeedSession.segmentStart = nowTs;
           }
-          const totals = getFeedSessionTotals(state.activeFeedSession, nowTs);
-          state.activeFeedSession.leftSec = totals.leftSec;
-          state.activeFeedSession.rightSec = totals.rightSec;
-          state.activeFeedSession.currentSide = nextSide;
-          state.activeFeedSession.segmentStart = nowTs;
         }
 
         state.activeFeedStart = state.activeFeedSession.startedAt;
@@ -2614,8 +2638,12 @@
                 </div>
               </div>
               <div class="yd-live-actions">
+                ${sess.paused
+                  ? `<button type="button" class="yd-live-btn alt" style="background:#fff4e5;color:#8a5300;" onclick="resumeActiveFeed()">▶ Devam Et</button>`
+                  : `<button type="button" class="yd-live-btn alt" onclick="pauseActiveFeed()">⏸ Duraklat</button>`
+                }
                 <button type="button" class="yd-live-btn alt" onclick="switchActiveSide('${otherSide}')">⇄ ${otherLbl}</button>
-                <button type="button" class="yd-live-btn" onclick="finishFeedSession()">✓ Beslenmeyi Bitir</button>
+                <button type="button" class="yd-live-btn" onclick="finishFeedSession()">✓ Bitir</button>
               </div>
             </div>`;
         }

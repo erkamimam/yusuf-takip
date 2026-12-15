@@ -398,8 +398,11 @@
       }
       if (currentState.activeFeedSession || currentState.activeFeedStart) {
         const sess = currentState.activeFeedSession;
+        const activeSegSec = (sess && !sess.paused && sess.segmentStart)
+          ? Math.max(0, Math.floor((nowTs - Number(sess.segmentStart)) / 1000))
+          : 0;
         const liveSec = sess
-          ? Number(sess.leftSec || 0) + Number(sess.rightSec || 0) + Math.max(0, Math.floor((nowTs - Number(sess.segmentStart || nowTs)) / 1000))
+          ? Number(sess.leftSec || 0) + Number(sess.rightSec || 0) + activeSegSec
           : Math.max(0, Math.floor((nowTs - Number(currentState.activeFeedStart)) / 1000));
         nursingMin += Math.floor(liveSec / 60);
       }
