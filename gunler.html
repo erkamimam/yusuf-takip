@@ -160,6 +160,15 @@
 
 <script src="yusuf-core.js"></script>
 <script>
+    function escHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
   const Core = window.YusufCore;
   let selectedDate = Core.getTrDateKey();
   let editingId = null;
@@ -220,7 +229,7 @@
       <div class="stat"><div class="lbl">Toplam Uyku</div><div class="val">${formatMin(s.sleepTotalMin)}</div></div>
       <div class="stat"><div class="lbl">Gece / Gündüz Uyku</div><div class="val">${formatMin(s.nightSleepMin)} / ${formatMin(s.napSleepMin)}</div></div>
       <div class="stat"><div class="lbl">Beslenme / Emzirme</div><div class="val">${s.feedsCount ? s.feedsCount + " öğün" : "—"} · ${formatMin(s.nursingMin)}</div></div>
-      <div class="stat"><div class="lbl">Bez & Karın Üstü</div><div class="val">${s.wetDiapers ? s.wetDiapers + " ıslak" : "—"} ${s.poopNote ? "· " + s.poopNote : ""} · ${formatMin(s.tummyMin)}</div></div>
+      <div class="stat"><div class="lbl">Bez & Karın Üstü</div><div class="val">${s.wetDiapers ? s.wetDiapers + " ıslak" : "—"} ${s.poopNote ? "· " + escHtml(s.poopNote) : ""} · ${formatMin(s.tummyMin)}</div></div>
     `;
 
     document.getElementById("dayNoteInput").value = s.note || "";
@@ -265,11 +274,11 @@
           <div>
             <div>
               <span class="badge">${l.time || "--:--"}</span>
-              <strong>${l.title || typeMap[l.type] || "Kayıt"}</strong>
+              <strong>${escHtml(l.title || typeMap[l.type] || "Kayıt")}</strong>
               <span class="type-tag">${typeMap[l.type] || l.type}</span>
             </div>
             ${(l.detail || l.durationMin)
-              ? `<div style="font-size:12.5px; color:var(--muted); margin-top:4px;">${[l.durationMin ? l.durationMin + " dk" : "", l.detail || ""].filter(Boolean).join(" · ")}</div>`
+              ? `<div style="font-size:12.5px; color:var(--muted); margin-top:4px;">${[l.durationMin ? l.durationMin + " dk" : "", l.detail ? escHtml(l.detail) : ""].filter(Boolean).join(" · ")}</div>`
               : ""}
           </div>
           <div style="display:flex; gap:6px;">

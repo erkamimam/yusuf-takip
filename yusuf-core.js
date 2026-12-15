@@ -1654,8 +1654,16 @@
     } catch (_) {}
     // Mevcut bulut senkronizasyonu varsa tetikle
     try {
-      if (window.YusufCore && typeof window.YusufCore.syncToCloud === "function") {
-        window.YusufCore.syncToCloud();
+      if (window.YusufCore && typeof window.YusufCore.getState === "function") {
+        const cur = window.YusufCore.getState();
+        if (cur) {
+          cur.mealAssistant = st;
+          cur.updatedAt = Date.now();
+          if (typeof window.YusufCore.saveState === "function") window.YusufCore.saveState(cur);
+        }
+      }
+      if (typeof window.pushToSupabase === "function") {
+        window.pushToSupabase();
       }
     } catch (_) {}
     return st;
@@ -1692,12 +1700,23 @@
       ...(Array.isArray(recipe.steps) ? recipe.steps : [])
     ].join(" ").toLowerCase();
 
-    // 12 ay alti yasakli bilesen filtresi
+    // 12 ay alti yasakli bilesen filtresi (olumsuzlama ve bal kabagi istisnali)
     if (ageMonths < 12) {
-      const banned = ["bal", "süzme bal", "çiçek balı", "kestane balı", "tuz", "rafine şeker", "toz şeker", "bütün fındık", "bütün ceviz", "bütün fıstık", "bütün üzüm", "inek sütü"];
+      const cleanedText = text
+        .replace(/bal\s*kabağ[ıi]|balkabağ[ıi]|bal\s*kabak/gi, "kabak")
+        .replace(/tuzsuz|tuz\s*(ekleme(yin)?|ilave\s*etme(yin)?|kullanma(yın)?|yok)/gi, "")
+        .replace(/şekersiz|şeker\s*(ekleme(yin)?|ilave\s*etme(yin)?|kullanma(yın)?|yok)/gi, "")
+        .replace(/bal\s*(ekleme(yin)?|ilave\s*etme(yin)?|kullanma(yın)?|verme(yin)?)/gi, "");
+      const banned = [
+        "bal", "süzme bal", "çiçek balı", "kestane balı",
+        "tuz", "rafine şeker", "toz şeker",
+        "bütün fındık", "bütün ceviz", "bütün fıstık", "bütün üzüm",
+        "inek sütü", "hazır bulyon", "bulyon", "hazır çorba",
+        "sosis", "salam", "sucuk", "patlamış mısır", "çiğ havuç", "çiğ elma"
+      ];
       for (const word of banned) {
         const rx = new RegExp("(^|[^a-zçğıöşü])" + word + "([^a-zçğıöşü]|$)", "i");
-        if (rx.test(text)) return null;
+        if (rx.test(cleanedText)) return null;
       }
     }
     return recipe;
