@@ -378,7 +378,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=110"></script>
+  <script src="yusuf-core.js?v=111"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -4470,56 +4470,6 @@ window.YusufMealAssistant = (function () {
   }
 })();
 </script>
-<script id="yusuf-fix-stats-render-v100">
-(function () {
-  function showStatsTab100() {
-    ["view-home", "view-timeline", "view-development"].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.classList.add("hidden");
-        el.style.display = "none";
-      }
-    });
-    const sv = document.getElementById("view-stats");
-    if (sv) {
-      sv.classList.remove("hidden");
-      sv.style.display = "block";
-    }
-    document.querySelectorAll(".nav-btn, [data-tab]").forEach(btn => {
-      btn.classList.toggle("active", btn.id === "nav-stats" || btn.getAttribute("data-tab") === "stats");
-    });
-    if (typeof window.renderStatsDayView95 === "function") {
-      window.renderStatsDayView95();
-    }
-  }
-
-  const prevSwitch100 = window.switchTab;
-  window.switchTab = function (tab) {
-    if (tab === "stats" || tab === "timeline") {
-      showStatsTab100();
-      return;
-    }
-    const sv = document.getElementById("view-stats");
-    if (sv) {
-      sv.classList.add("hidden");
-      sv.style.display = "none";
-    }
-    if (typeof prevSwitch100 === "function") {
-      prevSwitch100(tab);
-    }
-  };
-
-  document.addEventListener("DOMContentLoaded", () => {
-    const navStats = document.getElementById("nav-stats");
-    if (navStats) {
-      navStats.addEventListener("click", (e) => {
-        e.preventDefault();
-        showStatsTab100();
-      });
-    }
-  });
-})();
-</script>
 <script id="yusuf-sleep-reminder-v103">
 (function () {
   const NOTIF_PREF_KEY = "yusuf_sleep_notif_enabled_v1";
@@ -4730,6 +4680,77 @@ window.YusufMealAssistant = (function () {
       obs.observe(document.body, { childList: true, subtree: true, characterData: true });
     });
   }
+})();
+</script>
+<script id="yusuf-fix-stats-render-v111">
+(function () {
+  const VIEW_MAP = {
+    home: "view-home",
+    stats: "view-stats",
+    timeline: "view-stats",
+    development: "view-development",
+    "ai-hub": "view-ai-hub"
+  };
+
+  function showOnlyView111(targetTab) {
+    const key = (targetTab === "timeline") ? "stats" : (VIEW_MAP[targetTab] ? targetTab : "home");
+    const activeViewId = VIEW_MAP[key] || "view-home";
+
+    const allViewIds = new Set(["view-home", "view-stats", "view-timeline", "view-development", "view-ai-hub"]);
+    allViewIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (id === activeViewId) {
+        el.classList.remove("hidden");
+        el.style.removeProperty("display");
+        el.style.setProperty("display", "block", "important");
+      } else {
+        el.classList.add("hidden");
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+
+    document.querySelectorAll(".nav-btn, [data-tab]").forEach(btn => {
+      const btnTab = btn.getAttribute("data-tab") || (btn.id ? btn.id.replace(/^nav-/, "") : "");
+      const isMatch = (btnTab === key) || (key === "stats" && btn.id === "nav-stats");
+      btn.classList.toggle("active", isMatch);
+    });
+
+    if (key === "stats" && typeof window.renderStatsDayView95 === "function") {
+      window.renderStatsDayView95();
+    }
+    if (key === "home") {
+      if (typeof window.renderPrediction === "function") window.renderPrediction();
+      else if (typeof window.renderAll === "function") window.renderAll();
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    const navBtn = e.target.closest("#nav-home, #nav-stats, #nav-development, #nav-ai-hub, [data-tab]");
+    if (!navBtn) return;
+    const rawTab = navBtn.getAttribute("data-tab") || (navBtn.id ? navBtn.id.replace(/^nav-/, "") : "");
+    if (!rawTab) return;
+    if (rawTab === "stats" || rawTab === "timeline") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showOnlyView111("stats");
+      return;
+    }
+    // Diger sekmelerde once view-home / ilgili gorunumun display kilidini kaldir, sonra mevcut handler da calissin
+    showOnlyView111(rawTab);
+  }, true);
+
+  const origSwitch111 = window.switchTab;
+  window.switchTab = function (tab) {
+    showOnlyView111(tab);
+    if (tab !== "stats" && tab !== "timeline" && typeof origSwitch111 === "function") {
+      try {
+        origSwitch111(tab);
+      } finally {
+        showOnlyView111(tab);
+      }
+    }
+  };
 })();
 </script>
 </body>
