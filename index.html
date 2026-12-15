@@ -378,7 +378,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=112"></script>
+  <script src="yusuf-core.js?v=113"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -747,7 +747,7 @@
           <button type="button" class="choice-card" data-dtype="mixed" onclick="pickDiaper(this)">💧💩<div><b>Karışık</b><div class="log-meta">Hem ıslak hem kakalı</div></div></button>
           <button type="button" class="choice-card" data-dtype="dry" onclick="pickDiaper(this)">✨<div><b>Kuru</b><div class="log-meta">Kontrol edildi, değişim gerekmedi</div></div></button>
           <label>Not (ör. yeşil, yumuşak)</label>
-          <input type="text" id="diaperNote" value="Yeşil, yumuşak" />
+          <input type="text" id="diaperNote" value="" />
           <button type="button" class="btn-primary" onclick="saveDiaper()">Bez Kaydet</button>
         `;
       } else if (kind === "tummy") {
