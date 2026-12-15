@@ -155,7 +155,7 @@
     }
     .log-title { font-weight: 700; font-size: 14px; }
     .log-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .del-btn { background: #fdecec; color: #b42318; border: none; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .del-btn { background: var(--rose-bg); color: var(--coral); border: none; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .bars { display: flex; align-items: flex-end; justify-content: space-between; height: 140px; padding: 14px 8px 6px; background: #faf6f0; border-radius: 16px; margin-top: 10px; }
     .bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
     .bar-stack { width: 22px; display: flex; flex-direction: column-reverse; border-radius: 8px 8px 0 0; overflow: hidden; }
@@ -432,7 +432,7 @@
 <div id="view-stats" class="hidden">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
         <h2 style="margin:4px 0;font-size:22px;">📋 Zaman Çizelgesi</h2>
-        <span id="statsSelectedDayBadge" style="font-size:12px;font-weight:700;color:var(--sage);background:#eaf3ec;padding:4px 10px;border-radius:999px;">Bugün</span>
+        <span id="statsSelectedDayBadge" style="font-size:12px;font-weight:700;color:var(--sage);background:var(--sage-bg);padding:4px 10px;border-radius:999px;">Bugün</span>
       </div>
       <div style="color:var(--muted);font-size:13px;margin-bottom:10px;">Gün seçerek o güne ait özetleri ve kayıtları inceleyin</div>
       <div id="statsDayNavigator95"></div>
@@ -466,7 +466,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=120"></script>
+  <script src="yusuf-core.js?v=121"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -4247,7 +4247,7 @@ window.YusufMealAssistant = (function () {
             return `
               <div style="padding:8px 10px;border-radius:12px;background:var(--surface-soft);border-left:3.5px solid ${col};">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <span style="font-size:13px;font-weight:800;color:#1f1c18;">${ic} ${esc(name)}</span>
+                  <span style="font-size:13px;font-weight:800;color:var(--text);">${ic} ${esc(name)}</span>
                   <span style="font-size:11.5px;font-weight:700;color:${col};">${esc(item.time || "")}</span>
                 </div>
                 ${detail ? `<div style="font-size:12px;color:#4a453e;margin-top:3px;">${esc(detail)}</div>` : ""}
@@ -4416,12 +4416,12 @@ window.YusufMealAssistant = (function () {
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px;">
           <div style="background:var(--surface);border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
             <div style="font-size:11px;color:var(--muted);font-weight:700;">😴 Uyku</div>
-            <div style="font-size:15px;font-weight:800;color:#5a4a82;margin-top:2px;">${fmtDur(sleepMin)}</div>
+            <div style="font-size:15px;font-weight:800;color:var(--lavender);margin-top:2px;">${fmtDur(sleepMin)}</div>
             <div style="font-size:10.5px;color:var(--muted);">${sleepLogs.length} uyku</div>
           </div>
           <div style="background:var(--surface);border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
             <div style="font-size:11px;color:var(--muted);font-weight:700;">🤱 Beslenme</div>
-            <div style="font-size:15px;font-weight:800;color:#3d6b4b;margin-top:2px;">${feedLogs.length} kez</div>
+            <div style="font-size:15px;font-weight:800;color:var(--sage);margin-top:2px;">${feedLogs.length} kez</div>
             <div style="font-size:10.5px;color:var(--muted);">${fmtDur(feedMin)}</div>
           </div>
           <div style="background:var(--surface);border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
@@ -4459,14 +4459,14 @@ window.YusufMealAssistant = (function () {
               return `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid #e6dfd4;border-radius:14px;padding:10px 12px;">
                   <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                    <span style="background:#f1ece2;color:var(--text);font-size:11.5px;font-weight:800;padding:5px 8px;border-radius:9px;white-space:nowrap;">${timeStr}</span>
+                    <span style="background:var(--surface-soft);color:var(--text);font-size:11.5px;font-weight:800;padding:5px 8px;border-radius:9px;white-space:nowrap;">${timeStr}</span>
                     <div style="min-width:0;">
                       <div style="font-size:13.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${icons[l.type] || "•"} ${l.title || "Kayıt"}</div>
                       ${l.detail ? `<div style="font-size:12px;color:var(--muted);margin-top:1px;">${l.detail}</div>` : ""}
-                      ${l.note ? `<div style="font-size:11.5px;color:#4e7d5b;margin-top:2px;">📝 ${l.note}</div>` : ""}
+                      ${l.note ? `<div style="font-size:11.5px;color:var(--sage);margin-top:2px;">📝 ${l.note}</div>` : ""}
                     </div>
                   </div>
-                  <button type="button" onclick="window.deleteStatsLog95('${l.id}')" style="border:none;background:#fdecec;color:#b42318;border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;flex:0 0 auto;">Sil</button>
+                  <button type="button" onclick="window.deleteStatsLog95('${l.id}')" style="border:none;background:var(--rose-bg);color:var(--coral);border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;flex:0 0 auto;">Sil</button>
                 </div>
               `;
             }).join("")}
@@ -4528,7 +4528,7 @@ window.YusufMealAssistant = (function () {
       <div style="background:var(--surface);border:1px solid #e6dfd4;border-radius:16px;padding:11px 12px;margin-top:9px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
           <span style="font-size:12.5px;font-weight:800;color:var(--text);">🩺 Günün Özel Notu / Doktor Hatırlatması</span>
-          <span id="dayDoctorNoteStatus102" style="font-size:11px;font-weight:800;color:#3d6b4b;opacity:0;transition:opacity 0.25s;">✓ Kaydedildi</span>
+          <span id="dayDoctorNoteStatus102" style="font-size:11px;font-weight:800;color:var(--sage);opacity:0;transition:opacity 0.25s;">✓ Kaydedildi</span>
         </div>
         <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;">
           <button type="button" onclick="window.appendDoctorTag102('🌡️ Ateş / Huzursuzluk')" style="flex:0 0 auto;border:1px solid #e6dfd4;background:var(--surface-soft);color:var(--text);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">🌡️ Ateş / Huzursuzluk</button>
@@ -5029,7 +5029,7 @@ window.YusufMealAssistant = (function () {
 
       return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border:1px solid #e6dfd3;border-radius:12px;padding:9px 11px;margin-bottom:7px;">
         <div>
-          <div style="font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:2px;">${fmtDateTr114(item)} ${idx === 0 ? '<span style="background:#eaf3ec;color:#2f5d3d;padding:1px 6px;border-radius:999px;font-size:10px;margin-left:4px;">Son</span>' : ''}</div>
+          <div style="font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:2px;">${fmtDateTr114(item)} ${idx === 0 ? '<span style="background:var(--sage-bg);color:#2f5d3d;padding:1px 6px;border-radius:999px;font-size:10px;margin-left:4px;">Son</span>' : ''}</div>
           <div style="font-size:13px;color:var(--text);">${fallbackDetail}</div>
           ${noteLine}
         </div>
@@ -5383,6 +5383,64 @@ window.YusufMealAssistant = (function () {
   html.dark-theme .circle-btn {
     background: #272420 !important;
     color: #f3eee6 !important;
+  }
+
+  /* Zaman Cizelgesi + AI Hub + Gelisim Uyari tam uyumu (v121) */
+  html.dark-theme #statsDayNavigator95 button,
+  html.dark-theme #statsDayNavigator95 input {
+    background: #272420 !important;
+    border-color: rgba(255, 248, 235, 0.14) !important;
+    color: #f3eee6 !important;
+  }
+  html.dark-theme #statsDayNavigator95 button[style*="#4e7d5b"] {
+    background: rgba(130, 191, 140, 0.22) !important;
+    border-color: #82bf8c !important;
+    color: #e6f7e9 !important;
+  }
+  html.dark-theme #statsDaySummary95 > div > div,
+  html.dark-theme #statsBody > div > div,
+  html.dark-theme #statsDayDoctorNote102 > div {
+    background: #1d1b18 !important;
+    border-color: rgba(255, 248, 235, 0.11) !important;
+  }
+  html.dark-theme #statsBody span[style*="border-radius:9px"] {
+    background: #2b2823 !important;
+    color: #efe9df !important;
+    border: 1px solid rgba(255, 248, 235, 0.10) !important;
+  }
+  html.dark-theme .seg-wrap {
+    background: #1d1b18 !important;
+    border: 1px solid rgba(255, 248, 235, 0.10) !important;
+  }
+  html.dark-theme .seg-btn {
+    color: #a89f93 !important;
+  }
+  html.dark-theme .seg-btn.active {
+    background: #2e2b26 !important;
+    color: #f3eee6 !important;
+  }
+
+  /* AI Hub ve Gelisim Merkezi icindeki tum beyaz buton, hap ve kartlar */
+  html.dark-theme [id*="ai" i] button:not([style*="#6b5b95"]):not([style*="var(--purple)"]),
+  html.dark-theme [id*="Ai" i] button:not([style*="#6b5b95"]):not([style*="var(--purple)"]),
+  html.dark-theme [id*="ai" i] input,
+  html.dark-theme [id*="Ai" i] input,
+  html.dark-theme [id*="ai" i] textarea,
+  html.dark-theme [id*="Ai" i] textarea {
+    background: #272420 !important;
+    color: #f3eee6 !important;
+    border-color: rgba(255, 248, 235, 0.16) !important;
+  }
+
+  /* Uyari kutulari (Karin ustu uyarisi vb.) */
+  html.dark-theme [style*="rgba(201"],
+  html.dark-theme [style*="rgba(217, 130"],
+  html.dark-theme [style*="rgba(217,130"],
+  html.dark-theme [style*="#fff7e6"],
+  html.dark-theme [style*="#fef3c7"] {
+    background: rgba(230, 171, 76, 0.16) !important;
+    border-color: rgba(230, 171, 76, 0.35) !important;
+    color: #f6cf8a !important;
   }
 </style>
 </body>
