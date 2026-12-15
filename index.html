@@ -380,7 +380,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=102"></script>
+  <script src="yusuf-core.js?v=103"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -4518,6 +4518,152 @@ window.YusufMealAssistant = (function () {
         e.preventDefault();
         showStatsTab100();
       });
+    }
+  });
+})();
+</script>
+<script id="yusuf-sleep-reminder-v103">
+(function () {
+  const NOTIF_PREF_KEY = "yusuf_sleep_notif_enabled_v1";
+  const NOTIF_SENT_KEY = "yusuf_sleep_notif_sent_wake_ts_v1";
+  // 5 aylik bebek icin ~105 dk uyaniklik penceresinin 15 dk oncesi = 90 dk
+  const TARGET_NOTIFY_AFTER_WAKE_MIN = 90;
+
+  function isNotifSupported() {
+    return typeof window !== "undefined" && "Notification" in window;
+  }
+
+  function isNotifActive() {
+    return isNotifSupported() && Notification.permission === "granted" && localStorage.getItem(NOTIF_PREF_KEY) === "1";
+  }
+
+  function getLatestCompletedSleepEndTs() {
+    let logs = [];
+    if (typeof state !== "undefined" && state && Array.isArray(state.logs)) logs = state.logs;
+    else if (window.state && Array.isArray(window.state.logs)) logs = window.state.logs;
+    else if (window.YusufCore && typeof window.YusufCore.getState === "function") {
+      const st = window.YusufCore.getState();
+      if (st && Array.isArray(st.logs)) logs = st.logs;
+    }
+
+    let maxEndTs = 0;
+    logs.forEach(l => {
+      if (!l || l.type !== "sleep") return;
+      const cand = Number(l.wakeTimestamp || l.endTs || l.ts || 0);
+      if (cand > maxEndTs) maxEndTs = cand;
+    });
+    return maxEndTs;
+  }
+
+  function fireSleepNotification(wakeTs, minsAwake) {
+    const title = "😴 Yusuf'un uyku vakti yaklaşıyor";
+    const body = `Uyanışın üzerinden ${minsAwake} dk geçti. Tahmini uyku penceresine ~15 dakika kaldı.`;
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.ready.then(reg => {
+          if (reg && reg.showNotification) {
+            reg.showNotification(title, {
+              body,
+              icon: "icon-192.png",
+              badge: "icon-192.png",
+              tag: "yusuf-sleep-reminder-" + wakeTs,
+              renotify: false
+            });
+          } else {
+            new Notification(title, { body });
+          }
+        });
+      } else {
+        new Notification(title, { body });
+      }
+    } catch (_) {
+      try { new Notification(title, { body }); } catch (__) {}
+    }
+    localStorage.setItem(NOTIF_SENT_KEY, String(wakeTs));
+  }
+
+  window.checkSleepReminder103 = function () {
+    if (!isNotifActive()) return;
+    // Su an zaten uyuyorsa bildirim atma
+    const isSleeping = (typeof state !== "undefined" && state && state.activeSleepStart) ||
+                       (window.state && window.state.activeSleepStart);
+    if (isSleeping) return;
+
+    const wakeTs = getLatestCompletedSleepEndTs();
+    if (!wakeTs) return;
+
+    const alreadySentFor = localStorage.getItem(NOTIF_SENT_KEY);
+    if (alreadySentFor === String(wakeTs)) return;
+
+    const now = Date.now();
+    const minsAwake = Math.floor((now - wakeTs) / 60000);
+
+    // 90. dakikaya ulasildiysa (105 dk penceresine 15 dk kala) ve cok gecmediyse (< 180 dk) bildir
+    if (minsAwake >= TARGET_NOTIFY_AFTER_WAKE_MIN && minsAwake <= 180) {
+      fireSleepNotification(wakeTs, minsAwake);
+    }
+  };
+
+  window.toggleSleepNotif103 = async function () {
+    if (!isNotifSupported()) {
+      alert("Bu tarayıcı/cihaz bildirimleri desteklemiyor. Uygulamayı iPhone Ana Ekrana ekleyip açtığınızdan emin olun.");
+      return;
+    }
+    if (isNotifActive()) {
+      localStorage.setItem(NOTIF_PREF_KEY, "0");
+      updateNotifBtnUI103();
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm === "granted") {
+      localStorage.setItem(NOTIF_PREF_KEY, "1");
+      updateNotifBtnUI103();
+      try {
+        new Notification("🔔 Uyku Hatırlatıcısı Açık", {
+          body: "Yusuf'un uyku vakti yaklaştığında 15 dakika önceden bildirim alacaksınız."
+        });
+      } catch (_) {}
+      window.checkSleepReminder103();
+    } else {
+      alert("Bildirim izni verilmedi. iPhone Ayarlar > Bildirimler > Yusuf Takip üzerinden izin verebilirsiniz.");
+    }
+  };
+
+  function updateNotifBtnUI103() {
+    const btn = document.getElementById("sleepNotifBtn103");
+    if (!btn) return;
+    const active = isNotifActive();
+    btn.textContent = active ? "🔔 Uyku Bildirimi: Açık" : "🔕 Uyku Bildirimi Aç";
+    btn.style.background = active ? "#eaf3ec" : "#fffdf9";
+    btn.style.borderColor = active ? "#4e7d5b" : "#d8cfc0";
+    btn.style.color = active ? "#264d32" : "#2c2825";
+  }
+
+  function mountNotifButton103() {
+    if (document.getElementById("sleepNotifBtn103")) return;
+    const btn = document.createElement("button");
+    btn.id = "sleepNotifBtn103";
+    btn.type = "button";
+    btn.onclick = window.toggleSleepNotif103;
+    btn.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top, 10px) + 8px);left:12px;z-index:999999;border:1px solid #d8cfc0;background:#fffdf9;color:#2c2825;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,0.08);cursor:pointer;";
+    document.body.appendChild(btn);
+    updateNotifBtnUI103();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    mountNotifButton103();
+    window.checkSleepReminder103();
+  });
+  setTimeout(() => {
+    mountNotifButton103();
+    window.checkSleepReminder103();
+  }, 800);
+
+  // Her 30 saniyede bir ve uygulama on plana geldiginde kontrol et
+  setInterval(window.checkSleepReminder103, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      window.checkSleepReminder103();
     }
   });
 })();
