@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23f5d77f'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle'%3E%F0%9F%91%B6%3C/text%3E%3C/svg%3E" />
-  <title>Yusuf Takip — 4 Ay 23 Gün</title>
+  <title>Yusuf Takip</title>
   <style>
     :root {
       --bg: #f6f1ea;
@@ -311,220 +311,7 @@
     color: #f3a69d;
   }
 </style>
-<script id="yusuf-auth-v127">
-(function () {
-  const SESSION_KEY = "yusuf_auth_session_v1";
-  const FALLBACK_URL = "https://mgkplqxwmnvhikymvcrn.supabase.co";
-  let refreshPromise = null;
-  let lastAuthPromptAt = 0;
-
-  function getSbConfig() {
-    try {
-      const cfg = (typeof loadDbCfg === "function" ? loadDbCfg() : null) || {};
-      return {
-        url: (cfg.url || FALLBACK_URL).replace(/\/+$/, ""),
-        key: cfg.key || ""
-      };
-    } catch (_) {
-      return { url: FALLBACK_URL, key: "" };
-    }
-  }
-
-  function loadSession() {
-    try {
-      return JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function saveSession(data) {
-    if (!data || !data.access_token) {
-      localStorage.removeItem(SESSION_KEY);
-      return null;
-    }
-    const expiresAt = data.expires_at
-      ? Number(data.expires_at) * 1000
-      : Date.now() + (Number(data.expires_in || 3600) * 1000);
-    const session = {
-      access_token: data.access_token,
-      refresh_token: data.refresh_token,
-      expires_at: expiresAt,
-      email: data.user?.email || loadSession()?.email || ""
-    };
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    return session;
-  }
-
-  const rawFetch = window.fetch.bind(window);
-
-  async function refreshSession() {
-    if (refreshPromise) return refreshPromise;
-    const s = loadSession();
-    const { url, key } = getSbConfig();
-    if (!s || !s.refresh_token || !key) return null;
-
-    refreshPromise = rawFetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": key
-      },
-      body: JSON.stringify({ refresh_token: s.refresh_token })
-    })
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        refreshPromise = null;
-        if (data && data.access_token) return saveSession(data);
-        localStorage.removeItem(SESSION_KEY);
-        return null;
-      })
-      .catch(() => {
-        refreshPromise = null;
-        return null;
-      });
-
-    return refreshPromise;
-  }
-
-  async function getValidToken() {
-    let s = loadSession();
-    if (!s || !s.access_token) return null;
-    if (Date.now() > (s.expires_at || 0) - 120000) {
-      s = await refreshSession();
-    }
-    return s ? s.access_token : null;
-  }
-
-  async function signIn(email, password) {
-    const { url, key } = getSbConfig();
-    if (!key) throw new Error("Supabase API anahtarı bulunamadı.");
-    const res = await rawFetch(`${url}/auth/v1/token?grant_type=password`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": key
-      },
-      body: JSON.stringify({ email: email.trim(), password })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.access_token) {
-      throw new Error(data.error_description || data.msg || "Giriş başarısız. E-posta veya şifre hatalı.");
-    }
-    saveSession(data);
-    closeLoginModal();
-    if (typeof window.pullFromSupabase === "function") {
-      try { window.pullFromSupabase(); } catch (_) {}
-    }
-    return data;
-  }
-
-  function signOut() {
-    localStorage.removeItem(SESSION_KEY);
-    openLoginModal();
-  }
-
-  function closeLoginModal() {
-    const el = document.getElementById("yusufAuthModal127");
-    if (el) el.style.display = "none";
-  }
-
-  function openLoginModal() {
-    let modal = document.getElementById("yusufAuthModal127");
-    if (!modal) {
-      modal = document.createElement("div");
-      modal.id = "yusufAuthModal127";
-      modal.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.68);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(4px);";
-      modal.innerHTML = `
-        <div style="width:100%;max-width:360px;background:var(--surface, #fff);color:var(--text, #1f1c18);border:1px solid var(--border, #e6dfd5);border-radius:18px;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,0.35);">
-          <div style="font-size:16px;font-weight:800;margin-bottom:4px;">🔐 Aile Girişi</div>
-          <div style="font-size:12px;color:var(--muted, #6e685f);margin-bottom:14px;">Bulut senkronizasyonu ve AI özellikleri için giriş yapın.</div>
-          <form id="yusufAuthForm127" style="display:flex;flex-direction:column;gap:9px;">
-            <input id="yusufAuthEmail127" type="email" required placeholder="E-posta" autocomplete="username"
-              style="padding:10px 12px;border-radius:11px;border:1px solid var(--border, #e6dfd5);background:var(--surface-soft, #faf7f2);color:var(--text, #1f1c18);font-size:13.5px;" />
-            <input id="yusufAuthPass127" type="password" required placeholder="Şifre" autocomplete="current-password"
-              style="padding:10px 12px;border-radius:11px;border:1px solid var(--border, #e6dfd5);background:var(--surface-soft, #faf7f2);color:var(--text, #1f1c18);font-size:13.5px;" />
-            <div id="yusufAuthErr127" style="display:none;font-size:12px;color:var(--coral, #b42318);font-weight:600;"></div>
-            <button id="yusufAuthSubmit127" type="submit"
-              style="padding:11px;border:none;border-radius:12px;background:#4c7c59;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;">Giriş Yap</button>
-            <button type="button" id="yusufAuthSkip127"
-              style="padding:9px;border:1px solid var(--border, #e6dfd5);border-radius:12px;background:transparent;color:var(--muted, #6e685f);font-size:12px;font-weight:700;cursor:pointer;">Şimdilik Yerel Devam Et</button>
-          </form>
-        </div>
-      `;
-      document.body.appendChild(modal);
-
-      modal.querySelector("#yusufAuthSkip127").onclick = closeLoginModal;
-      modal.querySelector("#yusufAuthForm127").onsubmit = async function (e) {
-        e.preventDefault();
-        const errEl = modal.querySelector("#yusufAuthErr127");
-        const btn = modal.querySelector("#yusufAuthSubmit127");
-        const email = modal.querySelector("#yusufAuthEmail127").value;
-        const pass = modal.querySelector("#yusufAuthPass127").value;
-        errEl.style.display = "none";
-        btn.disabled = true;
-        btn.textContent = "Giriş yapılıyor...";
-        try {
-          await signIn(email, pass);
-        } catch (err) {
-          errEl.textContent = err.message || "Giriş hatası";
-          errEl.style.display = "block";
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "Giriş Yap";
-        }
-      };
-    }
-    modal.style.display = "flex";
-  }
-
-  // Tum Supabase REST ve Edge Function isteklerine otomatik JWT ve apikey ekle
-  window.fetch = async function (input, init) {
-    const reqUrl = typeof input === "string" ? input : (input && input.url ? input.url : "");
-    const isSbProtected = reqUrl.includes(".supabase.co/rest/v1/") || reqUrl.includes(".supabase.co/functions/v1/");
-    if (!isSbProtected) {
-      return rawFetch(input, init);
-    }
-
-    const { key } = getSbConfig();
-    const token = await getValidToken();
-    const nextInit = Object.assign({}, init || {});
-    const headers = new Headers(nextInit.headers || (input instanceof Request ? input.headers : undefined));
-
-    if (key && !headers.has("apikey")) {
-      headers.set("apikey", key);
-    }
-    if (token) {
-      headers.set("Authorization", "Bearer " + token);
-    }
-    nextInit.headers = headers;
-
-    const res = await rawFetch(input, nextInit);
-    if ((res.status === 401 || res.status === 403) && Date.now() - lastAuthPromptAt > 15000) {
-      lastAuthPromptAt = Date.now();
-      openLoginModal();
-    }
-    return res;
-  };
-
-  window.YusufAuth = {
-    signIn,
-    signOut,
-    getValidToken,
-    getSession: loadSession,
-    openLoginModal,
-    closeLoginModal
-  };
-
-  // Acilista oturum yoksa ve cevrimiciyse giris ekranini ac
-  window.addEventListener("load", () => {
-    const s = loadSession();
-    if (!s && navigator.onLine) {
-      setTimeout(openLoginModal, 600);
-    }
-  });
-})();
-</script>
+<script src="yusuf-auth.js?v=128"></script>
 </head>
 <body>
 <div class="app">
@@ -631,6 +418,12 @@
         <h2 style="margin:4px 0;font-size:22px;">📋 Zaman Çizelgesi</h2>
         <span id="statsSelectedDayBadge" style="font-size:12px;font-weight:700;color:var(--sage);background:var(--sage-bg);padding:4px 10px;border-radius:999px;">Bugün</span>
       </div>
+      <div class="seg-wrap" style="grid-template-columns:1fr 1fr;margin:8px 0 10px;">
+        <button type="button" class="seg-btn active" id="statsModeDay" onclick="setStatsMode128('day')">📅 Gün gün</button>
+        <button type="button" class="seg-btn" id="statsModeWeek" onclick="setStatsMode128('week')">📊 Haftalık analiz</button>
+      </div>
+      <div id="statsWeekPanel" class="hidden"></div>
+      <div id="statsDayPanel">
       <div style="color:var(--muted);font-size:13px;margin-bottom:10px;">Gün seçerek o güne ait özetleri ve kayıtları inceleyin</div>
       <div id="statsDayNavigator95"></div>
       <div id="statsDaySummary95"></div>
@@ -642,6 +435,7 @@
         <button type="button" class="seg-btn" onclick="setStatTab('diaper', this)">Bez & Bakım</button>
       </div>
       <div id="statsBody"></div>
+      </div>
     </div>
   </div>
 
@@ -690,152 +484,16 @@
     };
 
     function loadDbCfg() {
-      try {
-        return JSON.parse(localStorage.getItem(DB_CFG_KEY) || "null") || { url: "", key: "", rowId: "yusuf-erkam" };
-      } catch { return { url: "", key: "", rowId: "yusuf-erkam" }; }
+      return (window.YusufCore && window.YusufCore.getDbConfig()) || { url: "", key: "", rowId: "yusuf-erkam" };
     }
     let dbCfg = loadDbCfg();
 
     let state = window.YusufCore ? window.YusufCore.getState() : structuredClone(defaultState);
-    try { const b = JSON.parse(localStorage.getItem("yusuf_state_backup") || "null"); if (b && typeof b === "object") state = { ...structuredClone(defaultState), ...b }; } catch (_) {}
 
-    const _dayHashCache128 = new Map();
-
-    function getLogDayKey128(l) {
-      if (l && l.date && /^\d{4}-\d{2}-\d{2}$/.test(String(l.date))) return String(l.date);
-      const ts = Number(l && l.ts) || Date.now();
-      return new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Europe/Istanbul",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).format(new Date(ts));
-    }
-
-    async function pushToSupabase() {
-      lastLocalMutationAt = Date.now();
-      try { localStorage.setItem("yusuf_state_backup", JSON.stringify(state)); } catch (_) {}
-      if (!dbCfg.url || !dbCfg.key) return;
-      const base = dbCfg.url.replace(/\/+$/, "");
-      const rawRowId = dbCfg.rowId || "yusuf-erkam";
-
-      const byDay = {};
-      const allLogs = Array.isArray(state.logs) ? state.logs : [];
-      for (const l of allLogs) {
-        const dk = getLogDayKey128(l);
-        if (!byDay[dk]) byDay[dk] = [];
-        byDay[dk].push(l);
-      }
-
-      const nowIso = new Date().toISOString();
-      const metaPayload = { ...state, logs: [], dailyPartitioned: true };
-      const rowsToUpsert = [{ id: rawRowId, payload: metaPayload, updated_at: nowIso }];
-
-      const allKnownDays = new Set([...Object.keys(byDay), ..._dayHashCache128.keys()]);
-      const nextHashes = [];
-      for (const dk of allKnownDays) {
-        const dayLogs = byDay[dk] || [];
-        const h = JSON.stringify(dayLogs);
-        if (_dayHashCache128.get(dk) !== h) {
-          rowsToUpsert.push({
-            id: `${rawRowId}:${dk}`,
-            payload: { date: dk, logs: dayLogs },
-            updated_at: nowIso
-          });
-          nextHashes.push([dk, h]);
-        }
-      }
-
-      try {
-        const res = await fetch(`${base}/rest/v1/yusuf_state?on_conflict=id`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": dbCfg.key,
-            "Authorization": `Bearer ${dbCfg.key}`,
-            "Prefer": "resolution=merge-duplicates"
-          },
-          body: JSON.stringify(rowsToUpsert)
-        });
-        if (res.ok) {
-          for (const [dk, h] of nextHashes) _dayHashCache128.set(dk, h);
-          syncStatusText = "Supabase bağlı";
-        } else {
-          syncStatusText = "DB hata";
-        }
-      } catch {
-        syncStatusText = "Çevrimdışı (yerel)";
-      }
-      renderBadge();
-      if (typeof renderLivePulseCard === "function") renderLivePulseCard();
-      if (typeof renderCircularTimeline === "function") renderCircularTimeline();
-    }
-
-    async function pullFromSupabase() {
-      if (!dbCfg.url || !dbCfg.key) return;
-      const pullStartedAt = Date.now();
-      const base = dbCfg.url.replace(/\/+$/, "");
-      const rawRowId = dbCfg.rowId || "yusuf-erkam";
-      const orFilter = encodeURIComponent(`(id.eq.${rawRowId},id.like.${rawRowId}:*)`);
-      try {
-        const res = await fetch(`${base}/rest/v1/yusuf_state?or=${orFilter}&select=id,payload,updated_at`, {
-          headers: {
-            "apikey": dbCfg.key,
-            "Authorization": `Bearer ${dbCfg.key}`
-          }
-        });
-        if (!res.ok) { syncStatusText = "DB hata"; renderBadge(); return; }
-        const rows = await res.json();
-        if (lastLocalMutationAt > pullStartedAt) {
-          await pushToSupabase();
-          return;
-        }
-        if (Array.isArray(rows) && rows.length > 0) {
-          const mainRow = rows.find(r => r.id === rawRowId);
-          const dayRows = rows.filter(r => r.id && r.id.startsWith(rawRowId + ":"));
-
-          let remoteLogs = [];
-          if (dayRows.length > 0) {
-            for (const dr of dayRows) {
-              const dk = dr.id.slice(rawRowId.length + 1);
-              const dLogs = Array.isArray(dr.payload?.logs) ? dr.payload.logs : [];
-              _dayHashCache128.set(dk, JSON.stringify(dLogs));
-              remoteLogs.push(...dLogs);
-            }
-          } else if (mainRow && Array.isArray(mainRow.payload?.logs)) {
-            remoteLogs = mainRow.payload.logs;
-          }
-
-          const remoteMeta = (mainRow && mainRow.payload) ? mainRow.payload : {};
-          const mergedLogs = mergeLogsById(state.logs, remoteLogs);
-          state = {
-            ...structuredClone(defaultState),
-            ...remoteMeta,
-            ...state,
-            logs: mergedLogs
-          };
-          try { localStorage.setItem("yusuf_state_backup", JSON.stringify(state)); } catch (_) {}
-          if (window.YusufCore && typeof window.YusufCore.saveState === "function") {
-            window.YusufCore.saveState(state);
-          }
-          syncStatusText = "Supabase bağlı";
-          renderAll();
-          if (typeof renderLivePulseCard === "function") renderLivePulseCard();
-          if (typeof renderCircularTimeline === "function") renderCircularTimeline();
-        } else {
-          syncStatusText = "Supabase bağlı";
-          await pushToSupabase();
-        }
-      } catch {
-        syncStatusText = "Çevrimdışı (yerel)";
-        renderBadge();
-      }
-    }
-
-    var lastLocalMutationAt = 0;
-    function saveState() {
-      commitState();
-    }
+    // Kaydetme ve esitleme tek yerde: asagidaki v46 motoru bu uc islevi YusufCore'a baglar
+    function pushToSupabase() {}
+    function pullFromSupabase() {}
+    function saveState() {}
 
     function renderBadge() {
       const ageTxt = window.YusufCore ? window.YusufCore.calcAgeText() : "4 ay 23 günlük"; document.getElementById("syncBadge").textContent = `${ageTxt} · ${syncStatusText}`;
@@ -966,7 +624,16 @@
 
       if (kind === "db") {
         title.textContent = "Supabase Veritabanı Ayarı";
+        const viewOnly = window.YusufCore.isViewOnly();
         box.innerHTML = `
+          <div class="card" style="padding:12px;">
+            <div style="font-size:13px;font-weight:800;margin-bottom:3px;">Bu telefon ne için kullanılıyor?</div>
+            <p style="color:var(--muted);font-size:12px;margin:0 0 8px;">Takip modunda kayıtlar yalnızca görüntülenir, yanlışlıkla değiştirilemez ve ekran kendiliğinden yenilenir.</p>
+            <div class="seg-wrap" style="grid-template-columns:1fr 1fr;margin:0;">
+              <button type="button" class="seg-btn ${viewOnly ? "" : "active"}" onclick="changeViewOnly(false)">✍️ Kayıt girmek</button>
+              <button type="button" class="seg-btn ${viewOnly ? "active" : ""}" onclick="changeViewOnly(true)">👀 Sadece takip</button>
+            </div>
+          </div>
           <p style="color:var(--muted);font-size:13px;margin-top:0;">Kayıtlar önce cihazda (localStorage) saklanır, girilirse Supabase <code>public.yusuf_state</code> tablosuna da eşitlenir.</p>
           <label>Project URL</label>
           <input type="url" id="sbUrl" value="${dbCfg.url || ""}" placeholder="https://xxxx.supabase.co" />
@@ -1162,8 +829,8 @@
           title.textContent = "Yusuf Asistan Özeti";
           box.innerHTML = `
             <div class="card">
-              <b>4 Ay 23 Gün Değerlendirmesi</b>
-              <p class="tip-text" style="margin-top:6px;">10–14 Aralık raporuna göre ortalama 11 sa 30 dk uyku, 5 gece uyanması ve günde 9 emzirme görülüyor. Gündüz uyanıklık pencerelerini 1 sa 45 dk – 2 sa 30 dk bandında tutmak gece bölünmelerini yumuşatmaya yardımcı olur.</p>
+              <b>${window.YusufCore.calcAgeText()} · Bugünün değerlendirmesi</b>
+              ${window.YusufCore.getDailyInsights().items.map(t => `<p class="tip-text" style="margin-top:6px;color:var(--text);">• ${t}</p>`).join("")}
             </div>
           `;
         }
@@ -1176,18 +843,17 @@
       const url = document.getElementById("sbUrl").value.trim();
       const key = document.getElementById("sbKey").value.trim();
       const rowId = (document.getElementById("sbRowId").value || "yusuf-erkam").trim();
-      dbCfg = { url, key, rowId };
-      localStorage.setItem(DB_CFG_KEY, JSON.stringify(dbCfg));
+      localStorage.setItem(DB_CFG_KEY, JSON.stringify({ url, key, rowId }));
+      dbCfg = loadDbCfg();
       closeSheet();
       pullFromSupabase();
     }
 
     function clearDbConfig() {
-      dbCfg = { url: "", key: "", rowId: "yusuf-erkam" };
-      localStorage.removeItem(DB_CFG_KEY);
-      syncStatusText = "Yerel mod";
-      renderBadge();
+      localStorage.setItem(DB_CFG_KEY, JSON.stringify({ disabled: true }));
+      dbCfg = loadDbCfg();
       closeSheet();
+      pullFromSupabase();
     }
 
     function closeSheet() {
@@ -1197,47 +863,43 @@
     function backdropClose(e) { if (e.target.id === "modalBackdrop") closeSheet(); }
     function togglePastBox(id) { document.getElementById(id).classList.toggle("hidden"); }
 
-    function startSleep() { state.activeSleepStart = Date.now(); if (typeof renderAll === 'function') renderAll(); if (typeof renderLivePulseCard === 'function') renderLivePulseCard(); if (typeof renderCircularTimeline === 'function') renderCircularTimeline(); if (typeof pushToSupabase === 'function') pushToSupabase(); if (typeof closeSheet === 'function') closeSheet(); }
-    function stopSleep() {
-      if (!state.activeSleepStart) return;
-      const startMs = Number(state.activeSleepStart);
-      const min = Math.min(1440, Math.max(1, Math.round((Date.now() - startMs) / 60000)));
-      const nowMs = Date.now();
+    // Tarih, saat ve zaman damgasini birlikte yazan tek kayit ekleme yolu
+    function addLog(type, fields) {
+      const Core = window.YusufCore;
+      const ts = Number(fields.ts) || Date.now();
+      const date = Core.getTrDateKey(ts);
       state.logs.push({
-        id: nowMs,
-        type: "sleep",
-        title: "Uyku",
-        detail: `${min} dk sürdü`,
-        durationMin: min,
-        time: nowTimeStr(),
-        ts: startMs,
-        endTs: nowMs,
-        wakeTimestamp: nowMs
+        id: `${type}-${ts}-${Date.now()}`, type, ts, date, dateKey: date, time: Core.getTrTimeStr(ts),
+        ...(fields.endTs ? { endTime: Core.getTrTimeStr(fields.endTs) } : {}),
+        ...fields
       });
-      state.activeSleepStart = null;
-      if (typeof renderAll === "function") renderAll();
-      if (typeof pushToSupabase === "function") pushToSupabase();
-      if (typeof closeSheet === "function") closeSheet();
+      saveState();
+      closeSheet();
     }
+
+    function readClockRange(startId, endId) {
+      const start = document.getElementById(startId).value;
+      const end = document.getElementById(endId).value;
+      if (!start || !end) { alert("Lütfen başlangıç ve bitiş saatini girin."); return null; }
+      if (start === end) { alert("Başlangıç ve bitiş saati aynı. Lütfen saatleri kontrol edin."); return null; }
+      return { start, end, ...window.YusufCore.resolvePastRange(start, end) };
+    }
+
+    function startSleep() { closeSheet(); quickAction46("sleepToggle"); }
+    function stopSleep() { closeSheet(); quickAction46("sleepToggle"); }
     function savePastSleep() {
-      const startVal = document.getElementById("psStart").value;
-      const endVal = document.getElementById("psEnd").value;
-      const [sh, sm] = startVal.split(":").map(Number);
-      const startDate = new Date(); startDate.setHours(sh, sm, 0, 0);
-      if (!endVal) {
-        state.activeSleepStart = startDate.getTime();
-      } else {
-        const [eh, em] = endVal.split(":").map(Number);
-        let endDate = new Date(); endDate.setHours(eh, em, 0, 0);
-        if (endDate < startDate) endDate.setDate(endDate.getDate() + 1);
-        const min = Math.max(1, Math.round((endDate - startDate) / 60000));
-        state.logs.push({
-          id: Date.now(), type: "sleep", title: "Uyku",
-          detail: `${startVal} – ${endVal} (${min} dk)`, durationMin: min,
-          time: endVal, wakeTimestamp: endDate.getTime()
-        });
+      const start = document.getElementById("psStart").value;
+      if (start && !document.getElementById("psEnd").value) {
+        state.activeSleepStart = window.YusufCore.resolvePastRange(start, start).startTs;
+        saveState(); closeSheet();
+        return;
       }
-      saveState(); closeSheet();
+      const r = readClockRange("psStart", "psEnd");
+      if (!r) return;
+      addLog("sleep", {
+        title: "Uyku", detail: `${r.start} – ${r.end} (${r.durationMin} dk)`,
+        durationMin: r.durationMin, ts: r.startTs, endTs: r.endTs
+      });
     }
 
     function switchFeedMode(mode) {
@@ -1247,18 +909,9 @@
       document.getElementById("feedBottleArea").classList.toggle("hidden", mode !== "bottle");
     }
     function startFeedTimer(side) {
-      const now = Date.now();
-      state.activeFeedSide = side;
-      state.activeFeedStart = now;
-      state.activeFeedSession = {
-        startedAt: now,
-        currentSide: side,
-        segmentStart: now,
-        leftSec: 0,
-        rightSec: 0,
-        paused: false
-      };
-      saveState();
+      // Acik sayac varsa sifirlamak yerine taraf degistir
+      const sess = state.activeFeedSession;
+      if (!(sess && !sess.paused && sess.currentSide === side)) window.switchActiveSide(side);
       openSheet("feeding");
     }
     function pauseActiveFeed() {
@@ -1309,32 +962,20 @@
     }
     function saveManualFeed() {
       const side = document.getElementById("manFeedSide").value;
-      const startTime = document.getElementById("manFeedStart").value || nowTimeStr();
-      const endEl = document.getElementById("manFeedEnd");
-      const endTime = (endEl && endEl.value) ? endEl.value : nowTimeStr();
-      const [sh, sm] = startTime.split(":").map(Number);
-      const [eh, em] = endTime.split(":").map(Number);
-      let diff = (eh * 60 + em) - (sh * 60 + sm);
-      if (diff < 0) diff += 1440;
-      const min = Math.max(1, diff || 1);
+      const r = readClockRange("manFeedStart", "manFeedEnd");
+      if (!r) return;
       state.lastSide = side;
-      state.logs.push({
-        id: Date.now(), type: "feeding",
+      addLog("feeding", {
         title: `Emzirme (${side === "L" ? "Sol" : "Sağ"})`,
-        detail: `${min} dk · ${startTime}–${endTime} (Manuel)`,
-        durationMin: min, time: startTime
+        detail: `${r.durationMin} dk · ${r.start}–${r.end} (Manuel)`,
+        durationMin: r.durationMin, ts: r.startTs, endTs: r.endTs,
+        leftMin: side === "L" ? r.durationMin : 0, rightMin: side === "R" ? r.durationMin : 0
       });
-      saveState();
-      closeSheet();
     }
     function saveBottleFeed() {
-      const ml = Number(document.getElementById("bottleMl").value || 0);
+      const ml = Math.max(0, Number(document.getElementById("bottleMl").value || 0));
       const note = document.getElementById("bottleNote").value.trim() || "Biberon / Ek";
-      state.logs.push({
-        id: Date.now(), type: "feeding", title: note,
-        detail: ml ? `${ml} ml` : "Kaydedildi", durationMin: 10, time: nowTimeStr()
-      });
-      saveState(); closeSheet();
+      addLog("feeding", { feedKind: "bottle", title: note, detail: ml ? `${ml} ml` : "Miktar girilmedi", ml: ml || undefined });
     }
 
     function pickDiaper(el) {
@@ -1345,57 +986,45 @@
       const sel = document.querySelector(".choice-card.selected")?.dataset.dtype || "wet";
       const note = document.getElementById("diaperNote").value.trim();
       const map = { wet: "Islak", dirty: "Kakalı", mixed: "Karışık", dry: "Kuru" };
-      const wet = (sel === "wet" || sel === "mixed") ? 1 : 0;
-      state.logs.push({
-        id: Date.now(), type: "diaper",
-        title: `Bez: ${map[sel]}`, shortType: note || map[sel],
-        detail: note || map[sel], wet, time: nowTimeStr()
+      addLog("diaper", {
+        title: `Bez: ${map[sel]}`, shortType: note || map[sel], detail: note || map[sel],
+        wet: (sel === "wet" || sel === "mixed") ? 1 : 0,
+        dirty: sel === "dirty" || sel === "mixed"
       });
-      saveState(); closeSheet();
     }
 
-    function startTummy() { state.activeTummyStart = Date.now(); saveState(); closeSheet(); }
-    function stopTummy() {
-      const min = Math.max(1, Math.round((Date.now() - state.activeTummyStart) / 60000));
-      state.logs.push({ id: Date.now(), type: "tummy", title: "Karın Üstü", detail: `${min} dk`, durationMin: min, time: nowTimeStr() });
-      state.activeTummyStart = null; saveState(); closeSheet();
-    }
+    function startTummy() { closeSheet(); quickAction46("tummyToggle"); }
+    function stopTummy() { closeSheet(); quickAction46("tummyToggle"); }
     function saveManualTummy() {
       const min = Math.max(1, Number(document.getElementById("tummyManual").value || 10));
-      state.logs.push({ id: Date.now(), type: "tummy", title: "Karın Üstü", detail: `${min} dk`, durationMin: min, time: nowTimeStr() });
-      saveState(); closeSheet();
+      const endTs = Date.now();
+      addLog("tummy", { title: "Karın Üstü", detail: `${min} dk`, durationMin: min, ts: endTs - min * 60000, endTs });
     }
 
     function savePump() {
       const ml = Number(document.getElementById("pumpMl").value || 0);
       const min = Number(document.getElementById("pumpMin").value || 15);
-      state.logs.push({ id: Date.now(), type: "pump", title: "Süt Sağma", detail: `${ml} ml · ${min} dk`, ml, durationMin: min, time: nowTimeStr() });
-      saveState(); closeSheet();
+      const endTs = Date.now();
+      addLog("pump", { title: "Süt Sağma", detail: `${ml} ml · ${min} dk`, ml, durationMin: min, ts: endTs - min * 60000, endTs });
     }
     function saveGrowth() {
       const kg = document.getElementById("gKg").value;
       const cm = document.getElementById("gCm").value;
       state.growth = { kg, cm };
-      state.logs.push({ id: Date.now(), type: "growth", title: "Büyüme Güncellendi", detail: `${kg} kg · ${cm} cm`, time: nowTimeStr() });
-      saveState(); closeSheet();
+      addLog("growth", { title: "Büyüme Güncellendi", detail: `${kg} kg · ${cm} cm` });
     }
     function toggleMilestone(idx, checked) { state.milestones[idx] = checked; saveState(); }
     function saveVitamin() {
       const t = document.getElementById("vitTime").value || nowTimeStr();
-      state.logs.push({ id: Date.now(), type: "vitamin", title: "D Vitamini", detail: "Günlük damla verildi", time: t });
-      saveState(); closeSheet();
+      addLog("vitamin", { title: "D Vitamini", detail: "Günlük damla verildi", ts: window.YusufCore.resolvePastRange(t, t).endTs });
     }
     function saveNote() {
       const txt = document.getElementById("quickNote").value.trim();
       if (!txt) return;
-      state.logs.push({ id: Date.now(), type: "note", title: "Not", detail: txt, time: nowTimeStr() });
-      saveState(); closeSheet();
+      addLog("note", { title: "Not", detail: txt });
     }
 
-    function deleteLog(id) {
-      state.logs = state.logs.filter(l => l.id !== id);
-      saveState();
-    }
+    function deleteLog(id) { window.deleteLog46(id); }
 
     function setFilter(f, btn) {
       activeFilter = f;
@@ -1473,8 +1102,8 @@
 
     function switchTab(tab) {
       ["home", "timeline", "stats"].forEach(t => {
-        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
-        document.getElementById(`nav-${t}`).classList.toggle("active", t === tab);
+        document.getElementById(`view-${t}`)?.classList.toggle("hidden", t !== tab);
+        document.getElementById(`nav-${t}`)?.classList.toggle("active", t === tab);
       });
     }
 
@@ -1483,8 +1112,7 @@
     }
 
     renderAll();
-    pullFromSupabase();
-    setInterval(() => { renderPrediction(); renderLivePulseCard(); }, 15000);
+    setInterval(() => { renderPrediction(); }, 30000);
   
     function normalizeDurationMin(val) {
       const n = Number(val);
@@ -2271,15 +1899,6 @@
       });
     }
 
-    function commitState(mutatorFn) {
-      if (typeof mutatorFn === "function") mutatorFn(state);
-      state.logs = normalizeLogsSchema(state.logs);
-      lastLocalMutationAt = Date.now();
-      try { localStorage.setItem("yusuf_state_backup", JSON.stringify(state)); } catch (_) {}
-      if (typeof renderAll === "function") renderAll();
-      if (typeof pushToSupabase === "function") pushToSupabase();
-    }
-
     function finalizeHomeHierarchy() {
       const viewHome = document.getElementById("view-home");
       if (!viewHome) return;
@@ -2633,10 +2252,7 @@
           Core.setState(state);
           state = Core.getState();
           renderDash46();
-          Core.pushToCloud(st => {
-            syncStatusText = st;
-            renderDash46();
-          });
+          Core.sync();
         } else if (typeof saveState === "function") {
           saveState();
           renderDash46();
@@ -2646,13 +2262,38 @@
       window.saveState = persistAndSync;
       window.pushToSupabase = persistAndSync;
       window.pullFromSupabase = async function () {
-        if (!Core) return;
-        state = await Core.pullFromCloud(
-          updated => { state = updated; renderDash46(); },
-          st => { syncStatusText = st; renderDash46(); }
-        );
-        renderDash46();
+        if (Core) await Core.sync();
       };
+
+      if (Core) {
+        Core.subscribe({
+          onChange: updated => { state = updated; renderDash46(); refreshOpenViews46(); },
+          onStatus: st => { syncStatusText = st; updateSyncBadge46(); }
+        });
+      }
+
+      function escText(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      window.escText46 = escText;
+
+      function updateSyncBadge46() {
+        const badge = document.querySelector("#yusufDash46 .yd-sync-badge");
+        if (!badge) return;
+        badge.textContent = "● " + syncStatusText;
+        badge.classList.toggle("warn", syncStatusText.startsWith("⚠️"));
+      }
+
+      // Veri degisince acik olan sekmeyi de tazele; yazilmakta olan doktor notunu bozma
+      function refreshOpenViews46() {
+        const stats = document.getElementById("view-stats");
+        if (!stats || stats.classList.contains("hidden") || typeof window.renderStatsDayView95 !== "function") return;
+        const note = document.getElementById("dayDoctorNoteInput102");
+        if (note && note.value !== note.defaultValue) return;
+        window.renderStatsDayView95();
+      }
 
       function getFeedSessionTotals(sess, nowTs) {
         if (!sess) return { leftSec: 0, rightSec: 0, totalSec: 0 };
@@ -2832,7 +2473,7 @@
               const tStart = Number(state.activeTummyStart);
               const tMins = Math.max(1, Math.round((nowTs - tStart) / 60000));
               state.logs.push({
-                id: `tummy-${tStart}-${nowTs}`, date: today, dateKey: today,
+                id: `tummy-${tStart}-${nowTs}`, date: Core.getTrDateKey(tStart), dateKey: Core.getTrDateKey(tStart),
                 time: Core ? Core.getTrTimeStr(tStart) : nowTime, endTime: nowTime,
                 type: "tummy", title: "Karın Üstü Aktivite", detail: `${tMins} dk`, durationMin: tMins,
                 ts: tStart, endTs: nowTs
@@ -2866,7 +2507,7 @@
             const stStr = Core ? Core.getTrTimeStr(startTs) : nowTime;
             state.activeTummyStart = null;
             state.logs.push({
-              id: `tummy-${startTs}-${nowTs}`, date: today, dateKey: today, time: stStr, endTime: nowTime,
+              id: `tummy-${startTs}-${nowTs}`, date: Core.getTrDateKey(startTs), dateKey: Core.getTrDateKey(startTs), time: stStr, endTime: nowTime,
               type: "tummy", title: "Karın Üstü Aktivite", detail: `${stStr} – ${nowTime} (${mins} dk)`, durationMin: mins,
               ts: startTs, endTs: nowTs
             });
@@ -2881,15 +2522,11 @@
         }
       };
 
-      window.deleteLog46 = async function (id) {
-        if (!confirm("Bu kaydı silmek istediğinize emin misiniz?")) return;
-        if (Core) {
-          await Core.deleteLog(id, st => { syncStatusText = st; });
-          state = Core.getState();
-        } else {
-          state.logs = (state.logs || []).filter(l => String(l.id) !== String(id));
-        }
-        renderDash46();
+      window.deleteLog46 = function (id) {
+        const log = (state.logs || []).find(l => String(l.id) === String(id));
+        if (!log || Core.isViewOnly()) return;
+        Core.deleteLog(id);
+        window.showToast128("Kayıt silindi", "Geri al", () => Core.restoreLog(log));
       };
 
       window.nextTip46 = function () {
@@ -2957,7 +2594,7 @@
               <div class="yd-live-top">
                 <div>
                   <span class="yd-live-pill">😴 AKTİF UYKU</span>
-                  <div class="yd-live-time">${fmtTimer(state.activeSleepStart)}</div>
+                  <div class="yd-live-time" data-live-start="${Number(state.activeSleepStart)}">${fmtTimer(state.activeSleepStart)}</div>
                   <div class="yd-live-sub">Başlangıç: ${stClock} · Sayfa yenilense de devam eder</div>
                 </div>
                 <button type="button" class="yd-live-btn" style="flex:0 0 auto;" onclick="quickAction46('sleepToggle')">Uyku Bitir</button>
@@ -2982,8 +2619,8 @@
               <div class="yd-live-top">
                 <div>
                   <span class="yd-live-pill">🤱 AKTİF EMZİRME · ${activeSideLbl}</span>
-                  <div class="yd-live-time">${fmtTimer(nowTs - totals.totalSec * 1000)}</div>
-                  <div class="yd-live-sub">Sol: ${Math.floor(totals.leftSec / 60)} dk ${totals.leftSec % 60} sn · Sağ: ${Math.floor(totals.rightSec / 60)} dk ${totals.rightSec % 60} sn</div>
+                  <div class="yd-live-time" ${sess.paused ? "" : `data-live-start="${nowTs - totals.totalSec * 1000}"`}>${fmtTimer(nowTs - totals.totalSec * 1000)}</div>
+                  <div class="yd-live-sub" id="feedLiveSides46">Sol: ${Math.floor(totals.leftSec / 60)} dk ${totals.leftSec % 60} sn · Sağ: ${Math.floor(totals.rightSec / 60)} dk ${totals.rightSec % 60} sn</div>
                 </div>
               </div>
               <div class="yd-live-actions">
@@ -3003,7 +2640,7 @@
               <div class="yd-live-top">
                 <div>
                   <span class="yd-live-pill">💪 KARIN ÜSTÜ AKTİF</span>
-                  <div class="yd-live-time">${fmtTimer(state.activeTummyStart)}</div>
+                  <div class="yd-live-time" data-live-start="${Number(state.activeTummyStart)}">${fmtTimer(state.activeTummyStart)}</div>
                   <div class="yd-live-sub">Başlangıç: ${Core ? Core.getTrTimeStr(state.activeTummyStart) : nowTimeTr()}</div>
                 </div>
                 <button type="button" class="yd-live-btn" style="flex:0 0 auto;" onclick="quickAction46('tummyToggle')">Aktiviteyi Bitir</button>
@@ -3051,13 +2688,13 @@
               <div style="display:flex;align-items:center;gap:9px;min-width:0;">
                 <span class="yd-tl-time">${timeBadge}</span>
                 <div style="min-width:0;">
-                  <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${icons[l.type] || "•"} ${l.title || "Kayıt"}</div>
-                  ${l.detail ? `<div style="font-size:11.5px;color:var(--muted);">${l.detail}</div>` : ""}
+                  <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${icons[l.type] || "•"} ${escText(l.title || "Kayıt")}</div>
+                  ${l.detail ? `<div style="font-size:11.5px;color:var(--muted);">${escText(l.detail)}</div>` : ""}
                 </div>
               </div>
               <div style="display:flex;gap:5px;">
-                <button type="button" class="pill" style="padding:4px 8px;font-size:11px;" onclick="switchTab('stats')">Düzenle</button>
-                <button type="button" class="del-btn" style="padding:4px 8px;font-size:11px;" onclick="deleteLog46('${l.id}')">Sil</button>
+                <button type="button" class="pill" data-write style="padding:4px 8px;font-size:11px;" onclick="openEditLog128('${escText(l.id)}')">Düzenle</button>
+                <button type="button" class="del-btn" data-write style="padding:4px 8px;font-size:11px;" onclick="deleteLog46('${escText(l.id)}')">Sil</button>
               </div>
             </div>`;
         }).join("");
@@ -3079,7 +2716,7 @@
                 <div class="yd-avatar">👶</div>
                 <div>
                   <div class="yd-name">Yusuf</div>
-                  <div class="yd-age">${ageText} · 21 Temmuz 2026</div>
+                  <div class="yd-age">${ageText}${ageInfoObj && ageInfoObj.birthDate ? " · " + new Date(ageInfoObj.birthDate + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : ""}</div>
                 </div>
               </div>
               <div class="icon-btns">
@@ -3101,7 +2738,7 @@
               })()}
               <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;">
                 <span style="font-size:11px;color:var(--muted);">${Core && Core.getWeeklySummary ? Core.getWeeklySummary(today).sufficiencyLabel : ""}</span>
-                <button type="button" style="background:none;border:none;color:var(--sage);font-size:11.5px;font-weight:800;cursor:pointer;padding:0;" onclick="switchTab('stats')">Akıllı Analiz →</button>
+                <button type="button" style="background:none;border:none;color:var(--sage);font-size:11.5px;font-weight:800;cursor:pointer;padding:0;" onclick="openWeekly128()">Akıllı Analiz →</button>
               </div>
             </div>
           </div>
@@ -3109,6 +2746,8 @@
             </div>
             
           </div>
+
+          ${typeof window.viewerCardHtml128 === "function" ? window.viewerCardHtml128() : ""}
 
                               <!-- 2. 24 Saatlik Dairesel Zaman Cizelgesi -->
           <div class="yd-card">
@@ -3159,7 +2798,7 @@
                 <div style="font-size:15px;font-weight:800;color:var(--text);">🧠 Yusuf'un Günlük Asistanı</div>
                 <div style="font-size:11.5px;color:var(--muted);margin-top:1px;">Bugün neler oluyor?</div>
               </div>
-              <button type="button" style="background:none;border:none;color:var(--sage);font-size:11.5px;font-weight:800;cursor:pointer;padding:0;white-space:nowrap;" onclick="switchTab('stats')">Tüm değerlendirmeler →</button>
+              <button type="button" style="background:none;border:none;color:var(--sage);font-size:11.5px;font-weight:800;cursor:pointer;padding:0;white-space:nowrap;" onclick="openWeekly128()">Tüm değerlendirmeler →</button>
             </div>
             ${(function () {
               const asst = Core && Core.getDailyAssistant ? Core.getDailyAssistant(today) : null;
@@ -3173,7 +2812,7 @@
                 <div style="padding:10px 12px;border-radius:15px;background:var(--card);border:1px solid var(--border);display:flex;flex-direction:column;gap:4px;">
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                     <span style="font-size:12.5px;font-weight:800;color:${colMap[it.category] || "var(--text)"};">${it.icon} ${it.title}</span>
-                    <button type="button" onclick="openSheet('${it.actionTarget}')" style="border:none;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;background:${bgMap[it.category] || "var(--soft)"};color:${colMap[it.category] || "var(--text)"};cursor:pointer;">${it.actionLabel} →</button>
+                    <button type="button" data-write onclick="openSheet('${it.actionTarget}')" style="border:none;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;background:${bgMap[it.category] || "var(--soft)"};color:${colMap[it.category] || "var(--text)"};cursor:pointer;">${it.actionLabel} →</button>
                   </div>
                   <div style="font-size:12px;color:var(--text);line-height:1.45;">${it.text}</div>
                 </div>
@@ -3196,11 +2835,11 @@
               <div class="yd-sum-item feed" onclick="openSheet('feeding')">
                 <span class="yd-sum-lbl">🤱 Beslenme</span>
                 <span class="yd-sum-val">${sum.feedsCount > 0 ? `${sum.feedsCount} öğün` : "Kayıt yok"}</span>
-                <span class="yd-sum-sub">${sum.nursingMin > 0 ? `Toplam ${fmtDur(sum.nursingMin)}` : `Önerilen: ${state.lastSide === "R" ? "Sol" : "Sağ"}`}</span>
+                <span class="yd-sum-sub">${(sum.nursingMin > 0 || sum.bottleMl > 0) ? [sum.nursingMin > 0 ? `Emzirme ${fmtDur(sum.nursingMin)}` : "", sum.bottleMl > 0 ? `Biberon ${sum.bottleMl} ml` : ""].filter(Boolean).join(" · ") : `Önerilen: ${state.lastSide === "R" ? "Sol" : "Sağ"}`}</span>
               </div>
               <div class="yd-sum-item diaper" onclick="openSheet('diaper')">
                 <span class="yd-sum-lbl">🧷 Bez Değişimi</span>
-                <span class="yd-sum-val">${sum.wetDiapers > 0 ? `${sum.wetDiapers} ıslak` : "Kayıt yok"}</span>
+                <span class="yd-sum-val">${(sum.wetDiapers > 0 || sum.poopCount > 0) ? `${sum.wetDiapers} ıslak` : "Kayıt yok"}</span>
                 <span class="yd-sum-sub">${sum.poopNote || "Kaka kaydı yok"}</span>
               </div>
               <div class="yd-sum-item tummy" onclick="openSheet('tummy')">
@@ -3226,7 +2865,7 @@
           </div>
 
           <!-- 6. Akilli Hizli Kayit Butonlari -->
-          <div class="yd-card">
+          <div class="yd-card" data-write>
             <div class="yd-sec-head">
               <span class="yd-sec-title">Hızlı Kayıt</span>
               <span style="font-size:11.5px;color:var(--muted);">Tek dokunuş</span>
@@ -3309,10 +2948,20 @@
       // Tek bir interval garantisi
       if (window.__yusufTicker46) clearInterval(window.__yusufTicker46);
       window.__yusufTicker46 = setInterval(() => {
-        if (state && (state.activeSleepStart || state.activeFeedSession || state.activeFeedStart || state.activeTummyStart)) {
-          renderDash46();
+        document.querySelectorAll("#yusufDash46 [data-live-start]").forEach(el => {
+          el.textContent = fmtTimer(Number(el.dataset.liveStart));
+        });
+        const sides = document.getElementById("feedLiveSides46");
+        if (sides && state.activeFeedSession) {
+          const t = getFeedSessionTotals(state.activeFeedSession, Date.now());
+          sides.textContent = `Sol: ${Math.floor(t.leftSec / 60)} dk ${t.leftSec % 60} sn · Sağ: ${Math.floor(t.rightSec / 60)} dk ${t.rightSec % 60} sn`;
         }
       }, 1000);
+
+      if (Core) {
+        Core.sync();
+        Core.startAutoSync(30000);
+      }
     })();
   </script>
 
@@ -3338,13 +2987,15 @@
       window.renderSmartAnalysisScreen = function () {
         const statsView = document.getElementById("view-stats");
         if (!statsView || !window.YusufCore || !window.YusufCore.getWeeklySummary) return;
+        // Gorunmeyen ekran icin hesap yapma
+        if (statsView.classList.contains("hidden") || document.getElementById("statsWeekPanel").classList.contains("hidden")) return;
 
         let host = document.getElementById("smartAnalysisHost47");
         if (!host) {
           host = document.createElement("div");
           host.id = "smartAnalysisHost47";
           host.style.cssText = "display:flex;flex-direction:column;gap:12px;margin-bottom:16px;";
-          /* gun bazli istatistik aktif */
+          document.getElementById("statsWeekPanel").appendChild(host);
         }
 
         const Core = window.YusufCore;
@@ -3386,7 +3037,7 @@
               ? `<div style="font-size:13px;color:var(--muted);">Son 7 günde analiz edilecek uyku kaydı bulunmuyor.</div>`
               : `
                 <div class="yd-sum-grid" style="margin-bottom:8px;">
-                  <div class="yd-sum-item sleep"><span class="yd-sum-lbl">Günlük Ortalama</span><span class="yd-sum-val">${fmtMin(weekly.sleep.avgDailyMin)}</span><span class="yd-sum-sub">Gündüz: ${fmtMin(weekly.sleep.dayMin)} · Gece: ${fmtMin(weekly.sleep.nightMin)}</span></div>
+                  <div class="yd-sum-item sleep"><span class="yd-sum-lbl">Günlük Ortalama</span><span class="yd-sum-val">${fmtMin(weekly.sleep.avgDailyMin)}</span><span class="yd-sum-sub">Gündüz: ${fmtMin(weekly.sleep.avgDayMin)} · Gece: ${fmtMin(weekly.sleep.avgNightMin)}</span></div>
                   <div class="yd-sum-item sleep"><span class="yd-sum-lbl">Ort. Uyanıklık Aralığı</span><span class="yd-sum-val">${sleepAn.avgWakeIntervalMin ? fmtMin(sleepAn.avgWakeIntervalMin) : "Yetersiz veri"}</span><span class="yd-sum-sub">Tahmin penceresi: 105–150 dk</span></div>
                 </div>
                 <div style="font-size:12px;color:var(--muted);line-height:1.45;">
@@ -4242,7 +3893,6 @@
 <script id="yusuf-meal-embedded-v84">
 window.YusufMealAssistant = (function () {
   const STORAGE_KEY = "yusuf_meal_assistant_state_v1";
-  const BIRTH_DATE = "2026-07-21";
 
   function defaultState() {
     return {
@@ -4274,12 +3924,8 @@ window.YusufMealAssistant = (function () {
   }
 
   function getBabyProfile() {
-    const b = new Date(BIRTH_DATE + "T00:00:00");
-    const now = new Date();
-    const diffDays = Math.max(0, Math.floor((now - b) / 86400000));
-    const ageMonths = Math.floor(diffDays / 30.4375);
-    const remDays = Math.max(0, Math.round(diffDays - ageMonths * 30.4375));
-    return { birthDate: BIRTH_DATE, diffDays, ageMonths, remDays };
+    const age = window.YusufCore.getAgeMonthsAndDays();
+    return { birthDate: age.birthDate || "", ageMonths: age.months || 0, remDays: age.days || 0 };
   }
 
   async function callAiPrompt(promptText) {
@@ -4373,12 +4019,15 @@ window.YusufMealAssistant = (function () {
     async generateBabyRecipes({ category }) {
       const st = getState();
       const prof = getBabyProfile();
-      if (prof.ageMonths < 6 && !st.BabyReadiness.confirmed) {
+      // Yas siniri onay kutusuyla asilamaz; 6 aydan sonra da onay gerekir
+      if (prof.ageMonths < 6 || !st.BabyReadiness.confirmed) {
         return {
           ok: true,
           result: {
             safetyBlocked: true,
-            guidance: `Yusuf şu an ${prof.ageMonths} aylık ${prof.remDays} günlük. Dünya Sağlık Örgütü ve pediatri rehberlerine göre ilk 6 ay yalnızca anne sütü/formül önerilir. Hekim onayıyla ek gıdaya geçtiyseniz yukarıdaki 'Ebeveyn Hazır Oluş Onayı' kutucuğunu işaretleyin.`
+            guidance: prof.ageMonths < 6
+              ? `Yusuf şu an ${prof.ageMonths} ay ${prof.remDays} günlük. İlk 6 ay yalnızca anne sütü (yokluğunda formül mama) önerilir; tarifler 6. ay dolunca açılır. Doktorunuz daha erken başlamanızı önerdiyse tarifleri doktorunuzdan alın.`
+              : "Tarif önerileri için yukarıdaki hazır oluş onayını işaretleyin."
           }
         };
       }
@@ -4386,8 +4035,16 @@ window.YusufMealAssistant = (function () {
       const prompt = `${prof.ageMonths} aylık bebek için ${category} kategorisinde 2 adet şekersiz, tuzsuz, püre/pütürlü uygun ek gıda tarifi ver. Daha önce denenenler: ${tried || "henüz yok"}. SADECE şu JSON formatında yanıt ver: {"safetyNote":"3 gün kuralına dikkat edin.","recipes":[{"title":"...","ageRange":"${prof.ageMonths}+ ay","texture":"Püre","prepMinutes":15,"shortDesc":"...","safetyTip":"...","ingredients":["..."],"steps":["..."]}]}`;
       const res = await callAiPrompt(prompt);
       if (!res.ok) return { ok: false, error: res.error };
+      const isSafe = r => window.YusufBabySafety.isRecipeSafeForBaby(r, prof.ageMonths);
+      const rejected = { ok: false, error: "Yanıtta 1 yaş altına uygun olmayan malzeme vardı, bu yüzden gösterilmedi. Tekrar deneyin." };
       const parsed = parseJsonBlock(res.answer);
-      if (parsed) return { ok: true, result: parsed };
+      if (parsed) {
+        const all = Array.isArray(parsed.recipes) ? parsed.recipes : [];
+        const safe = all.filter(isSafe);
+        if (all.length && !safe.length) return rejected;
+        return { ok: true, result: { ...parsed, recipes: safe } };
+      }
+      if (!isSafe({ shortDesc: res.answer })) return rejected;
       return {
         ok: true,
         result: {
@@ -4408,7 +4065,537 @@ window.YusufMealAssistant = (function () {
   };
 })();
 </script>
-<script id="yusuf-ai-hub-v86">eval(decodeURIComponent(escape(atob("CihmdW5jdGlvbiAoKSB7CiAgbGV0IGFpSHViTWFpblRhYiA9ICJ5dXN1ZiI7CiAgbGV0IGFpUGVyaW9kID0gNzsKICBsZXQgYWlMb2FkaW5nID0gZmFsc2U7CiAgbGV0IGFpTWVzc2FnZXMgPSBbXTsKCiAgbGV0IG1lYWxTdWJUYWIgPSAiZmFtaWx5IjsKICBsZXQgZmFtaWx5U3ViVmlldyA9ICJzdWdnZXN0IjsKICBsZXQgYmFieVN1YlZpZXcgPSAidHJhY2tlciI7CiAgbGV0IHNlbGVjdGVkSW5ncmVkaWVudHMgPSBbXTsKICBsZXQgc2VsZWN0ZWRNZWFsVHlwZSA9ICJmYXJrZXRtZXoiOwogIGxldCBzZWxlY3RlZEJ1ZGdldCA9ICJwcmF0aWsgdmUgZWtvbm9taWsiOwogIGxldCBmYW1pbHlMb2FkaW5nID0gZmFsc2U7CiAgbGV0IGZhbWlseUVycm9yID0gIiI7CiAgbGV0IGZhbWlseVJlc3VsdCA9IG51bGw7CgogIGxldCBiYWJ5Q2F0ZWdvcnlGaWx0ZXIgPSAiVMO8bcO8IjsKICBsZXQgYmFieUVkaXRpbmdJZCA9IG51bGw7CiAgbGV0IGJhYnlMb2FkaW5nID0gZmFsc2U7CiAgbGV0IGJhYnlFcnJvciA9ICIiOwogIGxldCBiYWJ5UmVzdWx0ID0gbnVsbDsKCiAgY29uc3QgUVVJQ0tfSU5HUkVESUVOVFMgPSBbCiAgICAiVGF2dWsiLCAiS8SxeW1hIiwgIll1bXVydGEiLCAiTWVyY2ltZWsiLCAiUGlyaW7DpyIsICJCdWxndXIiLAogICAgIlBhdGF0ZXMiLCAiRG9tYXRlcyIsICJCaWJlciIsICJLYWJhayIsICJJc3BhbmFrIiwgIllvxJ91cnQiLCAiTWFrYXJuYSIsICJOb2h1dCIKICBdOwogIGNvbnN0IEJBQllfQ0FURUdPUklFUyA9IFsiU2ViemUiLCAiTWV5dmUiLCAiVGFoxLFsIiwgIlByb3RlaW4iLCAiWW/En3VydC9Tw7x0IMOccsO8bsO8IiwgIkJha2xhZ2lsIl07CgogIGZ1bmN0aW9uIGVzYyhzKSB7CiAgICByZXR1cm4gU3RyaW5nKHMgfHwgIiIpCiAgICAgIC5yZXBsYWNlKC8mL2csICImYW1wOyIpCiAgICAgIC5yZXBsYWNlKC88L2csICImbHQ7IikKICAgICAgLnJlcGxhY2UoLz4vZywgIiZndDsiKQogICAgICAucmVwbGFjZSgvIi9nLCAiJnF1b3Q7IikucmVwbGFjZSgvJy9nLCAiJiMzOTsiKTsKICB9CgogIGZ1bmN0aW9uIGZvcm1hdEFpVGV4dChyYXcpIHsKICAgIHJldHVybiBlc2MocmF3KS5yZXBsYWNlKC9cKlwqKC4qPylcKlwqL2csICI8c3Ryb25nPiQxPC9zdHJvbmc+Iikuc3BsaXQoIlxuIikuam9pbigiPGJyPiIpOwogIH0KCiAgZnVuY3Rpb24gcmVuZGVyUmVjaXBlQ2FyZChyLCBzY29wZSwgaXNGYXYpIHsKICAgIGNvbnN0IHJKc29uID0gZXNjKEpTT04uc3RyaW5naWZ5KHIpKTsKICAgIGNvbnN0IGJnID0gc2NvcGUgPT09ICJiYWJ5IiA/ICIjZWVmNWYwIiA6ICIjZmRmNGU3IjsKICAgIGNvbnN0IGFjY2VudCA9IHNjb3BlID09PSAiYmFieSIgPyAiIzRjN2M1OSIgOiAiI2Q5NzczNiI7CiAgICBjb25zdCBpY29uID0gc2NvcGUgPT09ICJiYWJ5IiA/ICLwn6WjIiA6ICLwn42977iPIjsKICAgIHJldHVybiBgCiAgICAgIDxkaXYgc3R5bGU9ImJhY2tncm91bmQ6dmFyKC0tc3VyZmFjZSk7Ym9yZGVyOjFweCBzb2xpZCB2YXIoLS1ib3JkZXIpO2JvcmRlci1yYWRpdXM6MTZweDtwYWRkaW5nOjEycHg7bWFyZ2luLWJvdHRvbToxMHB4OyI+CiAgICAgICAgPGRpdiBzdHlsZT0id2lkdGg6MTAwJTtoZWlnaHQ6NTZweDtib3JkZXItcmFkaXVzOjEycHg7YmFja2dyb3VuZDoke2JnfTtkaXNwbGF5OmZsZXg7YWxpZ24taXRlbXM6Y2VudGVyO3BhZGRpbmc6MCAxMnB4O21hcmdpbi1ib3R0b206OHB4O2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTtnYXA6OXB4OyI+CiAgICAgICAgICA8c3BhbiBzdHlsZT0iZm9udC1zaXplOjI0cHg7bGluZS1oZWlnaHQ6MTsiPiR7aWNvbn08L3NwYW4+CiAgICAgICAgICA8ZGl2PgogICAgICAgICAgICA8ZGl2IHN0eWxlPSJmb250LXNpemU6MTBweDtmb250LXdlaWdodDo4MDA7dGV4dC10cmFuc2Zvcm06dXBwZXJjYXNlO2NvbG9yOiR7YWNjZW50fTsiPiR7c2NvcGUgPT09ICJiYWJ5IiA/ICJFayBHxLFkYSBUYXJpZmkiIDogIkV2IE11dGZhxJ/EsSBUYXJpZmkifTwvZGl2PgogICAgICAgICAgICA8ZGl2IHN0eWxlPSJmb250LXNpemU6MTFweDtjb2xvcjp2YXIoLS1tdXRlZCk7Ij5QcmF0aWsgSGF6xLFybMSxazwvZGl2PgogICAgICAgICAgPC9kaXY+CiAgICAgICAgPC9kaXY+CiAgICAgICAgPGRpdiBzdHlsZT0iZGlzcGxheTpmbGV4O2p1c3RpZnktY29udGVudDpzcGFjZS1iZXR3ZWVuO2FsaWduLWl0ZW1zOmZsZXgtc3RhcnQ7Z2FwOjhweDsiPgogICAgICAgICAgPGRpdj4KICAgICAgICAgICAgPGRpdiBzdHlsZT0iZm9udC1zaXplOjE0cHg7Zm9udC13ZWlnaHQ6ODAwO2NvbG9yOnZhcigtLXRleHQpOyI+JHtlc2Moci50aXRsZSl9PC9kaXY+CiAgICAgICAgICAgIDxkaXYgc3R5bGU9ImZvbnQtc2l6ZToxMXB4O2NvbG9yOnZhcigtLW11dGVkKTttYXJnaW4tdG9wOjJweDsiPgogICAgICAgICAgICAgIOKPse+4jyAke2VzYyhyLnByZXBNaW51dGVzIHx8IDIwKX0gZGsKICAgICAgICAgICAgICAke3IuY29zdExldmVsID8gYCDCtyDwn5KwICR7ZXNjKHIuY29zdExldmVsKX1gIDogIiJ9CiAgICAgICAgICAgICAgJHtyLmFnZVJhbmdlID8gYCDCtyDwn5G2ICR7ZXNjKHIuYWdlUmFuZ2UpfWAgOiAiIn0KICAgICAgICAgICAgICAke3IudGV4dHVyZSA/IGAgwrcg8J+lhCAke2VzYyhyLnRleHR1cmUpfWAgOiAiIn0KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIDxidXR0b24gdHlwZT0iYnV0dG9uIiBvbmNsaWNrPSd3aW5kb3cuYWlIdWJUb2dnbGVGYXY4NSgke3JKc29ufSwgIiR7c2NvcGV9IiknIHN0eWxlPSJib3JkZXI6MXB4IHNvbGlkIHZhcigtLWJvcmRlcik7YmFja2dyb3VuZDoke2lzRmF2ID8gInZhcigtLXJvc2UtYmcpIiA6ICJ2YXIoLS1zdXJmYWNlLXNvZnQpIn07Ym9yZGVyLXJhZGl1czo5OTlweDtwYWRkaW5nOjRweCA5cHg7Zm9udC1zaXplOjExcHg7Zm9udC13ZWlnaHQ6ODAwO2N1cnNvcjpwb2ludGVyOyI+CiAgICAgICAgICAgICR7aXNGYXYgPyAi4p2k77iPIEZhdm9yaWRlIiA6ICLwn6SNIEZhdm9yaWxlIn0KICAgICAgICAgIDwvYnV0dG9uPgogICAgICAgIDwvZGl2PgogICAgICAgIDxwIHN0eWxlPSJmb250LXNpemU6MTJweDtjb2xvcjp2YXIoLS10ZXh0KTttYXJnaW46NnB4IDA7bGluZS1oZWlnaHQ6MS40NTsiPiR7ZXNjKHIuc2hvcnREZXNjKX08L3A+CiAgICAgICAgJHtyLnNhZmV0eVRpcCA/IGA8ZGl2IHN0eWxlPSJwYWRkaW5nOjZweCA4cHg7Ym9yZGVyLXJhZGl1czoxMHB4O2JhY2tncm91bmQ6dmFyKC0tc2FnZS1iZyk7Zm9udC1zaXplOjExcHg7Y29sb3I6dmFyKC0tc2FnZSk7bWFyZ2luLWJvdHRvbTo3cHg7Ij7wn5uh77iPICR7ZXNjKHIuc2FmZXR5VGlwKX08L2Rpdj5gIDogIiJ9CiAgICAgICAgPGRpdiBzdHlsZT0iZm9udC1zaXplOjExLjVweDtmb250LXdlaWdodDo4MDA7Y29sb3I6dmFyKC0tdGV4dCk7bWFyZ2luLWJvdHRvbTozcHg7Ij5NYWx6ZW1lbGVyOjwvZGl2PgogICAgICAgIDx1bCBzdHlsZT0ibWFyZ2luOjAgMCA3cHggMTZweDtwYWRkaW5nOjA7Zm9udC1zaXplOjExLjVweDtjb2xvcjp2YXIoLS10ZXh0KTtsaW5lLWhlaWdodDoxLjQ7Ij4KICAgICAgICAgICR7KHIuaW5ncmVkaWVudHMgfHwgW10pLm1hcChpID0+IGA8bGk+JHtlc2MoaSl9PC9saT5gKS5qb2luKCIiKX0KICAgICAgICA8L3VsPgogICAgICAgIDxkaXYgc3R5bGU9ImZvbnQtc2l6ZToxMS41cHg7Zm9udC13ZWlnaHQ6ODAwO2NvbG9yOnZhcigtLXRleHQpO21hcmdpbi1ib3R0b206M3B4OyI+WWFwxLFsxLHFn8SxOjwvZGl2PgogICAgICAgIDxvbCBzdHlsZT0ibWFyZ2luOjA7cGFkZGluZy1sZWZ0OjE2cHg7Zm9udC1zaXplOjExLjVweDtjb2xvcjp2YXIoLS10ZXh0KTtsaW5lLWhlaWdodDoxLjQ7Ij4KICAgICAgICAgICR7KHIuc3RlcHMgfHwgW10pLm1hcChzID0+IGA8bGk+JHtlc2Mocyl9PC9saT5gKS5qb2luKCIiKX0KICAgICAgICA8L29sPgogICAgICA8L2Rpdj5gOwogIH0KCiAgZnVuY3Rpb24gcmVuZGVyWXVzdWZBaVNlY3Rpb24oKSB7CiAgICBjb25zdCBDb3JlID0gd2luZG93Lll1c3VmQ29yZTsKICAgIGNvbnN0IGN0eCA9IChDb3JlICYmIHR5cGVvZiBDb3JlLmJ1aWxkQWlDb250ZXh0UGF5bG9hZCA9PT0gImZ1bmN0aW9uIikgPyBDb3JlLmJ1aWxkQWlDb250ZXh0UGF5bG9hZCgpIDogbnVsbDsKICAgIGNvbnN0IHdpbiA9IGN0eCA/IChhaVBlcmlvZCA9PT0gMzAgPyBjdHgud2luZG93cy5sYXN0MzBEYXlzIDogY3R4LndpbmRvd3MubGFzdDdEYXlzKSA6IG51bGw7CiAgICBjb25zdCBwcmV2V2luID0gY3R4ID8gKGFpUGVyaW9kID09PSAzMCA/IGN0eC53aW5kb3dzLnByZXZpb3VzMzBEYXlzIDogY3R4LndpbmRvd3MucHJldmlvdXM3RGF5cykgOiBudWxsOwogICAgY29uc3QgcHJlc2V0cyA9IFsKICAgICAgIlNvbiA3IGfDvG5kZSB1eWt1IGTDvHplbmkgbmFzxLFsZMSxPyIsCiAgICAgICJFbiB1enVuIHV5a3UgaGFuZ2kgZ8O8bmTDvD8iLAogICAgICAiR2XDp2VuIGhhZnRheWEgZ8O2cmUgbmUgZGXEn2nFn3RpPyIsCiAgICAgICJCdWfDvG4gaGFuZ2kgYWt0aXZpdGVsZXJpIHlhcGFiaWxpcml6PyIKICAgIF07CgogICAgcmV0dXJuIGAKICAgICAgPGRpdiBjbGFzcz0ieWQtY2FyZCIgc3R5bGU9Im1hcmdpbi1ib3R0b206MTBweDtiYWNrZ3JvdW5kOnZhcigtLXN1cmZhY2UpOyI+CiAgICAgICAgPGRpdiBzdHlsZT0iZGlzcGxheTpncmlkO2dyaWQtdGVtcGxhdGUtY29sdW1uczoxZnIgMWZyO2dhcDo3cHg7Ij4KICAgICAgICAgIDxidXR0b24gdHlwZT0iYnV0dG9uIiBvbmNsaWNrPSJ3aW5kb3cuYWlIdWJSdW5QZXJpb2Q4NSg3KSIgc3R5bGU9InBhZGRpbmc6OHB4O2JvcmRlci1yYWRpdXM6MTJweDtib3JkZXI6MS41cHggc29saWQgIzZiNWI5NTtiYWNrZ3JvdW5kOiR7YWlQZXJpb2QgPT09IDcgPyAiIzZiNWI5NSIgOiAidmFyKC0tc3VyZmFjZS1zb2Z0KSJ9O2NvbG9yOiR7YWlQZXJpb2QgPT09IDcgPyAiI2ZmZiIgOiAidmFyKC0tdGV4dCkifTtmb250LXNpemU6MTEuNXB4O2ZvbnQtd2VpZ2h0OjgwMDtjdXJzb3I6cG9pbnRlcjsiPvCfk4ogU29uIDcgR8O8biBBbmFsaXppPC9idXR0b24+CiAgICAgICAgICA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgb25jbGljaz0id2luZG93LmFpSHViUnVuUGVyaW9kODUoMzApIiBzdHlsZT0icGFkZGluZzo4cHg7Ym9yZGVyLXJhZGl1czoxMnB4O2JvcmRlcjoxLjVweCBzb2xpZCAjNmI1Yjk1O2JhY2tncm91bmQ6JHthaVBlcmlvZCA9PT0gMzAgPyAiIzZiNWI5NSIgOiAidmFyKC0tc3VyZmFjZS1zb2Z0KSJ9O2NvbG9yOiR7YWlQZXJpb2QgPT09IDMwID8gIiNmZmYiIDogInZhcigtLXRleHQpIn07Zm9udC1zaXplOjExLjVweDtmb250LXdlaWdodDo4MDA7Y3Vyc29yOnBvaW50ZXI7Ij7wn5OFIFNvbiAzMCBHw7xuIEFuYWxpemk8L2J1dHRvbj4KICAgICAgICA8L2Rpdj4KICAgICAgICAke3dpbiA/IGAKICAgICAgICAgIDxkaXYgY2xhc3M9InlkLXN1bS1ncmlkIiBzdHlsZT0ibWFyZ2luLXRvcDo4cHg7Ij4KICAgICAgICAgICAgPGRpdiBjbGFzcz0ieWQtc3VtLWl0ZW0iIHN0eWxlPSJiYWNrZ3JvdW5kOnZhcigtLXN1cmZhY2UpO2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTsiPgogICAgICAgICAgICAgIDxzcGFuIGNsYXNzPSJ5ZC1zdW0tbGJsIj7wn5i0IE9ydC4gR8O8bmzDvGsgVXlrdTwvc3Bhbj4KICAgICAgICAgICAgICA8c3BhbiBjbGFzcz0ieWQtc3VtLXZhbCI+JHt3aW4uc2xlZXAuYXZnRGFpbHlNaW4gIT09IG51bGwgPyB3aW4uc2xlZXAuYXZnRGFpbHlNaW4gKyAiIGRrIiA6ICJWZXJpIHlvayJ9PC9zcGFuPgogICAgICAgICAgICAgIDxzcGFuIGNsYXNzPSJ5ZC1zdW0tc3ViIj7Dlm5jZWtpICR7YWlQZXJpb2R9IGfDvG46ICR7cHJldldpbiAmJiBwcmV2V2luLnNsZWVwLmF2Z0RhaWx5TWluICE9PSBudWxsID8gcHJldldpbi5zbGVlcC5hdmdEYWlseU1pbiArICIgZGsiIDogIuKAlCJ9PC9zcGFuPgogICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgPGRpdiBjbGFzcz0ieWQtc3VtLWl0ZW0iIHN0eWxlPSJiYWNrZ3JvdW5kOnZhcigtLXN1cmZhY2UpO2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTsiPgogICAgICAgICAgICAgIDxzcGFuIGNsYXNzPSJ5ZC1zdW0tbGJsIj7wn6SxIE9ydC4gQmVzbGVubWU8L3NwYW4+CiAgICAgICAgICAgICAgPHNwYW4gY2xhc3M9InlkLXN1bS12YWwiPiR7d2luLmZlZWRpbmcuYXZnRGFpbHlDb3VudCAhPT0gbnVsbCA/IHdpbi5mZWVkaW5nLmF2Z0RhaWx5Q291bnQgKyAiIMO2xJ/DvG4iIDogIlZlcmkgeW9rIn08L3NwYW4+CiAgICAgICAgICAgICAgPHNwYW4gY2xhc3M9InlkLXN1bS1zdWIiPkthecSxdGzEsSBnw7xuOiAke3dpbi5hY3RpdmVEYXlzfS8ke2FpUGVyaW9kfSAoJHt3aW4ubWlzc2luZ0RheXN9IGVrc2lrKTwvc3Bhbj4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICA8L2Rpdj4KICAgICAgICBgIDogIiJ9CiAgICAgIDwvZGl2PgoKICAgICAgPGRpdiBjbGFzcz0ieWQtY2FyZCI+CiAgICAgICAgPGRpdiBjbGFzcz0ieWQtc2VjLWhlYWQiPgogICAgICAgICAgPHNwYW4gY2xhc3M9InlkLXNlYy10aXRsZSI+8J+SrCBZdXN1ZidhIFNvcjwvc3Bhbj4KICAgICAgICAgICR7YWlNZXNzYWdlcy5sZW5ndGggPyBgPGJ1dHRvbiB0eXBlPSJidXR0b24iIG9uY2xpY2s9IndpbmRvdy5haUh1YkNsZWFyQ2hhdDg1KCkiIHN0eWxlPSJiYWNrZ3JvdW5kOm5vbmU7Ym9yZGVyOm5vbmU7Zm9udC1zaXplOjExcHg7Y29sb3I6dmFyKC0tbXV0ZWQpO2N1cnNvcjpwb2ludGVyOyI+VGVtaXpsZTwvYnV0dG9uPmAgOiAiIn0KICAgICAgICA8L2Rpdj4KICAgICAgICA8ZGl2IHN0eWxlPSJkaXNwbGF5OmZsZXg7ZmxleC13cmFwOndyYXA7Z2FwOjVweDttYXJnaW4tYm90dG9tOjlweDsiPgogICAgICAgICAgJHtwcmVzZXRzLm1hcChxID0+IGA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgb25jbGljaz0id2luZG93LmFpSHViQXNrODUoJyR7ZXNjKHEpfScpIiBzdHlsZT0iYm9yZGVyOjFweCBzb2xpZCB2YXIoLS1ib3JkZXIpO2JhY2tncm91bmQ6dmFyKC0tc3VyZmFjZS1zb2Z0KTtib3JkZXItcmFkaXVzOjk5OXB4O3BhZGRpbmc6NXB4IDEwcHg7Zm9udC1zaXplOjExcHg7Zm9udC13ZWlnaHQ6NzAwO2NvbG9yOnZhcigtLXRleHQpO2N1cnNvcjpwb2ludGVyO3RleHQtYWxpZ246bGVmdDsiPiR7ZXNjKHEpfTwvYnV0dG9uPmApLmpvaW4oIiIpfQogICAgICAgIDwvZGl2PgogICAgICAgIDxkaXYgc3R5bGU9ImRpc3BsYXk6ZmxleDtmbGV4LWRpcmVjdGlvbjpjb2x1bW47Z2FwOjdweDttYXgtaGVpZ2h0OjMwMHB4O292ZXJmbG93LXk6YXV0bzttYXJnaW4tYm90dG9tOjlweDsiPgogICAgICAgICAgJHthaU1lc3NhZ2VzLmxlbmd0aCA9PT0gMAogICAgICAgICAgICA/IGA8ZGl2IHN0eWxlPSJwYWRkaW5nOjlweCAxMXB4O2JvcmRlci1yYWRpdXM6MTJweDtiYWNrZ3JvdW5kOnZhcigtLXN1cmZhY2Utc29mdCk7Zm9udC1zaXplOjEycHg7Y29sb3I6dmFyKC0tbXV0ZWQpOyI+SGF6xLFyIHNvcnVsYXJkYW4gYmlyaW5pIHNlw6dpbiB2ZXlhIGtlbmRpIHNvcnVudXp1IHlhesSxbi48L2Rpdj5gCiAgICAgICAgICAgIDogYWlNZXNzYWdlcy5tYXAobSA9PiBgCiAgICAgICAgICAgICAgPGRpdiBzdHlsZT0icGFkZGluZzo5cHggMTFweDtib3JkZXItcmFkaXVzOjEycHg7YmFja2dyb3VuZDoke20ucm9sZSA9PT0gInVzZXIiID8gInZhcigtLWxhdmVuZGVyLWJnKSIgOiAobS5pc0Vycm9yID8gInZhcigtLXJvc2UtYmcpIiA6ICJ2YXIoLS1zdXJmYWNlLXNvZnQpIil9O2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTtmb250LXNpemU6MTJweDtsaW5lLWhlaWdodDoxLjQ1O2NvbG9yOiR7bS5pc0Vycm9yID8gInZhcigtLWNvcmFsKSIgOiAidmFyKC0tdGV4dCkifTsiPgogICAgICAgICAgICAgICAgPGRpdiBzdHlsZT0iZm9udC1zaXplOjEwcHg7Zm9udC13ZWlnaHQ6ODAwO21hcmdpbi1ib3R0b206MnB4O2NvbG9yOiR7bS5yb2xlID09PSAidXNlciIgPyAiIzZiNWI5NSIgOiAiIzRjN2M1OSJ9OyI+JHttLnJvbGUgPT09ICJ1c2VyIiA/ICJTaXoiIDogIuKcqCBZdXN1ZiBBSSJ9PC9kaXY+CiAgICAgICAgICAgICAgICA8ZGl2PiR7Zm9ybWF0QWlUZXh0KG0udGV4dCl9PC9kaXY+CiAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgIGApLmpvaW4oIiIpfQogICAgICAgICAgJHthaUxvYWRpbmcgPyBgPGRpdiBzdHlsZT0icGFkZGluZzo5cHggMTFweDtib3JkZXItcmFkaXVzOjEycHg7YmFja2dyb3VuZDp2YXIoLS1zdXJmYWNlLXNvZnQpO2ZvbnQtc2l6ZToxMnB4O2NvbG9yOiM2YjViOTU7Zm9udC13ZWlnaHQ6NzAwOyI+4o+zIEthecSxdGxhciBpbmNlbGVuaXlvci4uLjwvZGl2PmAgOiAiIn0KICAgICAgICA8L2Rpdj4KICAgICAgICA8Zm9ybSBvbnN1Ym1pdD0id2luZG93LmFpSHViU3VibWl0Rm9ybTg1KGV2ZW50KSIgc3R5bGU9ImRpc3BsYXk6ZmxleDtnYXA6NnB4OyI+CiAgICAgICAgICA8aW5wdXQgdHlwZT0idGV4dCIgaWQ9ImFpLWh1Yi1pbnB1dC04NSIgc3R5bGU9ImNvbG9yOnZhcigtLXRleHQpOyIgcGxhY2Vob2xkZXI9IlNvcnVudXp1IHlhesSxbi4uLiIgc3R5bGU9ImZsZXg6MTtwYWRkaW5nOjlweCAxMXB4O2JvcmRlci1yYWRpdXM6MTJweDtib3JkZXI6MXB4IHNvbGlkIHZhcigtLWJvcmRlcik7YmFja2dyb3VuZDp2YXIoLS1zdXJmYWNlLXNvZnQpO2ZvbnQtc2l6ZToxMnB4OyIgJHthaUxvYWRpbmcgPyAiZGlzYWJsZWQiIDogIiJ9PgogICAgICAgICAgPGJ1dHRvbiB0eXBlPSJzdWJtaXQiIHN0eWxlPSJwYWRkaW5nOjlweCAxNHB4O2JvcmRlcjpub25lO2JvcmRlci1yYWRpdXM6MTJweDtiYWNrZ3JvdW5kOiM2YjViOTU7Y29sb3I6I2ZmZjtmb250LXdlaWdodDo4MDA7Zm9udC1zaXplOjEycHg7Y3Vyc29yOnBvaW50ZXI7IiAke2FpTG9hZGluZyA/ICJkaXNhYmxlZCIgOiAiIn0+U29yPC9idXR0b24+CiAgICAgICAgPC9mb3JtPgogICAgICA8L2Rpdj5gOwogIH0KCiAgZnVuY3Rpb24gcmVuZGVyTWVhbFNlY3Rpb24oKSB7CiAgICBjb25zdCBNZWFsID0gd2luZG93Lll1c3VmTWVhbEFzc2lzdGFudDsKICAgIGlmICghTWVhbCkgewogICAgICByZXR1cm4gYDxkaXYgY2xhc3M9InlkLWNhcmQiIHN0eWxlPSJmb250LXNpemU6MTIuNXB4O2NvbG9yOnZhcigtLW11dGVkKTsiPlllbWVrIGFzaXN0YW7EsSBoYXrEsXJsYW7EsXlvciwgc2F5ZmF5xLEgeWVuaWxleWlwIHRla3JhciBkZW5leWluLjwvZGl2PmA7CiAgICB9CiAgICBjb25zdCBzdCA9IE1lYWwuZ2V0U3RhdGUoKTsKCiAgICByZXR1cm4gYAogICAgICA8ZGl2IHN0eWxlPSJkaXNwbGF5OmdyaWQ7Z3JpZC10ZW1wbGF0ZS1jb2x1bW5zOjFmciAxZnI7Z2FwOjZweDttYXJnaW4tYm90dG9tOjEwcHg7Ij4KICAgICAgICA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgb25jbGljaz0id2luZG93LmFpSHViU2V0TWVhbFN1Yjg1KCdmYW1pbHknKSIgc3R5bGU9InBhZGRpbmc6OHB4O2JvcmRlci1yYWRpdXM6MTJweDtib3JkZXI6MS41cHggc29saWQgI2Q5NzczNjtiYWNrZ3JvdW5kOiR7bWVhbFN1YlRhYiA9PT0gImZhbWlseSIgPyAiI2Q5NzczNiIgOiAidmFyKC0tc3VyZmFjZS1zb2Z0KSJ9O2NvbG9yOiR7bWVhbFN1YlRhYiA9PT0gImZhbWlseSIgPyAiI2ZmZiIgOiAidmFyKC0tdGV4dCkifTtmb250LXNpemU6MTEuNXB4O2ZvbnQtd2VpZ2h0OjgwMDtjdXJzb3I6cG9pbnRlcjsiPvCfjb3vuI8gQWlsZSBZZW1la2xlcmk8L2J1dHRvbj4KICAgICAgICA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgb25jbGljaz0id2luZG93LmFpSHViU2V0TWVhbFN1Yjg1KCdiYWJ5JykiIHN0eWxlPSJwYWRkaW5nOjhweDtib3JkZXItcmFkaXVzOjEycHg7Ym9yZGVyOjEuNXB4IHNvbGlkICM0YzdjNTk7YmFja2dyb3VuZDoke21lYWxTdWJUYWIgPT09ICJiYWJ5IiA/ICIjNGM3YzU5IiA6ICJ2YXIoLS1zdXJmYWNlLXNvZnQpIn07Y29sb3I6JHttZWFsU3ViVGFiID09PSAiYmFieSIgPyAiI2ZmZiIgOiAidmFyKC0tdGV4dCkifTtmb250LXNpemU6MTEuNXB4O2ZvbnQtd2VpZ2h0OjgwMDtjdXJzb3I6cG9pbnRlcjsiPvCfkbYgWXVzdWYndW4gQmVzbGVubWVzaTwvYnV0dG9uPgogICAgICA8L2Rpdj4KICAgICAgJHttZWFsU3ViVGFiID09PSAiZmFtaWx5IiA/IHJlbmRlckZhbWlseUJvZHkoc3QpIDogcmVuZGVyQmFieUJvZHkoc3QpfQogICAgYDsKICB9CgogIGZ1bmN0aW9uIHJlbmRlckZhbWlseUJvZHkoc3QpIHsKICAgIGNvbnN0IGZhdnMgPSBzdC5TYXZlZFJlY2lwZXMuZmlsdGVyKHIgPT4gci5zY29wZSA9PT0gImZhbWlseSIpOwogICAgY29uc3QgcHJlZnMgPSBzdC5GYW1pbHlNZWFsUHJlZmVyZW5jZXM7CiAgICByZXR1cm4gYAogICAgICA8ZGl2IHN0eWxlPSJkaXNwbGF5OmZsZXg7Z2FwOjVweDttYXJnaW4tYm90dG9tOjlweDtvdmVyZmxvdy14OmF1dG87Ij4KICAgICAgICA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgb25jbGljaz0id2luZG93LmFpSHViU2V0RmFtaWx5Vmlldzg1KCdzdWdnZXN0JykiIHN0eWxlPSJwYWRkaW5nOjVweCAxMHB4O2JvcmRlci1yYWRpdXM6OTk5cHg7Ym9yZGVyOjFweCBzb2xpZCAjZDk3NzM2O2JhY2tncm91bmQ6JHtmYW1pbHlTdWJWaWV3ID09PSAic3VnZ2VzdCIgPyAiI2Q5NzczNiIgOiAidmFyKC0tc3VyZmFjZS1zb2Z0KSJ9O2NvbG9yOiR7ZmFtaWx5U3ViVmlldyA9PT0gInN1Z2dlc3QiID8gIiNmZmYiIDogInZhcigtLXRleHQpIn07Zm9udC1zaXplOjExcHg7Zm9udC13ZWlnaHQ6ODAwO3doaXRlLXNwYWNlOm5vd3JhcDtjdXJzb3I6cG9pbnRlcjsiPuKcqCBUYXJpZiDDlm5lcjwvYnV0dG9uPgogICAgICAgIDxidXR0b24gdHlwZT0iYnV0dG9uIiBvbmNsaWNrPSJ3aW5kb3cuYWlIdWJTZXRGYW1pbHlWaWV3ODUoJ3dlZWtseScpIiBzdHlsZT0icGFkZGluZzo1cHggMTBweDtib3JkZXItcmFkaXVzOjk5OXB4O2JvcmRlcjoxcHggc29saWQgI2Q5NzczNjtiYWNrZ3JvdW5kOiR7ZmFtaWx5U3ViVmlldyA9PT0gIndlZWtseSIgPyAiI2Q5NzczNiIgOiAidmFyKC0tc3VyZmFjZS1zb2Z0KSJ9O2NvbG9yOiR7ZmFtaWx5U3ViVmlldyA9PT0gIndlZWtseSIgPyAiI2ZmZiIgOiAidmFyKC0tdGV4dCkifTtmb250LXNpemU6MTFweDtmb250LXdlaWdodDo4MDA7d2hpdGUtc3BhY2U6bm93cmFwO2N1cnNvcjpwb2ludGVyOyI+8J+ThSBIYWZ0YWzEsWsgKCR7c3QuV2Vla2x5TWVhbFBsYW5zLmxlbmd0aH0pPC9idXR0b24+CiAgICAgICAgPGJ1dHRvbiB0eXBlPSJidXR0b24iIG9uY2xpY2s9IndpbmRvdy5haUh1YlNldEZhbWlseVZpZXc4NSgnZmF2b3JpdGVzJykiIHN0eWxlPSJwYWRkaW5nOjVweCAxMHB4O2JvcmRlci1yYWRpdXM6OTk5cHg7Ym9yZGVyOjFweCBzb2xpZCAjZDk3NzM2O2JhY2tncm91bmQ6JHtmYW1pbHlTdWJWaWV3ID09PSAiZmF2b3JpdGVzIiA/ICIjZDk3NzM2IiA6ICJ2YXIoLS1zdXJmYWNlLXNvZnQpIn07Y29sb3I6JHtmYW1pbHlTdWJWaWV3ID09PSAiZmF2b3JpdGVzIiA/ICIjZmZmIiA6ICJ2YXIoLS10ZXh0KSJ9O2ZvbnQtc2l6ZToxMXB4O2ZvbnQtd2VpZ2h0OjgwMDt3aGl0ZS1zcGFjZTpub3dyYXA7Y3Vyc29yOnBvaW50ZXI7Ij7inaTvuI8gRmF2b3JpbGVyICgke2ZhdnMubGVuZ3RofSk8L2J1dHRvbj4KICAgICAgICA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgb25jbGljaz0id2luZG93LmFpSHViU2V0RmFtaWx5Vmlldzg1KCdwcmVmcycpIiBzdHlsZT0icGFkZGluZzo1cHggMTBweDtib3JkZXItcmFkaXVzOjk5OXB4O2JvcmRlcjoxcHggc29saWQgI2Q5NzczNjtiYWNrZ3JvdW5kOiR7ZmFtaWx5U3ViVmlldyA9PT0gInByZWZzIiA/ICIjZDk3NzM2IiA6ICJ2YXIoLS1zdXJmYWNlLXNvZnQpIn07Y29sb3I6JHtmYW1pbHlTdWJWaWV3ID09PSAicHJlZnMiID8gIiNmZmYiIDogInZhcigtLXRleHQpIn07Zm9udC1zaXplOjExcHg7Zm9udC13ZWlnaHQ6ODAwO3doaXRlLXNwYWNlOm5vd3JhcDtjdXJzb3I6cG9pbnRlcjsiPuKame+4jyBUZXJjaWhsZXI8L2J1dHRvbj4KICAgICAgPC9kaXY+CgogICAgICAke2ZhbWlseVN1YlZpZXcgPT09ICJwcmVmcyIgPyBgCiAgICAgICAgPGRpdiBjbGFzcz0ieWQtY2FyZCI+CiAgICAgICAgICA8ZGl2IHN0eWxlPSJmb250LXNpemU6MTNweDtmb250LXdlaWdodDo4MDA7bWFyZ2luLWJvdHRvbTo3cHg7Ij7impnvuI8gQWlsZSBCZXNsZW5tZSBUZXJjaWhsZXJpPC9kaXY+CiAgICAgICAgICA8aW5wdXQgaWQ9Im1lYWwtcHJlZi1hbGxlcmdpZXMiIHZhbHVlPSIke2VzYyhwcmVmcy5hbGxlcmdpZXMpfSIgcGxhY2Vob2xkZXI9IkFsZXJqaWxlciAow7ZybjogY2V2aXosIGxha3RveikiIHN0eWxlPSJ3aWR0aDoxMDAlO3BhZGRpbmc6OHB4O2JvcmRlci1yYWRpdXM6MTBweDtib3JkZXI6MXB4IHNvbGlkIHZhcigtLWJvcmRlcik7bWFyZ2luLWJvdHRvbTo3cHg7Zm9udC1zaXplOjEycHg7Ij4KICAgICAgICAgIDxpbnB1dCBpZD0ibWVhbC1wcmVmLWRpZXQiIHZhbHVlPSIke2VzYyhwcmVmcy5kaWV0YXJ5UmVzdHJpY3Rpb25zKX0iIHBsYWNlaG9sZGVyPSJLxLFzxLF0bGFtYWxhciAow7ZybjogYXogdHV6bHUsIGdsdXRlbnNpeikiIHN0eWxlPSJ3aWR0aDoxMDAlO3BhZGRpbmc6OHB4O2JvcmRlci1yYWRpdXM6MTBweDtib3JkZXI6MXB4IHNvbGlkIHZhcigtLWJvcmRlcik7bWFyZ2luLWJvdHRvbTo3cHg7Zm9udC1zaXplOjEycHg7Ij4KICAgICAgICAgIDxpbnB1dCBpZD0ibWVhbC1wcmVmLWRpc2xpa2UiIHZhbHVlPSIke2VzYyhwcmVmcy5kaXNsaWtlZEluZ3JlZGllbnRzKX0iIHBsYWNlaG9sZGVyPSJTZXZpbG1leWVubGVyICjDtnJuOiBiYW15YSwga2VyZXZpeikiIHN0eWxlPSJ3aWR0aDoxMDAlO3BhZGRpbmc6OHB4O2JvcmRlci1yYWRpdXM6MTBweDtib3JkZXI6MXB4IHNvbGlkIHZhcigtLWJvcmRlcik7bWFyZ2luLWJvdHRvbTo3cHg7Zm9udC1zaXplOjEycHg7Ij4KICAgICAgICAgIDxzZWxlY3QgaWQ9Im1lYWwtcHJlZi1zdHlsZSIgc3R5bGU9IndpZHRoOjEwMCU7cGFkZGluZzo4cHg7Ym9yZGVyLXJhZGl1czoxMHB4O2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTttYXJnaW4tYm90dG9tOjlweDtmb250LXNpemU6MTJweDsiPgogICAgICAgICAgICA8b3B0aW9uIHZhbHVlPSJwcmF0aWsgdmUgZWtvbm9taWsiICR7cHJlZnMucHJlZmVycmVkU3R5bGUgPT09ICJwcmF0aWsgdmUgZWtvbm9taWsiID8gInNlbGVjdGVkIiA6ICIifT5QcmF0aWsgdmUgRWtvbm9taWs8L29wdGlvbj4KICAgICAgICAgICAgPG9wdGlvbiB2YWx1ZT0iaMSxemzEsSAoMjAgZGsgYWx0xLEpIiAke3ByZWZzLnByZWZlcnJlZFN0eWxlID09PSAiaMSxemzEsSAoMjAgZGsgYWx0xLEpIiA/ICJzZWxlY3RlZCIgOiAiIn0+w4dvayBIxLF6bMSxICgyMCBkayBhbHTEsSk8L29wdGlvbj4KICAgICAgICAgICAgPG9wdGlvbiB2YWx1ZT0iZ2VsZW5la3NlbCBldiB5ZW1lxJ9pIiAke3ByZWZzLnByZWZlcnJlZFN0eWxlID09PSAiZ2VsZW5la3NlbCBldiB5ZW1lxJ9pIiA/ICJzZWxlY3RlZCIgOiAiIn0+R2VsZW5la3NlbCBFdiBZZW1lxJ9pPC9vcHRpb24+CiAgICAgICAgICA8L3NlbGVjdD4KICAgICAgICAgIDxidXR0b24gdHlwZT0iYnV0dG9uIiBvbmNsaWNrPSJ3aW5kb3cuYWlIdWJTYXZlUHJlZnM4NSgpIiBzdHlsZT0id2lkdGg6MTAwJTtwYWRkaW5nOjlweDtib3JkZXI6bm9uZTtib3JkZXItcmFkaXVzOjEycHg7YmFja2dyb3VuZDojNGM3YzU5O2NvbG9yOiNmZmY7Zm9udC13ZWlnaHQ6ODAwO2ZvbnQtc2l6ZToxMnB4O2N1cnNvcjpwb2ludGVyOyI+S2F5ZGV0PC9idXR0b24+CiAgICAgICAgPC9kaXY+CiAgICAgIGAgOiAiIn0KCiAgICAgICR7ZmFtaWx5U3ViVmlldyA9PT0gImZhdm9yaXRlcyIgPyBgCiAgICAgICAgPGRpdj4ke2ZhdnMubGVuZ3RoID09PSAwID8gYDxkaXYgY2xhc3M9InlkLWNhcmQiIHN0eWxlPSJmb250LXNpemU6MTJweDtjb2xvcjp2YXIoLS1tdXRlZCk7Ij5IZW7DvHogZmF2b3JpIHRhcmlmIGVrbGVubWVkaS48L2Rpdj5gIDogZmF2cy5tYXAociA9PiByZW5kZXJSZWNpcGVDYXJkKHIsICJmYW1pbHkiLCB0cnVlKSkuam9pbigiIil9PC9kaXY+CiAgICAgIGAgOiAiIn0KCiAgICAgICR7ZmFtaWx5U3ViVmlldyA9PT0gIndlZWtseSIgPyBgCiAgICAgICAgPGRpdiBjbGFzcz0ieWQtY2FyZCIgc3R5bGU9Im1hcmdpbi1ib3R0b206OXB4OyI+CiAgICAgICAgICA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgb25jbGljaz0id2luZG93LmFpSHViUnVuRmFtaWx5ODUoJ0hhZnRhbMSxayB5ZW1layBtZW7DvHPDvCBoYXrEsXJsYScpIiBzdHlsZT0id2lkdGg6MTAwJTtwYWRkaW5nOjlweDtib3JkZXI6bm9uZTtib3JkZXItcmFkaXVzOjEycHg7YmFja2dyb3VuZDojZDk3NzM2O2NvbG9yOiNmZmY7Zm9udC13ZWlnaHQ6ODAwO2ZvbnQtc2l6ZToxMnB4O2N1cnNvcjpwb2ludGVyOyIgJHtmYW1pbHlMb2FkaW5nID8gImRpc2FibGVkIiA6ICIifT4KICAgICAgICAgICAgJHtmYW1pbHlMb2FkaW5nID8gIuKPsyBNZW7DvCBIYXrEsXJsYW7EsXlvci4uLiIgOiAi4pyoIFllbmkgNyBHw7xubMO8ayBNZW7DvCBPbHXFn3R1ciJ9CiAgICAgICAgICA8L2J1dHRvbj4KICAgICAgICA8L2Rpdj4KICAgICAgICAke3N0LldlZWtseU1lYWxQbGFucy5tYXAocGxhbiA9PiBgCiAgICAgICAgICA8ZGl2IGNsYXNzPSJ5ZC1jYXJkIiBzdHlsZT0ibWFyZ2luLWJvdHRvbTo5cHg7Ij4KICAgICAgICAgICAgPGRpdiBzdHlsZT0iZGlzcGxheTpmbGV4O2p1c3RpZnktY29udGVudDpzcGFjZS1iZXR3ZWVuO2FsaWduLWl0ZW1zOmNlbnRlcjttYXJnaW4tYm90dG9tOjZweDsiPgogICAgICAgICAgICAgIDxzdHJvbmcgc3R5bGU9ImZvbnQtc2l6ZToxMi41cHg7Ij4ke2VzYyhwbGFuLm5vdGUpfSAoJHtlc2MocGxhbi5jcmVhdGVkQXQuc2xpY2UoMCwgMTApKX0pPC9zdHJvbmc+CiAgICAgICAgICAgICAgPGJ1dHRvbiB0eXBlPSJidXR0b24iIG9uY2xpY2s9IndpbmRvdy5haUh1YkRlbGV0ZVBsYW44NSgnJHtwbGFuLmlkfScpIiBzdHlsZT0iYm9yZGVyOm5vbmU7YmFja2dyb3VuZDp2YXIoLS1yb3NlLWJnKTtjb2xvcjp2YXIoLS1jb3JhbCk7Ym9yZGVyLXJhZGl1czo4cHg7cGFkZGluZzozcHggN3B4O2ZvbnQtc2l6ZToxMC41cHg7Zm9udC13ZWlnaHQ6NzAwO2N1cnNvcjpwb2ludGVyOyI+U2lsPC9idXR0b24+CiAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICAkeyhwbGFuLmRheXMgfHwgW10pLm1hcChkID0+IGAKICAgICAgICAgICAgICA8ZGl2IHN0eWxlPSJwYWRkaW5nOjZweCA4cHg7Ym9yZGVyLXJhZGl1czoxMHB4O2JhY2tncm91bmQ6dmFyKC0tc3VyZmFjZS1zb2Z0KTtib3JkZXI6MXB4IHNvbGlkIHZhcigtLWJvcmRlcik7bWFyZ2luLWJvdHRvbTo1cHg7Zm9udC1zaXplOjExLjVweDsiPgogICAgICAgICAgICAgICAgPGRpdiBzdHlsZT0iZm9udC13ZWlnaHQ6ODAwO2NvbG9yOiNkOTc3MzY7Ij4ke2VzYyhkLmRheSl9PC9kaXY+CiAgICAgICAgICAgICAgICA8ZGl2PvCfjIUgJHtlc2MoZC5icmVha2Zhc3QpfTwvZGl2PgogICAgICAgICAgICAgICAgPGRpdj7imIDvuI8gJHtlc2MoZC5sdW5jaCl9PC9kaXY+CiAgICAgICAgICAgICAgICA8ZGl2PvCfjJkgJHtlc2MoZC5kaW5uZXIpfTwvZGl2PgogICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICBgKS5qb2luKCIiKX0KICAgICAgICAgIDwvZGl2PgogICAgICAgIGApLmpvaW4oIiIpfQogICAgICBgIDogIiJ9CgogICAgICAke2ZhbWlseVN1YlZpZXcgPT09ICJzdWdnZXN0IiA/IGAKICAgICAgICA8ZGl2IGNsYXNzPSJ5ZC1jYXJkIiBzdHlsZT0ibWFyZ2luLWJvdHRvbTo5cHg7Ij4KICAgICAgICAgIDxkaXYgc3R5bGU9ImRpc3BsYXk6ZmxleDtmbGV4LXdyYXA6d3JhcDtnYXA6NHB4O21hcmdpbi1ib3R0b206N3B4OyI+CiAgICAgICAgICAgICR7UVVJQ0tfSU5HUkVESUVOVFMubWFwKGluZyA9PiB7CiAgICAgICAgICAgICAgY29uc3QgYWN0aXZlID0gc2VsZWN0ZWRJbmdyZWRpZW50cy5pbmNsdWRlcyhpbmcpOwogICAgICAgICAgICAgIHJldHVybiBgPGJ1dHRvbiB0eXBlPSJidXR0b24iIG9uY2xpY2s9IndpbmRvdy5haUh1YlRvZ2dsZUluZzg1KCcke2luZ30nKSIgc3R5bGU9InBhZGRpbmc6NHB4IDhweDtib3JkZXItcmFkaXVzOjk5OXB4O2JvcmRlcjoxcHggc29saWQgJHthY3RpdmUgPyAiIzRjN2M1OSIgOiAiI2U2ZGZkNSJ9O2JhY2tncm91bmQ6JHthY3RpdmUgPyAidmFyKC0tc2FnZS1iZykiIDogInZhcigtLXN1cmZhY2Utc29mdCkifTtmb250LXNpemU6MTFweDtmb250LXdlaWdodDo3MDA7Y29sb3I6JHthY3RpdmUgPyAidmFyKC0tc2FnZSkiIDogInZhcigtLXRleHQpIn07Y3Vyc29yOnBvaW50ZXI7Ij4ke2FjdGl2ZSA/ICLinJMgIiA6ICIrICJ9JHtpbmd9PC9idXR0b24+YDsKICAgICAgICAgICAgfSkuam9pbigiIil9CiAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIDxkaXYgc3R5bGU9ImRpc3BsYXk6ZmxleDtnYXA6NXB4O21hcmdpbi1ib3R0b206N3B4OyI+CiAgICAgICAgICAgIDxpbnB1dCBpZD0ibWVhbC1jdXN0b20taW5nIiBwbGFjZWhvbGRlcj0iTWFsemVtZSBla2xlICjDtnI6IG1hbnRhciwga2HFn2FyKS4uLiIgc3R5bGU9ImZsZXg6MTtwYWRkaW5nOjhweDtib3JkZXItcmFkaXVzOjEwcHg7Ym9yZGVyOjFweCBzb2xpZCB2YXIoLS1ib3JkZXIpO2ZvbnQtc2l6ZToxMS41cHg7Ij4KICAgICAgICAgICAgPGJ1dHRvbiB0eXBlPSJidXR0b24iIG9uY2xpY2s9IndpbmRvdy5haUh1YkFkZEN1c3RvbUluZzg1KCkiIHN0eWxlPSJwYWRkaW5nOjhweCAxMHB4O2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTtib3JkZXItcmFkaXVzOjEwcHg7YmFja2dyb3VuZDp2YXIoLS1zdXJmYWNlLXNvZnQpO2ZvbnQtd2VpZ2h0OjgwMDtmb250LXNpemU6MTEuNXB4O2N1cnNvcjpwb2ludGVyOyI+RWtsZTwvYnV0dG9uPgogICAgICAgICAgPC9kaXY+CiAgICAgICAgICAke3NlbGVjdGVkSW5ncmVkaWVudHMubGVuZ3RoID8gYDxkaXYgc3R5bGU9ImZvbnQtc2l6ZToxMXB4O2NvbG9yOiM0YzdjNTk7Zm9udC13ZWlnaHQ6NzAwO21hcmdpbi1ib3R0b206N3B4OyI+U2XDp2lsaTogJHtlc2Moc2VsZWN0ZWRJbmdyZWRpZW50cy5qb2luKCIsICIpKX0gPGJ1dHRvbiB0eXBlPSJidXR0b24iIG9uY2xpY2s9IndpbmRvdy5haUh1YkNsZWFySW5nODUoKSIgc3R5bGU9ImJvcmRlcjpub25lO2JhY2tncm91bmQ6bm9uZTtjb2xvcjp2YXIoLS1jb3JhbCk7Zm9udC1zaXplOjEwLjVweDtjdXJzb3I6cG9pbnRlcjsiPihUZW1pemxlKTwvYnV0dG9uPjwvZGl2PmAgOiAiIn0KICAgICAgICAgIDxkaXYgc3R5bGU9ImRpc3BsYXk6Z3JpZDtncmlkLXRlbXBsYXRlLWNvbHVtbnM6MWZyIDFmcjtnYXA6NXB4O21hcmdpbi1ib3R0b206N3B4OyI+CiAgICAgICAgICAgIDxzZWxlY3QgaWQ9Im1lYWwtdHlwZS1zZWwiIG9uY2hhbmdlPSJ3aW5kb3cuYWlIdWJDaGFuZ2VGaWx0ZXI4NSgpIiBzdHlsZT0icGFkZGluZzo3cHg7Ym9yZGVyLXJhZGl1czoxMHB4O2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTtmb250LXNpemU6MTEuNXB4OyI+CiAgICAgICAgICAgICAgPG9wdGlvbiB2YWx1ZT0iZmFya2V0bWV6IiAke3NlbGVjdGVkTWVhbFR5cGUgPT09ICJmYXJrZXRtZXoiID8gInNlbGVjdGVkIiA6ICIifT7DlsSfw7xuOiBUw7xtw7w8L29wdGlvbj4KICAgICAgICAgICAgICA8b3B0aW9uIHZhbHVlPSJrYWh2YWx0aSIgJHtzZWxlY3RlZE1lYWxUeXBlID09PSAia2FodmFsdGkiID8gInNlbGVjdGVkIiA6ICIifT5LYWh2YWx0xLE8L29wdGlvbj4KICAgICAgICAgICAgICA8b3B0aW9uIHZhbHVlPSJvZ2xlIiAke3NlbGVjdGVkTWVhbFR5cGUgPT09ICJvZ2xlIiA/ICJzZWxlY3RlZCIgOiAiIn0+w5bEn2xlPC9vcHRpb24+CiAgICAgICAgICAgICAgPG9wdGlvbiB2YWx1ZT0iYWtzYW0iICR7c2VsZWN0ZWRNZWFsVHlwZSA9PT0gImFrc2FtIiA/ICJzZWxlY3RlZCIgOiAiIn0+QWvFn2FtPC9vcHRpb24+CiAgICAgICAgICAgIDwvc2VsZWN0PgogICAgICAgICAgICA8c2VsZWN0IGlkPSJtZWFsLWJ1ZGdldC1zZWwiIG9uY2hhbmdlPSJ3aW5kb3cuYWlIdWJDaGFuZ2VGaWx0ZXI4NSgpIiBzdHlsZT0icGFkZGluZzo3cHg7Ym9yZGVyLXJhZGl1czoxMHB4O2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTtmb250LXNpemU6MTEuNXB4OyI+CiAgICAgICAgICAgICAgPG9wdGlvbiB2YWx1ZT0icHJhdGlrIHZlIGVrb25vbWlrIiAke3NlbGVjdGVkQnVkZ2V0ID09PSAicHJhdGlrIHZlIGVrb25vbWlrIiA/ICJzZWxlY3RlZCIgOiAiIn0+UHJhdGlrICZhbXA7IEVrb25vbWlrPC9vcHRpb24+CiAgICAgICAgICAgICAgPG9wdGlvbiB2YWx1ZT0iZWtvbm9taWsiICR7c2VsZWN0ZWRCdWRnZXQgPT09ICJla29ub21payIgPyAic2VsZWN0ZWQiIDogIiJ9PkVrb25vbWlrPC9vcHRpb24+CiAgICAgICAgICAgICAgPG9wdGlvbiB2YWx1ZT0icHJhdGlrIiAke3NlbGVjdGVkQnVkZ2V0ID09PSAicHJhdGlrIiA/ICJzZWxlY3RlZCIgOiAiIn0+w4dvayBQcmF0aWs8L29wdGlvbj4KICAgICAgICAgICAgPC9zZWxlY3Q+CiAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIDxkaXYgc3R5bGU9ImRpc3BsYXk6Z3JpZDtncmlkLXRlbXBsYXRlLWNvbHVtbnM6MWZyIDFmcjtnYXA6NXB4OyI+CiAgICAgICAgICAgIDxidXR0b24gdHlwZT0iYnV0dG9uIiBvbmNsaWNrPSJ3aW5kb3cuYWlIdWJSdW5GYW1pbHk4NSgnQnVnw7xuIG5lIHBpxZ9pcnNlbT8nKSIgc3R5bGU9InBhZGRpbmc6OXB4O2JvcmRlcjpub25lO2JvcmRlci1yYWRpdXM6MTJweDtiYWNrZ3JvdW5kOiNkOTc3MzY7Y29sb3I6I2ZmZjtmb250LXdlaWdodDo4MDA7Zm9udC1zaXplOjExLjVweDtjdXJzb3I6cG9pbnRlcjsiICR7ZmFtaWx5TG9hZGluZyA/ICJkaXNhYmxlZCIgOiAiIn0+8J+lmCBCdWfDvG4gTmUgUGnFn2lyc2VtPzwvYnV0dG9uPgogICAgICAgICAgICA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgb25jbGljaz0id2luZG93LmFpSHViUnVuRmFtaWx5ODUoJ0V2ZGVraSBtYWx6ZW1lbGVybGUgeWVtZWsgw7ZuZXInKSIgc3R5bGU9InBhZGRpbmc6OXB4O2JvcmRlcjpub25lO2JvcmRlci1yYWRpdXM6MTJweDtiYWNrZ3JvdW5kOiM0YzdjNTk7Y29sb3I6I2ZmZjtmb250LXdlaWdodDo4MDA7Zm9udC1zaXplOjExLjVweDtjdXJzb3I6cG9pbnRlcjsiICR7ZmFtaWx5TG9hZGluZyA/ICJkaXNhYmxlZCIgOiAiIn0+8J+nuiBNYWx6ZW1lbGVybGUgw5ZuZXI8L2J1dHRvbj4KICAgICAgICAgIDwvZGl2PgogICAgICAgIDwvZGl2PgogICAgICAgICR7ZmFtaWx5TG9hZGluZyA/IGA8ZGl2IGNsYXNzPSJ5ZC1jYXJkIiBzdHlsZT0idGV4dC1hbGlnbjpjZW50ZXI7Y29sb3I6I2Q5NzczNjtmb250LXdlaWdodDo4MDA7Zm9udC1zaXplOjEycHg7Ij7ij7MgVGFyaWZsZXIgaGF6xLFybGFuxLF5b3IuLi48L2Rpdj5gIDogIiJ9CiAgICAgICAgJHtmYW1pbHlFcnJvciA/IGA8ZGl2IGNsYXNzPSJ5ZC1jYXJkIiBzdHlsZT0iYmFja2dyb3VuZDp2YXIoLS1yb3NlLWJnKTtjb2xvcjp2YXIoLS1jb3JhbCk7Zm9udC1zaXplOjEycHg7Ij7imqDvuI8gJHtlc2MoZmFtaWx5RXJyb3IpfTwvZGl2PmAgOiAiIn0KICAgICAgICAke2ZhbWlseVJlc3VsdCA/IGAKICAgICAgICAgIDxkaXY+CiAgICAgICAgICAgICR7ZmFtaWx5UmVzdWx0LnN1bW1hcnkgPyBgPGRpdiBjbGFzcz0ieWQtY2FyZCIgc3R5bGU9Im1hcmdpbi1ib3R0b206OXB4O2JhY2tncm91bmQ6dmFyKC0tc3VyZmFjZS1zb2Z0KTtmb250LXNpemU6MTJweDsiPvCfkqEgJHtlc2MoZmFtaWx5UmVzdWx0LnN1bW1hcnkpfTwvZGl2PmAgOiAiIn0KICAgICAgICAgICAgJHsoZmFtaWx5UmVzdWx0LnJlY2lwZXMgfHwgW10pLm1hcChyID0+IHJlbmRlclJlY2lwZUNhcmQociwgImZhbWlseSIsIGZhdnMuc29tZShmID0+IGYudGl0bGUgPT09IHIudGl0bGUpKSkuam9pbigiIil9CiAgICAgICAgICA8L2Rpdj4KICAgICAgICBgIDogIiJ9CiAgICAgIGAgOiAiIn0KICAgIGA7CiAgfQoKICBmdW5jdGlvbiByZW5kZXJCYWJ5Qm9keShzdCkgewogICAgY29uc3QgcHJvZmlsZSA9IHdpbmRvdy5ZdXN1Zk1lYWxBc3Npc3RhbnQuZ2V0QmFieVByb2ZpbGUoKTsKICAgIGNvbnN0IGZhdnMgPSBzdC5TYXZlZFJlY2lwZXMuZmlsdGVyKHIgPT4gci5zY29wZSA9PT0gImJhYnkiKTsKICAgIGNvbnN0IGZpbHRlcmVkUmVjb3JkcyA9IGJhYnlDYXRlZ29yeUZpbHRlciA9PT0gIlTDvG3DvCIgPyBzdC5CYWJ5Rm9vZFJlY29yZHMgOiBzdC5CYWJ5Rm9vZFJlY29yZHMuZmlsdGVyKHIgPT4gci5jYXRlZ29yeSA9PT0gYmFieUNhdGVnb3J5RmlsdGVyKTsKICAgIGNvbnN0IGVkaXRJdGVtID0gYmFieUVkaXRpbmdJZCA/IHN0LkJhYnlGb29kUmVjb3Jkcy5maW5kKHIgPT4gci5pZCA9PT0gYmFieUVkaXRpbmdJZCkgOiBudWxsOwoKICAgIHJldHVybiBgCiAgICAgIDxkaXYgY2xhc3M9InlkLWNhcmQiIHN0eWxlPSJtYXJnaW4tYm90dG9tOjlweDtiYWNrZ3JvdW5kOnZhcigtLXN1cmZhY2UpOyI+CiAgICAgICAgPGRpdiBzdHlsZT0iZGlzcGxheTpmbGV4O2p1c3RpZnktY29udGVudDpzcGFjZS1iZXR3ZWVuO2FsaWduLWl0ZW1zOmNlbnRlcjsiPgogICAgICAgICAgPGRpdj4KICAgICAgICAgICAgPGRpdiBzdHlsZT0iZm9udC1zaXplOjEzLjVweDtmb250LXdlaWdodDo4MDA7Y29sb3I6dmFyKC0tc2FnZSk7Ij7wn5G2IFl1c3VmIMK3ICR7cHJvZmlsZS5hZ2VNb250aHN9IEF5bMSxayAke3Byb2ZpbGUucmVtRGF5c30gR8O8bmzDvGs8L2Rpdj4KICAgICAgICAgICAgPGRpdiBzdHlsZT0iZm9udC1zaXplOjEwLjVweDtjb2xvcjp2YXIoLS1tdXRlZCk7Ij5Eb8SfdW06ICR7ZXNjKHByb2ZpbGUuYmlydGhEYXRlKX0gwrcgJHtwcm9maWxlLmFnZU1vbnRocyA8IDYgPyAiU2FkZWNlIEFubmUgU8O8dMO8IC8gRm9ybcO8bCBEw7ZuZW1pIiA6ICJFayBHxLFkYSBEw7ZuZW1pIn08L2Rpdj4KICAgICAgICAgIDwvZGl2PgogICAgICAgICAgPHNwYW4gc3R5bGU9InBhZGRpbmc6M3B4IDhweDtib3JkZXItcmFkaXVzOjk5OXB4O2JhY2tncm91bmQ6dmFyKC0tc3VyZmFjZSk7Ym9yZGVyOjFweCBzb2xpZCB2YXIoLS1ib3JkZXIpO2ZvbnQtc2l6ZToxMC41cHg7Zm9udC13ZWlnaHQ6ODAwO2NvbG9yOnZhcigtLXNhZ2UpOyI+JHtzdC5CYWJ5Rm9vZFJlY29yZHMubGVuZ3RofSBCZXNpbjwvc3Bhbj4KICAgICAgICA8L2Rpdj4KICAgICAgICA8bGFiZWwgc3R5bGU9ImRpc3BsYXk6ZmxleDthbGlnbi1pdGVtczpmbGV4LXN0YXJ0O2dhcDo3cHg7bWFyZ2luLXRvcDo4cHg7cGFkZGluZzo3cHg7Ym9yZGVyLXJhZGl1czoxMHB4O2JhY2tncm91bmQ6dmFyKC0tc3VyZmFjZSk7Ym9yZGVyOjFweCBzb2xpZCB2YXIoLS1ib3JkZXIpO2ZvbnQtc2l6ZToxMXB4O2NvbG9yOnZhcigtLXRleHQpO2N1cnNvcjpwb2ludGVyOyI+CiAgICAgICAgICA8aW5wdXQgdHlwZT0iY2hlY2tib3giICR7c3QuQmFieVJlYWRpbmVzcy5jb25maXJtZWQgPyAiY2hlY2tlZCIgOiAiIn0gb25jaGFuZ2U9IndpbmRvdy5haUh1YlRvZ2dsZVJlYWRpbmVzczg1KHRoaXMuY2hlY2tlZCkiIHN0eWxlPSJtYXJnaW4tdG9wOjJweDsiPgogICAgICAgICAgPHNwYW4+PGI+RWJldmV5biBIYXrEsXIgT2x1xZ8gT25hecSxOjwvYj4gNi4gYXnEsW4gZG9sZHXEn3VudSwgZGVzdGVrbGkgb3R1cm1hIHZlIGJhxZ8ga29udHJvbMO8bsO8biB0YW1hbWxhbmTEscSfxLFuxLEsIGhla2ltIG9uYXnEsXlsYSBlayBnxLFkYXlhIGdlw6dpbGRpxJ9pbmkgZG/En3J1bHV5b3J1bS48L3NwYW4+CiAgICAgICAgPC9sYWJlbD4KICAgICAgPC9kaXY+CgogICAgICA8ZGl2IHN0eWxlPSJkaXNwbGF5OmZsZXg7Z2FwOjVweDttYXJnaW4tYm90dG9tOjlweDsiPgogICAgICAgIDxidXR0b24gdHlwZT0iYnV0dG9uIiBvbmNsaWNrPSJ3aW5kb3cuYWlIdWJTZXRCYWJ5Vmlldzg1KCd0cmFja2VyJykiIHN0eWxlPSJwYWRkaW5nOjVweCAxMHB4O2JvcmRlci1yYWRpdXM6OTk5cHg7Ym9yZGVyOjFweCBzb2xpZCAjNGM3YzU5O2JhY2tncm91bmQ6JHtiYWJ5U3ViVmlldyA9PT0gInRyYWNrZXIiID8gIiM0YzdjNTkiIDogInZhcigtLXN1cmZhY2Utc29mdCkifTtjb2xvcjoke2JhYnlTdWJWaWV3ID09PSAidHJhY2tlciIgPyAiI2ZmZiIgOiAidmFyKC0tdGV4dCkifTtmb250LXNpemU6MTFweDtmb250LXdlaWdodDo4MDA7Y3Vyc29yOnBvaW50ZXI7Ij7wn5OdIERlbmVuZW4gQmVzaW5sZXI8L2J1dHRvbj4KICAgICAgICA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgb25jbGljaz0id2luZG93LmFpSHViU2V0QmFieVZpZXc4NSgncmVjaXBlcycpIiBzdHlsZT0icGFkZGluZzo1cHggMTBweDtib3JkZXItcmFkaXVzOjk5OXB4O2JvcmRlcjoxcHggc29saWQgIzRjN2M1OTtiYWNrZ3JvdW5kOiR7YmFieVN1YlZpZXcgPT09ICJyZWNpcGVzIiA/ICIjNGM3YzU5IiA6ICJ2YXIoLS1zdXJmYWNlLXNvZnQpIn07Y29sb3I6JHtiYWJ5U3ViVmlldyA9PT0gInJlY2lwZXMiID8gIiNmZmYiIDogInZhcigtLXRleHQpIn07Zm9udC1zaXplOjExcHg7Zm9udC13ZWlnaHQ6ODAwO2N1cnNvcjpwb2ludGVyOyI+8J+loyBZYcWfYSBVeWd1biBUYXJpZjwvYnV0dG9uPgogICAgICAgIDxidXR0b24gdHlwZT0iYnV0dG9uIiBvbmNsaWNrPSJ3aW5kb3cuYWlIdWJTZXRCYWJ5Vmlldzg1KCdmYXZvcml0ZXMnKSIgc3R5bGU9InBhZGRpbmc6NXB4IDEwcHg7Ym9yZGVyLXJhZGl1czo5OTlweDtib3JkZXI6MXB4IHNvbGlkICM0YzdjNTk7YmFja2dyb3VuZDoke2JhYnlTdWJWaWV3ID09PSAiZmF2b3JpdGVzIiA/ICIjNGM3YzU5IiA6ICJ2YXIoLS1zdXJmYWNlLXNvZnQpIn07Y29sb3I6JHtiYWJ5U3ViVmlldyA9PT0gImZhdm9yaXRlcyIgPyAiI2ZmZiIgOiAidmFyKC0tdGV4dCkifTtmb250LXNpemU6MTFweDtmb250LXdlaWdodDo4MDA7Y3Vyc29yOnBvaW50ZXI7Ij7inaTvuI8gRmF2b3JpbGVyICgke2ZhdnMubGVuZ3RofSk8L2J1dHRvbj4KICAgICAgPC9kaXY+CgogICAgICAke2JhYnlTdWJWaWV3ID09PSAidHJhY2tlciIgPyBgCiAgICAgICAgPGRpdiBjbGFzcz0ieWQtY2FyZCIgc3R5bGU9Im1hcmdpbi1ib3R0b206OXB4OyI+CiAgICAgICAgICA8ZGl2IHN0eWxlPSJkaXNwbGF5OmdyaWQ7Z3JpZC10ZW1wbGF0ZS1jb2x1bW5zOjFmciAxZnI7Z2FwOjVweDttYXJnaW4tYm90dG9tOjVweDsiPgogICAgICAgICAgICA8aW5wdXQgaWQ9ImJmLW5hbWUiIHZhbHVlPSIke2VkaXRJdGVtID8gZXNjKGVkaXRJdGVtLmZvb2ROYW1lKSA6ICIifSIgcGxhY2Vob2xkZXI9IkJlc2luIGFkxLEgKMO2cjogS2FiYWspIiBzdHlsZT0icGFkZGluZzo4cHg7Ym9yZGVyLXJhZGl1czoxMHB4O2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTtmb250LXNpemU6MTEuNXB4OyI+CiAgICAgICAgICAgIDxzZWxlY3QgaWQ9ImJmLWNhdCIgc3R5bGU9InBhZGRpbmc6OHB4O2JvcmRlci1yYWRpdXM6MTBweDtib3JkZXI6MXB4IHNvbGlkIHZhcigtLWJvcmRlcik7Zm9udC1zaXplOjExLjVweDsiPgogICAgICAgICAgICAgICR7QkFCWV9DQVRFR09SSUVTLm1hcChjID0+IGA8b3B0aW9uIHZhbHVlPSIke2N9IiAke2VkaXRJdGVtICYmIGVkaXRJdGVtLmNhdGVnb3J5ID09PSBjID8gInNlbGVjdGVkIiA6ICIifT4ke2N9PC9vcHRpb24+YCkuam9pbigiIil9CiAgICAgICAgICAgIDwvc2VsZWN0PgogICAgICAgICAgPC9kaXY+CiAgICAgICAgICA8ZGl2IHN0eWxlPSJkaXNwbGF5OmdyaWQ7Z3JpZC10ZW1wbGF0ZS1jb2x1bW5zOjFmciAxZnI7Z2FwOjVweDttYXJnaW4tYm90dG9tOjVweDsiPgogICAgICAgICAgICA8aW5wdXQgdHlwZT0iZGF0ZSIgaWQ9ImJmLWRhdGUiIHZhbHVlPSIke2VkaXRJdGVtID8gZXNjKGVkaXRJdGVtLnRyaWVkRGF0ZSkgOiBuZXcgRGF0ZSgpLnRvSVNPU3RyaW5nKCkuc2xpY2UoMCwgMTApfSIgc3R5bGU9InBhZGRpbmc6OHB4O2JvcmRlci1yYWRpdXM6MTBweDtib3JkZXI6MXB4IHNvbGlkIHZhcigtLWJvcmRlcik7Zm9udC1zaXplOjExLjVweDsiPgogICAgICAgICAgICA8c2VsZWN0IGlkPSJiZi1yZWFjdGlvbiIgc3R5bGU9InBhZGRpbmc6OHB4O2JvcmRlci1yYWRpdXM6MTBweDtib3JkZXI6MXB4IHNvbGlkIHZhcigtLWJvcmRlcik7Zm9udC1zaXplOjExLjVweDsiPgogICAgICAgICAgICAgIDxvcHRpb24gdmFsdWU9IlNvcnVuc3V6IiAke2VkaXRJdGVtICYmIGVkaXRJdGVtLnJlYWN0aW9uID09PSAiU29ydW5zdXoiID8gInNlbGVjdGVkIiA6ICIifT7inIUgU29ydW5zdXo8L29wdGlvbj4KICAgICAgICAgICAgICA8b3B0aW9uIHZhbHVlPSJTZXZkaSIgJHtlZGl0SXRlbSAmJiBlZGl0SXRlbS5yZWFjdGlvbiA9PT0gIlNldmRpIiA/ICJzZWxlY3RlZCIgOiAiIn0+8J+YiyDDh29rIFNldmRpPC9vcHRpb24+CiAgICAgICAgICAgICAgPG9wdGlvbiB2YWx1ZT0ixLBzdGVrc2l6IiAke2VkaXRJdGVtICYmIGVkaXRJdGVtLnJlYWN0aW9uID09PSAixLBzdGVrc2l6IiA/ICJzZWxlY3RlZCIgOiAiIn0+8J+YkCDEsHN0ZWtzaXo8L29wdGlvbj4KICAgICAgICAgICAgICA8b3B0aW9uIHZhbHVlPSJHw7Z6bGVtIEdlcmVrbGkiICR7ZWRpdEl0ZW0gJiYgZWRpdEl0ZW0ucmVhY3Rpb24gPT09ICJHw7Z6bGVtIEdlcmVrbGkiID8gInNlbGVjdGVkIiA6ICIifT7wn5GAIEfDtnpsZW0gR2VyZWtsaTwvb3B0aW9uPgogICAgICAgICAgICA8L3NlbGVjdD4KICAgICAgICAgIDwvZGl2PgogICAgICAgICAgPGlucHV0IGlkPSJiZi1ub3RlcyIgdmFsdWU9IiR7ZWRpdEl0ZW0gPyBlc2MoZWRpdEl0ZW0ubm90ZXMpIDogIiJ9IiBwbGFjZWhvbGRlcj0iRWJldmV5biBnw7Z6bGVtaS4uLiIgc3R5bGU9IndpZHRoOjEwMCU7cGFkZGluZzo4cHg7Ym9yZGVyLXJhZGl1czoxMHB4O2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTtmb250LXNpemU6MTEuNXB4O21hcmdpbi1ib3R0b206N3B4OyI+CiAgICAgICAgICA8ZGl2IHN0eWxlPSJkaXNwbGF5OmZsZXg7Z2FwOjVweDsiPgogICAgICAgICAgICA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgb25jbGljaz0id2luZG93LmFpSHViU2F2ZUJhYnlGb29kODUoKSIgc3R5bGU9ImZsZXg6MTtwYWRkaW5nOjlweDtib3JkZXI6bm9uZTtib3JkZXItcmFkaXVzOjEycHg7YmFja2dyb3VuZDojNGM3YzU5O2NvbG9yOiNmZmY7Zm9udC13ZWlnaHQ6ODAwO2ZvbnQtc2l6ZToxMnB4O2N1cnNvcjpwb2ludGVyOyI+JHtlZGl0SXRlbSA/ICJHw7xuY2VsbGUiIDogIkJlc2luaSBLYXlkZXQifTwvYnV0dG9uPgogICAgICAgICAgICAke2VkaXRJdGVtID8gYDxidXR0b24gdHlwZT0iYnV0dG9uIiBvbmNsaWNrPSJ3aW5kb3cuYWlIdWJDYW5jZWxFZGl0QmFieTg1KCkiIHN0eWxlPSJwYWRkaW5nOjlweCAxMXB4O2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTtib3JkZXItcmFkaXVzOjEycHg7YmFja2dyb3VuZDp2YXIoLS1zdXJmYWNlKTtmb250LXNpemU6MTEuNXB4O2N1cnNvcjpwb2ludGVyOyI+xLBwdGFsPC9idXR0b24+YCA6ICIifQogICAgICAgICAgPC9kaXY+CiAgICAgICAgPC9kaXY+CiAgICAgICAgPGRpdiBzdHlsZT0iZGlzcGxheTpmbGV4O2dhcDo0cHg7b3ZlcmZsb3cteDphdXRvO21hcmdpbi1ib3R0b206N3B4OyI+CiAgICAgICAgICAke1siVMO8bcO8IiwgLi4uQkFCWV9DQVRFR09SSUVTXS5tYXAoY2F0ID0+IGA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgb25jbGljaz0id2luZG93LmFpSHViU2V0QmFieUNhdDg1KCcke2NhdH0nKSIgc3R5bGU9InBhZGRpbmc6NHB4IDhweDtib3JkZXItcmFkaXVzOjk5OXB4O2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTtiYWNrZ3JvdW5kOiR7YmFieUNhdGVnb3J5RmlsdGVyID09PSBjYXQgPyAiIzJmNWQzZCIgOiAidmFyKC0tc3VyZmFjZS1zb2Z0KSJ9O2NvbG9yOiR7YmFieUNhdGVnb3J5RmlsdGVyID09PSBjYXQgPyAiI2ZmZiIgOiAidmFyKC0tdGV4dCkifTtmb250LXNpemU6MTAuNXB4O2ZvbnQtd2VpZ2h0OjcwMDt3aGl0ZS1zcGFjZTpub3dyYXA7Y3Vyc29yOnBvaW50ZXI7Ij4ke2NhdH08L2J1dHRvbj5gKS5qb2luKCIiKX0KICAgICAgICA8L2Rpdj4KICAgICAgICAke2ZpbHRlcmVkUmVjb3Jkcy5sZW5ndGggPT09IDAKICAgICAgICAgID8gYDxkaXYgY2xhc3M9InlkLWNhcmQiIHN0eWxlPSJmb250LXNpemU6MTJweDtjb2xvcjp2YXIoLS1tdXRlZCk7Ij5LYXnEsXRsxLEgYmVzaW4gYnVsdW5tdXlvci48L2Rpdj5gCiAgICAgICAgICA6IGZpbHRlcmVkUmVjb3Jkcy5tYXAociA9PiBgCiAgICAgICAgICAgIDxkaXYgY2xhc3M9InlkLWNhcmQiIHN0eWxlPSJtYXJnaW4tYm90dG9tOjdweDsiPgogICAgICAgICAgICAgIDxkaXYgc3R5bGU9ImRpc3BsYXk6ZmxleDtqdXN0aWZ5LWNvbnRlbnQ6c3BhY2UtYmV0d2VlbjthbGlnbi1pdGVtczpmbGV4LXN0YXJ0OyI+CiAgICAgICAgICAgICAgICA8ZGl2PgogICAgICAgICAgICAgICAgICA8c3Ryb25nIHN0eWxlPSJmb250LXNpemU6MTNweDsiPiR7ZXNjKHIuZm9vZE5hbWUpfTwvc3Ryb25nPgogICAgICAgICAgICAgICAgICA8c3BhbiBzdHlsZT0ibWFyZ2luLWxlZnQ6NXB4O3BhZGRpbmc6MnB4IDZweDtib3JkZXItcmFkaXVzOjk5OXB4O2JhY2tncm91bmQ6dmFyKC0tc2FnZS1iZyk7Y29sb3I6dmFyKC0tc2FnZSk7Zm9udC1zaXplOjEwcHg7Zm9udC13ZWlnaHQ6NzAwOyI+JHtlc2Moci5jYXRlZ29yeSl9PC9zcGFuPgogICAgICAgICAgICAgICAgICA8ZGl2IHN0eWxlPSJmb250LXNpemU6MTAuNXB4O2NvbG9yOnZhcigtLW11dGVkKTttYXJnaW4tdG9wOjJweDsiPvCfk4UgJHtlc2Moci50cmllZERhdGUpfSDCtyAke2VzYyhyLnJlYWN0aW9uKX08L2Rpdj4KICAgICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICAgICAgPGRpdiBzdHlsZT0iZGlzcGxheTpmbGV4O2dhcDo0cHg7Ij4KICAgICAgICAgICAgICAgICAgPGJ1dHRvbiB0eXBlPSJidXR0b24iIG9uY2xpY2s9IndpbmRvdy5haUh1YkVkaXRCYWJ5ODUoJyR7ci5pZH0nKSIgc3R5bGU9ImJvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTtiYWNrZ3JvdW5kOnZhcigtLXN1cmZhY2UpO2JvcmRlci1yYWRpdXM6N3B4O3BhZGRpbmc6MnB4IDZweDtmb250LXNpemU6MTAuNXB4O2N1cnNvcjpwb2ludGVyOyI+RMO8emVubGU8L2J1dHRvbj4KICAgICAgICAgICAgICAgICAgPGJ1dHRvbiB0eXBlPSJidXR0b24iIG9uY2xpY2s9IndpbmRvdy5haUh1YkRlbGV0ZUJhYnk4NSgnJHtyLmlkfScpIiBzdHlsZT0iYm9yZGVyOm5vbmU7YmFja2dyb3VuZDp2YXIoLS1yb3NlLWJnKTtjb2xvcjp2YXIoLS1jb3JhbCk7Ym9yZGVyLXJhZGl1czo3cHg7cGFkZGluZzoycHggNnB4O2ZvbnQtc2l6ZToxMC41cHg7Y3Vyc29yOnBvaW50ZXI7Ij5TaWw8L2J1dHRvbj4KICAgICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICAgICR7ci5ub3RlcyA/IGA8ZGl2IHN0eWxlPSJtYXJnaW4tdG9wOjVweDtwYWRkaW5nOjVweCA3cHg7Ym9yZGVyLXJhZGl1czo4cHg7YmFja2dyb3VuZDp2YXIoLS1zdXJmYWNlLXNvZnQpO2ZvbnQtc2l6ZToxMS41cHg7Ij7wn5OdICR7ZXNjKHIubm90ZXMpfTwvZGl2PmAgOiAiIn0KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICBgKS5qb2luKCIiKX0KICAgICAgYCA6ICIifQoKICAgICAgJHtiYWJ5U3ViVmlldyA9PT0gInJlY2lwZXMiID8gYAogICAgICAgIDxkaXYgY2xhc3M9InlkLWNhcmQiIHN0eWxlPSJtYXJnaW4tYm90dG9tOjlweDsiPgogICAgICAgICAgPGRpdiBzdHlsZT0iZGlzcGxheTpmbGV4O2dhcDo2cHg7Ij4KICAgICAgICAgICAgPHNlbGVjdCBpZD0iYmFieS1yZWNpcGUtY2F0IiBzdHlsZT0iZmxleDoxO3BhZGRpbmc6OHB4O2JvcmRlci1yYWRpdXM6MTBweDtib3JkZXI6MXB4IHNvbGlkIHZhcigtLWJvcmRlcik7Zm9udC1zaXplOjExLjVweDsiPgogICAgICAgICAgICAgIDxvcHRpb24gdmFsdWU9IkdlbmVsIj5LYXRlZ29yaTogR2VuZWw8L29wdGlvbj4KICAgICAgICAgICAgICAke0JBQllfQ0FURUdPUklFUy5tYXAoYyA9PiBgPG9wdGlvbiB2YWx1ZT0iJHtjfSI+JHtjfSBBxJ/EsXJsxLFrbMSxPC9vcHRpb24+YCkuam9pbigiIil9CiAgICAgICAgICAgIDwvc2VsZWN0PgogICAgICAgICAgICA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgb25jbGljaz0id2luZG93LmFpSHViUnVuQmFieVJlY2lwZXM4NSgpIiBzdHlsZT0icGFkZGluZzo4cHggMTNweDtib3JkZXI6bm9uZTtib3JkZXItcmFkaXVzOjEycHg7YmFja2dyb3VuZDojNGM3YzU5O2NvbG9yOiNmZmY7Zm9udC13ZWlnaHQ6ODAwO2ZvbnQtc2l6ZToxMS41cHg7Y3Vyc29yOnBvaW50ZXI7IiAke2JhYnlMb2FkaW5nID8gImRpc2FibGVkIiA6ICIifT4KICAgICAgICAgICAgICAke2JhYnlMb2FkaW5nID8gIuKPsyBIYXrEsXJsYW7EsXlvci4uLiIgOiAi4pyoIFRhcmlmIMOWbmVyIn0KICAgICAgICAgICAgPC9idXR0b24+CiAgICAgICAgICA8L2Rpdj4KICAgICAgICA8L2Rpdj4KICAgICAgICAke2JhYnlFcnJvciA/IGA8ZGl2IGNsYXNzPSJ5ZC1jYXJkIiBzdHlsZT0iYmFja2dyb3VuZDp2YXIoLS1yb3NlLWJnKTtjb2xvcjp2YXIoLS1jb3JhbCk7Zm9udC1zaXplOjEycHg7Ij7imqDvuI8gJHtlc2MoYmFieUVycm9yKX08L2Rpdj5gIDogIiJ9CiAgICAgICAgJHtiYWJ5UmVzdWx0ICYmIGJhYnlSZXN1bHQuc2FmZXR5QmxvY2tlZCA/IGA8ZGl2IGNsYXNzPSJ5ZC1jYXJkIiBzdHlsZT0iYmFja2dyb3VuZDp2YXIoLS1zdXJmYWNlLXNvZnQpO2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTtmb250LXNpemU6MTJweDtjb2xvcjp2YXIoLS1hbWJlcik7bGluZS1oZWlnaHQ6MS40NTsiPvCfm6HvuI8gPGI+UGVkaWF0cmlrIEfDvHZlbmxpayBLaWxpZGk6PC9iPiAke2VzYyhiYWJ5UmVzdWx0Lmd1aWRhbmNlKX08L2Rpdj5gIDogIiJ9CiAgICAgICAgJHtiYWJ5UmVzdWx0ICYmICFiYWJ5UmVzdWx0LnNhZmV0eUJsb2NrZWQgPyBgCiAgICAgICAgICA8ZGl2PgogICAgICAgICAgICAke2JhYnlSZXN1bHQuc2FmZXR5Tm90ZSA/IGA8ZGl2IGNsYXNzPSJ5ZC1jYXJkIiBzdHlsZT0ibWFyZ2luLWJvdHRvbTo5cHg7YmFja2dyb3VuZDp2YXIoLS1zYWdlLWJnKTtmb250LXNpemU6MTEuNXB4O2NvbG9yOnZhcigtLXNhZ2UpOyI+8J+boe+4jyAke2VzYyhiYWJ5UmVzdWx0LnNhZmV0eU5vdGUpfTwvZGl2PmAgOiAiIn0KICAgICAgICAgICAgJHsoYmFieVJlc3VsdC5yZWNpcGVzIHx8IFtdKS5tYXAociA9PiByZW5kZXJSZWNpcGVDYXJkKHIsICJiYWJ5IiwgZmF2cy5zb21lKGYgPT4gZi50aXRsZSA9PT0gci50aXRsZSkpKS5qb2luKCIiKX0KICAgICAgICAgIDwvZGl2PgogICAgICAgIGAgOiAiIn0KICAgICAgYCA6ICIifQoKICAgICAgJHtiYWJ5U3ViVmlldyA9PT0gImZhdm9yaXRlcyIgPyBgCiAgICAgICAgPGRpdj4ke2ZhdnMubGVuZ3RoID09PSAwID8gYDxkaXYgY2xhc3M9InlkLWNhcmQiIHN0eWxlPSJmb250LXNpemU6MTJweDtjb2xvcjp2YXIoLS1tdXRlZCk7Ij5IZW7DvHogZmF2b3JpIGJlYmVrIHRhcmlmaSBla2xlbm1lZGkuPC9kaXY+YCA6IGZhdnMubWFwKHIgPT4gcmVuZGVyUmVjaXBlQ2FyZChyLCAiYmFieSIsIHRydWUpKS5qb2luKCIiKX08L2Rpdj4KICAgICAgYCA6ICIifQogICAgYDsKICB9CgogIHdpbmRvdy5yZW5kZXJZdXN1ZkFpSHViODUgPSBmdW5jdGlvbiAoKSB7CiAgICBsZXQgdmlldyA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJ2aWV3LWFpLWh1Yi04NSIpOwogICAgaWYgKCF2aWV3KSB7CiAgICAgIHZpZXcgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCJkaXYiKTsKICAgICAgdmlldy5pZCA9ICJ2aWV3LWFpLWh1Yi04NSI7CiAgICAgIGRvY3VtZW50LmJvZHkuYXBwZW5kQ2hpbGQodmlldyk7CiAgICB9CiAgICB2aWV3LmlubmVySFRNTCA9IGAKICAgICAgPGRpdiBzdHlsZT0ibWF4LXdpZHRoOjQ4MHB4O21hcmdpbjowIGF1dG87Ij4KICAgICAgICA8ZGl2IGNsYXNzPSJ5ZC1jYXJkIiBzdHlsZT0ibWFyZ2luLWJvdHRvbToxMHB4O2JhY2tncm91bmQ6dmFyKC0tc3VyZmFjZSk7Ij4KICAgICAgICAgIDxkaXYgc3R5bGU9ImRpc3BsYXk6ZmxleDtqdXN0aWZ5LWNvbnRlbnQ6c3BhY2UtYmV0d2VlbjthbGlnbi1pdGVtczpjZW50ZXI7bWFyZ2luLWJvdHRvbTo4cHg7Ij4KICAgICAgICAgICAgPHNwYW4gc3R5bGU9ImZvbnQtc2l6ZToxNS41cHg7Zm9udC13ZWlnaHQ6ODAwO2NvbG9yOnZhcigtLXRleHQpOyI+4pyoIEFrxLFsbMSxIEFzaXN0YW4gTWVya2V6aTwvc3Bhbj4KICAgICAgICAgICAgPGJ1dHRvbiB0eXBlPSJidXR0b24iIG9uY2xpY2s9IndpbmRvdy5jbG9zZVl1c3VmQWlIdWIoKSIgc3R5bGU9ImNvbG9yOnZhcigtLXRleHQpO2JvcmRlcjoxcHggc29saWQgdmFyKC0tYm9yZGVyKTtiYWNrZ3JvdW5kOnZhcigtLXN1cmZhY2UpO2JvcmRlci1yYWRpdXM6OTk5cHg7cGFkZGluZzo0cHggMTBweDtmb250LXNpemU6MTFweDtmb250LXdlaWdodDo3MDA7Y3Vyc29yOnBvaW50ZXI7Ij7ihpAgQW5hIFNheWZhPC9idXR0b24+CiAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIDxkaXYgc3R5bGU9ImRpc3BsYXk6Z3JpZDtncmlkLXRlbXBsYXRlLWNvbHVtbnM6MWZyIDFmcjtnYXA6N3B4OyI+CiAgICAgICAgICAgIDxidXR0b24gdHlwZT0iYnV0dG9uIiBvbmNsaWNrPSJ3aW5kb3cuYWlIdWJTd2l0Y2hNYWluODUoJ3l1c3VmJykiIHN0eWxlPSJwYWRkaW5nOjlweDtib3JkZXItcmFkaXVzOjEycHg7Ym9yZGVyOjEuNXB4IHNvbGlkICM2YjViOTU7YmFja2dyb3VuZDoke2FpSHViTWFpblRhYiA9PT0gInl1c3VmIiA/ICIjNmI1Yjk1IiA6ICJ2YXIoLS1zdXJmYWNlLXNvZnQpIn07Y29sb3I6JHthaUh1Yk1haW5UYWIgPT09ICJ5dXN1ZiIgPyAiI2ZmZiIgOiAidmFyKC0tdGV4dCkifTtmb250LXNpemU6MTJweDtmb250LXdlaWdodDo4MDA7Y3Vyc29yOnBvaW50ZXI7Ij7wn5KsIFl1c3VmIEFJPC9idXR0b24+CiAgICAgICAgICAgIDxidXR0b24gdHlwZT0iYnV0dG9uIiBvbmNsaWNrPSJ3aW5kb3cuYWlIdWJTd2l0Y2hNYWluODUoJ21lYWwnKSIgc3R5bGU9InBhZGRpbmc6OXB4O2JvcmRlci1yYWRpdXM6MTJweDtib3JkZXI6MS41cHggc29saWQgIzRjN2M1OTtiYWNrZ3JvdW5kOiR7YWlIdWJNYWluVGFiID09PSAibWVhbCIgPyAiIzRjN2M1OSIgOiAidmFyKC0tc3VyZmFjZS1zb2Z0KSJ9O2NvbG9yOiR7YWlIdWJNYWluVGFiID09PSAibWVhbCIgPyAiI2ZmZiIgOiAidmFyKC0tdGV4dCkifTtmb250LXNpemU6MTJweDtmb250LXdlaWdodDo4MDA7Y3Vyc29yOnBvaW50ZXI7Ij7wn42yIFllbWVrIEFzaXN0YW7EsTwvYnV0dG9uPgogICAgICAgICAgPC9kaXY+CiAgICAgICAgPC9kaXY+CiAgICAgICAgJHthaUh1Yk1haW5UYWIgPT09ICJ5dXN1ZiIgPyByZW5kZXJZdXN1ZkFpU2VjdGlvbigpIDogcmVuZGVyTWVhbFNlY3Rpb24oKX0KICAgICAgPC9kaXY+YDsKICB9OwoKICB3aW5kb3cub3Blbll1c3VmQWlIdWIgPSBmdW5jdGlvbiAobWFpblRhYikgewogICAgaWYgKG1haW5UYWIpIGFpSHViTWFpblRhYiA9IG1haW5UYWI7CiAgICBsZXQgdmlldyA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJ2aWV3LWFpLWh1Yi04NSIpOwogICAgaWYgKCF2aWV3KSB7CiAgICAgIHZpZXcgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCJkaXYiKTsKICAgICAgdmlldy5pZCA9ICJ2aWV3LWFpLWh1Yi04NSI7CiAgICAgIGRvY3VtZW50LmJvZHkuYXBwZW5kQ2hpbGQodmlldyk7CiAgICB9CiAgICB2aWV3LnN0eWxlLmNzc1RleHQgPSAiZGlzcGxheTpibG9jaztwb3NpdGlvbjpmaXhlZDt0b3A6MDtsZWZ0OjA7cmlnaHQ6MDtib3R0b206NjhweDt6LWluZGV4Ojg1MDtiYWNrZ3JvdW5kOnZhcigtLWJnKTtvdmVyZmxvdy15OmF1dG87cGFkZGluZzoxNHB4IDE0cHggMjhweDsiOwogICAgZG9jdW1lbnQucXVlcnlTZWxlY3RvckFsbCgiLmJvdHRvbS1uYXYgLm5hdi1idG4iKS5mb3JFYWNoKGIgPT4gYi5jbGFzc0xpc3QucmVtb3ZlKCJhY3RpdmUiKSk7CiAgICBjb25zdCBhaUJ0biA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJuYXYtYWktaHViIik7CiAgICBpZiAoYWlCdG4pIGFpQnRuLmNsYXNzTGlzdC5hZGQoImFjdGl2ZSIpOwogICAgd2luZG93LnJlbmRlcll1c3VmQWlIdWI4NSgpOwogIH07CgogIHdpbmRvdy5jbG9zZVl1c3VmQWlIdWIgPSBmdW5jdGlvbiAoKSB7CiAgICBjb25zdCB2aWV3ID0gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoInZpZXctYWktaHViLTg1Iik7CiAgICBpZiAodmlldykgdmlldy5zdHlsZS5kaXNwbGF5ID0gIm5vbmUiOwogICAgY29uc3QgYWlCdG4gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgibmF2LWFpLWh1YiIpOwogICAgaWYgKGFpQnRuKSBhaUJ0bi5jbGFzc0xpc3QucmVtb3ZlKCJhY3RpdmUiKTsKICB9OwoKICBkb2N1bWVudC5hZGRFdmVudExpc3RlbmVyKCJjbGljayIsIGZ1bmN0aW9uIChlKSB7CiAgICBjb25zdCBidG4gPSBlLnRhcmdldC5jbG9zZXN0KCIuYm90dG9tLW5hdiAubmF2LWJ0biwgI2d1bmxlckJvdHRvbUJ0biIpOwogICAgaWYgKGJ0biAmJiBidG4uaWQgIT09ICJuYXYtYWktaHViIikgewogICAgICB3aW5kb3cuY2xvc2VZdXN1ZkFpSHViKCk7CiAgICB9CiAgfSk7CgogIHdpbmRvdy5haUh1YlN3aXRjaE1haW44NSA9IGZ1bmN0aW9uICh0KSB7IGFpSHViTWFpblRhYiA9IHQ7IHdpbmRvdy5yZW5kZXJZdXN1ZkFpSHViODUoKTsgfTsKICB3aW5kb3cuYWlIdWJDbGVhckNoYXQ4NSA9IGZ1bmN0aW9uICgpIHsgYWlNZXNzYWdlcyA9IFtdOyB3aW5kb3cucmVuZGVyWXVzdWZBaUh1Yjg1KCk7IH07CgogIHdpbmRvdy5haUh1YlJ1blBlcmlvZDg1ID0gYXN5bmMgZnVuY3Rpb24gKGRheXMpIHsKICAgIGlmIChhaUxvYWRpbmcpIHJldHVybjsKICAgIGFpUGVyaW9kID0gZGF5czsKICAgIGFpTG9hZGluZyA9IHRydWU7CiAgICBhaU1lc3NhZ2VzLnB1c2goeyByb2xlOiAidXNlciIsIHRleHQ6IGBTb24gJHtkYXlzfSBnw7xubMO8ayBrYXnEsXRsYXLEsSBhbmFsaXogZXQuYCB9KTsKICAgIHdpbmRvdy5yZW5kZXJZdXN1ZkFpSHViODUoKTsKICAgIGNvbnN0IHJlcyA9IGF3YWl0IHdpbmRvdy5ZdXN1ZkNvcmUuYXNrWXVzdWZBaSh7IG1vZGU6ICJwZXJpb2RfYW5hbHlzaXMiLCBwZXJpb2REYXlzOiBkYXlzIH0pOwogICAgYWlMb2FkaW5nID0gZmFsc2U7CiAgICBhaU1lc3NhZ2VzLnB1c2goeyByb2xlOiAiYWkiLCB0ZXh0OiByZXMub2sgPyByZXMuYW5zd2VyIDogcmVzLmVycm9yLCBpc0Vycm9yOiAhcmVzLm9rIH0pOwogICAgd2luZG93LnJlbmRlcll1c3VmQWlIdWI4NSgpOwogIH07CgogIHdpbmRvdy5haUh1YkFzazg1ID0gYXN5bmMgZnVuY3Rpb24gKHEpIHsKICAgIGNvbnN0IGNsZWFuUSA9IFN0cmluZyhxIHx8ICIiKS50cmltKCk7CiAgICBpZiAoIWNsZWFuUSB8fCBhaUxvYWRpbmcpIHJldHVybjsKICAgIGFpTG9hZGluZyA9IHRydWU7CiAgICBhaU1lc3NhZ2VzLnB1c2goeyByb2xlOiAidXNlciIsIHRleHQ6IGNsZWFuUSB9KTsKICAgIHdpbmRvdy5yZW5kZXJZdXN1ZkFpSHViODUoKTsKICAgIGNvbnN0IHJlcyA9IGF3YWl0IHdpbmRvdy5ZdXN1ZkNvcmUuYXNrWXVzdWZBaSh7IG1vZGU6ICJjaGF0IiwgcXVlc3Rpb246IGNsZWFuUSwgcGVyaW9kRGF5czogYWlQZXJpb2QgfSk7CiAgICBhaUxvYWRpbmcgPSBmYWxzZTsKICAgIGFpTWVzc2FnZXMucHVzaCh7IHJvbGU6ICJhaSIsIHRleHQ6IHJlcy5vayA/IHJlcy5hbnN3ZXIgOiByZXMuZXJyb3IsIGlzRXJyb3I6ICFyZXMub2sgfSk7CiAgICB3aW5kb3cucmVuZGVyWXVzdWZBaUh1Yjg1KCk7CiAgfTsKCiAgd2luZG93LmFpSHViU3VibWl0Rm9ybTg1ID0gZnVuY3Rpb24gKGUpIHsKICAgIGlmIChlKSBlLnByZXZlbnREZWZhdWx0KCk7CiAgICBjb25zdCBpbnAgPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgiYWktaHViLWlucHV0LTg1Iik7CiAgICBpZiAoIWlucCB8fCAhaW5wLnZhbHVlLnRyaW0oKSkgcmV0dXJuOwogICAgY29uc3QgcSA9IGlucC52YWx1ZS50cmltKCk7CiAgICBpbnAudmFsdWUgPSAiIjsKICAgIHdpbmRvdy5haUh1YkFzazg1KHEpOwogIH07CgogIHdpbmRvdy5haUh1YlNldE1lYWxTdWI4NSA9IGZ1bmN0aW9uICh0KSB7IG1lYWxTdWJUYWIgPSB0OyB3aW5kb3cucmVuZGVyWXVzdWZBaUh1Yjg1KCk7IH07CiAgd2luZG93LmFpSHViU2V0RmFtaWx5Vmlldzg1ID0gZnVuY3Rpb24gKHYpIHsgZmFtaWx5U3ViVmlldyA9IHY7IHdpbmRvdy5yZW5kZXJZdXN1ZkFpSHViODUoKTsgfTsKICB3aW5kb3cuYWlIdWJTZXRCYWJ5Vmlldzg1ID0gZnVuY3Rpb24gKHYpIHsgYmFieVN1YlZpZXcgPSB2OyB3aW5kb3cucmVuZGVyWXVzdWZBaUh1Yjg1KCk7IH07CiAgd2luZG93LmFpSHViVG9nZ2xlSW5nODUgPSBmdW5jdGlvbiAoaW5nKSB7CiAgICBzZWxlY3RlZEluZ3JlZGllbnRzID0gc2VsZWN0ZWRJbmdyZWRpZW50cy5pbmNsdWRlcyhpbmcpID8gc2VsZWN0ZWRJbmdyZWRpZW50cy5maWx0ZXIoeCA9PiB4ICE9PSBpbmcpIDogWy4uLnNlbGVjdGVkSW5ncmVkaWVudHMsIGluZ107CiAgICB3aW5kb3cucmVuZGVyWXVzdWZBaUh1Yjg1KCk7CiAgfTsKICB3aW5kb3cuYWlIdWJBZGRDdXN0b21Jbmc4NSA9IGZ1bmN0aW9uICgpIHsKICAgIGNvbnN0IGlucCA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJtZWFsLWN1c3RvbS1pbmciKTsKICAgIGlmICghaW5wIHx8ICFpbnAudmFsdWUudHJpbSgpKSByZXR1cm47CiAgICBpbnAudmFsdWUuc3BsaXQoIiwiKS5tYXAocyA9PiBzLnRyaW0oKSkuZmlsdGVyKEJvb2xlYW4pLmZvckVhY2goeCA9PiB7IGlmICghc2VsZWN0ZWRJbmdyZWRpZW50cy5pbmNsdWRlcyh4KSkgc2VsZWN0ZWRJbmdyZWRpZW50cy5wdXNoKHgpOyB9KTsKICAgIGlucC52YWx1ZSA9ICIiOwogICAgd2luZG93LnJlbmRlcll1c3VmQWlIdWI4NSgpOwogIH07CiAgd2luZG93LmFpSHViQ2xlYXJJbmc4NSA9IGZ1bmN0aW9uICgpIHsgc2VsZWN0ZWRJbmdyZWRpZW50cyA9IFtdOyB3aW5kb3cucmVuZGVyWXVzdWZBaUh1Yjg1KCk7IH07CiAgd2luZG93LmFpSHViQ2hhbmdlRmlsdGVyODUgPSBmdW5jdGlvbiAoKSB7CiAgICBjb25zdCB0ID0gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoIm1lYWwtdHlwZS1zZWwiKTsKICAgIGNvbnN0IGIgPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgibWVhbC1idWRnZXQtc2VsIik7CiAgICBpZiAodCkgc2VsZWN0ZWRNZWFsVHlwZSA9IHQudmFsdWU7CiAgICBpZiAoYikgc2VsZWN0ZWRCdWRnZXQgPSBiLnZhbHVlOwogIH07CiAgd2luZG93LmFpSHViU2F2ZVByZWZzODUgPSBmdW5jdGlvbiAoKSB7CiAgICB3aW5kb3cuWXVzdWZNZWFsQXNzaXN0YW50LnVwZGF0ZVByZWZlcmVuY2VzKHsKICAgICAgYWxsZXJnaWVzOiBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgibWVhbC1wcmVmLWFsbGVyZ2llcyIpPy52YWx1ZSB8fCAiIiwKICAgICAgZGlldGFyeVJlc3RyaWN0aW9uczogZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoIm1lYWwtcHJlZi1kaWV0Iik/LnZhbHVlIHx8ICIiLAogICAgICBkaXNsaWtlZEluZ3JlZGllbnRzOiBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgibWVhbC1wcmVmLWRpc2xpa2UiKT8udmFsdWUgfHwgIiIsCiAgICAgIHByZWZlcnJlZFN0eWxlOiBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgibWVhbC1wcmVmLXN0eWxlIik/LnZhbHVlIHx8ICJwcmF0aWsgdmUgZWtvbm9taWsiCiAgICB9KTsKICAgIGZhbWlseVN1YlZpZXcgPSAic3VnZ2VzdCI7CiAgICB3aW5kb3cucmVuZGVyWXVzdWZBaUh1Yjg1KCk7CiAgfTsKICB3aW5kb3cuYWlIdWJUb2dnbGVGYXY4NSA9IGZ1bmN0aW9uIChyLCBzKSB7IHdpbmRvdy5ZdXN1Zk1lYWxBc3Npc3RhbnQudG9nZ2xlRmF2b3JpdGVSZWNpcGUociwgcyk7IHdpbmRvdy5yZW5kZXJZdXN1ZkFpSHViODUoKTsgfTsKICB3aW5kb3cuYWlIdWJEZWxldGVQbGFuODUgPSBmdW5jdGlvbiAoaWQpIHsgd2luZG93Lll1c3VmTWVhbEFzc2lzdGFudC5kZWxldGVXZWVrbHlQbGFuKGlkKTsgd2luZG93LnJlbmRlcll1c3VmQWlIdWI4NSgpOyB9OwogIHdpbmRvdy5haUh1YlJ1bkZhbWlseTg1ID0gYXN5bmMgZnVuY3Rpb24gKHJlcVR5cGUpIHsKICAgIGlmIChmYW1pbHlMb2FkaW5nKSByZXR1cm47CiAgICBmYW1pbHlMb2FkaW5nID0gdHJ1ZTsKICAgIGZhbWlseUVycm9yID0gIiI7CiAgICB3aW5kb3cucmVuZGVyWXVzdWZBaUh1Yjg1KCk7CiAgICBjb25zdCByZXMgPSBhd2FpdCB3aW5kb3cuWXVzdWZNZWFsQXNzaXN0YW50LmdlbmVyYXRlRmFtaWx5U3VnZ2VzdGlvbnMoewogICAgICByZXF1ZXN0VHlwZTogcmVxVHlwZSwKICAgICAgbWVhbFR5cGU6IHNlbGVjdGVkTWVhbFR5cGUsCiAgICAgIGluZ3JlZGllbnRzOiBzZWxlY3RlZEluZ3JlZGllbnRzLAogICAgICBidWRnZXRPclN0eWxlOiBzZWxlY3RlZEJ1ZGdldAogICAgfSk7CiAgICBmYW1pbHlMb2FkaW5nID0gZmFsc2U7CiAgICBpZiAoIXJlcy5vaykgZmFtaWx5RXJyb3IgPSByZXMuZXJyb3IgfHwgIlRhcmlmIMO8cmV0aWxlbWVkaS4iOwogICAgZWxzZSB7CiAgICAgIGZhbWlseVJlc3VsdCA9IHJlcy5yZXN1bHQ7CiAgICAgIGlmIChyZXFUeXBlLmluY2x1ZGVzKCJIYWZ0YWzEsWsiKSAmJiBBcnJheS5pc0FycmF5KHJlcy5yZXN1bHQud2Vla2x5UGxhbikgJiYgcmVzLnJlc3VsdC53ZWVrbHlQbGFuLmxlbmd0aCkgewogICAgICAgIHdpbmRvdy5ZdXN1Zk1lYWxBc3Npc3RhbnQuc2F2ZVdlZWtseVBsYW4ocmVzLnJlc3VsdC53ZWVrbHlQbGFuLCAiSGFmdGFsxLFrIEFpbGUgTWVuw7xzw7wiKTsKICAgICAgfQogICAgfQogICAgd2luZG93LnJlbmRlcll1c3VmQWlIdWI4NSgpOwogIH07CiAgd2luZG93LmFpSHViVG9nZ2xlUmVhZGluZXNzODUgPSBmdW5jdGlvbiAoYykgeyB3aW5kb3cuWXVzdWZNZWFsQXNzaXN0YW50LnNldEJhYnlSZWFkaW5lc3MoYyk7IHdpbmRvdy5yZW5kZXJZdXN1ZkFpSHViODUoKTsgfTsKICB3aW5kb3cuYWlIdWJTYXZlQmFieUZvb2Q4NSA9IGZ1bmN0aW9uICgpIHsKICAgIGNvbnN0IHAgPSB7CiAgICAgIGZvb2ROYW1lOiBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgiYmYtbmFtZSIpPy52YWx1ZSB8fCAiIiwKICAgICAgY2F0ZWdvcnk6IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJiZi1jYXQiKT8udmFsdWUgfHwgIlNlYnplIiwKICAgICAgdHJpZWREYXRlOiBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgiYmYtZGF0ZSIpPy52YWx1ZSB8fCBuZXcgRGF0ZSgpLnRvSVNPU3RyaW5nKCkuc2xpY2UoMCwgMTApLAogICAgICByZWFjdGlvbjogZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoImJmLXJlYWN0aW9uIik/LnZhbHVlIHx8ICJTb3J1bnN1eiIsCiAgICAgIG5vdGVzOiBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgiYmYtbm90ZXMiKT8udmFsdWUgfHwgIiIKICAgIH07CiAgICBpZiAoIXAuZm9vZE5hbWUudHJpbSgpKSByZXR1cm47CiAgICBpZiAoYmFieUVkaXRpbmdJZCkgeyB3aW5kb3cuWXVzdWZNZWFsQXNzaXN0YW50LnVwZGF0ZUJhYnlGb29kUmVjb3JkKGJhYnlFZGl0aW5nSWQsIHApOyBiYWJ5RWRpdGluZ0lkID0gbnVsbDsgfQogICAgZWxzZSB7IHdpbmRvdy5ZdXN1Zk1lYWxBc3Npc3RhbnQuYWRkQmFieUZvb2RSZWNvcmQocCk7IH0KICAgIHdpbmRvdy5yZW5kZXJZdXN1ZkFpSHViODUoKTsKICB9OwogIHdpbmRvdy5haUh1YkVkaXRCYWJ5ODUgPSBmdW5jdGlvbiAoaWQpIHsgYmFieUVkaXRpbmdJZCA9IGlkOyB3aW5kb3cucmVuZGVyWXVzdWZBaUh1Yjg1KCk7IH07CiAgd2luZG93LmFpSHViQ2FuY2VsRWRpdEJhYnk4NSA9IGZ1bmN0aW9uICgpIHsgYmFieUVkaXRpbmdJZCA9IG51bGw7IHdpbmRvdy5yZW5kZXJZdXN1ZkFpSHViODUoKTsgfTsKICB3aW5kb3cuYWlIdWJEZWxldGVCYWJ5ODUgPSBmdW5jdGlvbiAoaWQpIHsgd2luZG93Lll1c3VmTWVhbEFzc2lzdGFudC5kZWxldGVCYWJ5Rm9vZFJlY29yZChpZCk7IHdpbmRvdy5yZW5kZXJZdXN1ZkFpSHViODUoKTsgfTsKICB3aW5kb3cuYWlIdWJTZXRCYWJ5Q2F0ODUgPSBmdW5jdGlvbiAoYykgeyBiYWJ5Q2F0ZWdvcnlGaWx0ZXIgPSBjOyB3aW5kb3cucmVuZGVyWXVzdWZBaUh1Yjg1KCk7IH07CiAgd2luZG93LmFpSHViUnVuQmFieVJlY2lwZXM4NSA9IGFzeW5jIGZ1bmN0aW9uICgpIHsKICAgIGlmIChiYWJ5TG9hZGluZykgcmV0dXJuOwogICAgYmFieUxvYWRpbmcgPSB0cnVlOwogICAgYmFieUVycm9yID0gIiI7CiAgICBjb25zdCBjYXQgPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgiYmFieS1yZWNpcGUtY2F0Iik/LnZhbHVlIHx8ICJHZW5lbCI7CiAgICB3aW5kb3cucmVuZGVyWXVzdWZBaUh1Yjg1KCk7CiAgICBjb25zdCByZXMgPSBhd2FpdCB3aW5kb3cuWXVzdWZNZWFsQXNzaXN0YW50LmdlbmVyYXRlQmFieVJlY2lwZXMoeyBjYXRlZ29yeTogY2F0IH0pOwogICAgYmFieUxvYWRpbmcgPSBmYWxzZTsKICAgIGlmICghcmVzLm9rKSBiYWJ5RXJyb3IgPSByZXMuZXJyb3IgfHwgIkJlYmVrIHRhcmlmaSDDvHJldGlsZW1lZGkuIjsKICAgIGVsc2UgYmFieVJlc3VsdCA9IHJlcy5yZXN1bHQ7CiAgICB3aW5kb3cucmVuZGVyWXVzdWZBaUh1Yjg1KCk7CiAgfTsKfSkoKTsK"))));</script>
+<script id="yusuf-ai-hub-v86">
+(function () {
+  let aiHubMainTab = "yusuf";
+  let aiPeriod = 7;
+  let aiLoading = false;
+  let aiMessages = [];
+
+  let mealSubTab = "family";
+  let familySubView = "suggest";
+  let babySubView = "tracker";
+  let selectedIngredients = [];
+  let selectedMealType = "farketmez";
+  let selectedBudget = "pratik ve ekonomik";
+  let familyLoading = false;
+  let familyError = "";
+  let familyResult = null;
+
+  let babyCategoryFilter = "Tümü";
+  let babyEditingId = null;
+  let babyLoading = false;
+  let babyError = "";
+  let babyResult = null;
+
+  const QUICK_INGREDIENTS = [
+    "Tavuk", "Kıyma", "Yumurta", "Mercimek", "Pirinç", "Bulgur",
+    "Patates", "Domates", "Biber", "Kabak", "Ispanak", "Yoğurt", "Makarna", "Nohut"
+  ];
+  const BABY_CATEGORIES = ["Sebze", "Meyve", "Tahıl", "Protein", "Yoğurt/Süt Ürünü", "Baklagil"];
+
+  function esc(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function formatAiText(raw) {
+    return esc(raw).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").split("\n").join("<br>");
+  }
+
+  function renderRecipeCard(r, scope, isFav) {
+    const rJson = esc(JSON.stringify(r));
+    const bg = scope === "baby" ? "#eef5f0" : "#fdf4e7";
+    const accent = scope === "baby" ? "#4c7c59" : "#d97736";
+    const icon = scope === "baby" ? "🥣" : "🍽️";
+    return `
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:10px;">
+        <div style="width:100%;height:56px;border-radius:12px;background:${bg};display:flex;align-items:center;padding:0 12px;margin-bottom:8px;border:1px solid var(--border);gap:9px;">
+          <span style="font-size:24px;line-height:1;">${icon}</span>
+          <div>
+            <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:${accent};">${scope === "baby" ? "Ek Gıda Tarifi" : "Ev Mutfağı Tarifi"}</div>
+            <div style="font-size:11px;color:var(--muted);">Pratik Hazırlık</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:var(--text);">${esc(r.title)}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+              ⏱️ ${esc(r.prepMinutes || 20)} dk
+              ${r.costLevel ? ` · 💰 ${esc(r.costLevel)}` : ""}
+              ${r.ageRange ? ` · 👶 ${esc(r.ageRange)}` : ""}
+              ${r.texture ? ` · 🥄 ${esc(r.texture)}` : ""}
+            </div>
+          </div>
+          <button type="button" onclick='window.aiHubToggleFav85(${rJson}, "${scope}")' style="border:1px solid var(--border);background:${isFav ? "var(--rose-bg)" : "var(--surface-soft)"};border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;cursor:pointer;">
+            ${isFav ? "❤️ Favoride" : "🤍 Favorile"}
+          </button>
+        </div>
+        <p style="font-size:12px;color:var(--text);margin:6px 0;line-height:1.45;">${esc(r.shortDesc)}</p>
+        ${r.safetyTip ? `<div style="padding:6px 8px;border-radius:10px;background:var(--sage-bg);font-size:11px;color:var(--sage);margin-bottom:7px;">🛡️ ${esc(r.safetyTip)}</div>` : ""}
+        <div style="font-size:11.5px;font-weight:800;color:var(--text);margin-bottom:3px;">Malzemeler:</div>
+        <ul style="margin:0 0 7px 16px;padding:0;font-size:11.5px;color:var(--text);line-height:1.4;">
+          ${(r.ingredients || []).map(i => `<li>${esc(i)}</li>`).join("")}
+        </ul>
+        <div style="font-size:11.5px;font-weight:800;color:var(--text);margin-bottom:3px;">Yapılışı:</div>
+        <ol style="margin:0;padding-left:16px;font-size:11.5px;color:var(--text);line-height:1.4;">
+          ${(r.steps || []).map(s => `<li>${esc(s)}</li>`).join("")}
+        </ol>
+      </div>`;
+  }
+
+  function renderYusufAiSection() {
+    const Core = window.YusufCore;
+    const ctx = (Core && typeof Core.buildAiContextPayload === "function") ? Core.buildAiContextPayload() : null;
+    const win = ctx ? (aiPeriod === 30 ? ctx.windows.last30Days : ctx.windows.last7Days) : null;
+    const prevWin = ctx ? (aiPeriod === 30 ? ctx.windows.previous30Days : ctx.windows.previous7Days) : null;
+    const presets = [
+      "Son 7 günde uyku düzeni nasıldı?",
+      "En uzun uyku hangi gündü?",
+      "Geçen haftaya göre ne değişti?",
+      "Bugün hangi aktiviteleri yapabiliriz?"
+    ];
+
+    return `
+      <div class="yd-card" style="margin-bottom:10px;background:var(--surface);">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+          <button type="button" onclick="window.aiHubRunPeriod85(7)" style="padding:8px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiPeriod === 7 ? "#6b5b95" : "var(--surface-soft)"};color:${aiPeriod === 7 ? "#fff" : "var(--text)"};font-size:11.5px;font-weight:800;cursor:pointer;">📊 Son 7 Gün Analizi</button>
+          <button type="button" onclick="window.aiHubRunPeriod85(30)" style="padding:8px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiPeriod === 30 ? "#6b5b95" : "var(--surface-soft)"};color:${aiPeriod === 30 ? "#fff" : "var(--text)"};font-size:11.5px;font-weight:800;cursor:pointer;">📅 Son 30 Gün Analizi</button>
+        </div>
+        ${win ? `
+          <div class="yd-sum-grid" style="margin-top:8px;">
+            <div class="yd-sum-item" style="background:var(--surface);border:1px solid var(--border);">
+              <span class="yd-sum-lbl">😴 Ort. Günlük Uyku</span>
+              <span class="yd-sum-val">${win.sleep.avgDailyMin !== null ? win.sleep.avgDailyMin + " dk" : "Veri yok"}</span>
+              <span class="yd-sum-sub">Önceki ${aiPeriod} gün: ${prevWin && prevWin.sleep.avgDailyMin !== null ? prevWin.sleep.avgDailyMin + " dk" : "—"}</span>
+            </div>
+            <div class="yd-sum-item" style="background:var(--surface);border:1px solid var(--border);">
+              <span class="yd-sum-lbl">🤱 Ort. Beslenme</span>
+              <span class="yd-sum-val">${win.feeding.avgDailyCount !== null ? win.feeding.avgDailyCount + " öğün" : "Veri yok"}</span>
+              <span class="yd-sum-sub">Kayıtlı gün: ${win.activeDays}/${aiPeriod} (${win.missingDays} eksik)</span>
+            </div>
+          </div>
+        ` : ""}
+      </div>
+
+      <div class="yd-card">
+        <div class="yd-sec-head">
+          <span class="yd-sec-title">💬 Yusuf'a Sor</span>
+          ${aiMessages.length ? `<button type="button" onclick="window.aiHubClearChat85()" style="background:none;border:none;font-size:11px;color:var(--muted);cursor:pointer;">Temizle</button>` : ""}
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;">
+          ${presets.map(q => `<button type="button" onclick="window.aiHubAsk85('${esc(q)}')" style="border:1px solid var(--border);background:var(--surface-soft);border-radius:999px;padding:5px 10px;font-size:11px;font-weight:700;color:var(--text);cursor:pointer;text-align:left;">${esc(q)}</button>`).join("")}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px;max-height:300px;overflow-y:auto;margin-bottom:9px;">
+          ${aiMessages.length === 0
+            ? `<div style="padding:9px 11px;border-radius:12px;background:var(--surface-soft);font-size:12px;color:var(--muted);">Hazır sorulardan birini seçin veya kendi sorunuzu yazın.</div>`
+            : aiMessages.map(m => `
+              <div style="padding:9px 11px;border-radius:12px;background:${m.role === "user" ? "var(--lavender-bg)" : (m.isError ? "var(--rose-bg)" : "var(--surface-soft)")};border:1px solid var(--border);font-size:12px;line-height:1.45;color:${m.isError ? "var(--coral)" : "var(--text)"};">
+                <div style="font-size:10px;font-weight:800;margin-bottom:2px;color:${m.role === "user" ? "#6b5b95" : "#4c7c59"};">${m.role === "user" ? "Siz" : "✨ Yusuf AI"}</div>
+                <div>${formatAiText(m.text)}</div>
+              </div>
+            `).join("")}
+          ${aiLoading ? `<div style="padding:9px 11px;border-radius:12px;background:var(--surface-soft);font-size:12px;color:#6b5b95;font-weight:700;">⏳ Kayıtlar inceleniyor...</div>` : ""}
+        </div>
+        <form onsubmit="window.aiHubSubmitForm85(event)" style="display:flex;gap:6px;">
+          <input type="text" id="ai-hub-input-85" style="color:var(--text);" placeholder="Sorunuzu yazın..." style="flex:1;padding:9px 11px;border-radius:12px;border:1px solid var(--border);background:var(--surface-soft);font-size:12px;" ${aiLoading ? "disabled" : ""}>
+          <button type="submit" style="padding:9px 14px;border:none;border-radius:12px;background:#6b5b95;color:#fff;font-weight:800;font-size:12px;cursor:pointer;" ${aiLoading ? "disabled" : ""}>Sor</button>
+        </form>
+      </div>`;
+  }
+
+  function renderMealSection() {
+    const Meal = window.YusufMealAssistant;
+    if (!Meal) {
+      return `<div class="yd-card" style="font-size:12.5px;color:var(--muted);">Yemek asistanı hazırlanıyor, sayfayı yenileyip tekrar deneyin.</div>`;
+    }
+    const st = Meal.getState();
+
+    return `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+        <button type="button" onclick="window.aiHubSetMealSub85('family')" style="padding:8px;border-radius:12px;border:1.5px solid #d97736;background:${mealSubTab === "family" ? "#d97736" : "var(--surface-soft)"};color:${mealSubTab === "family" ? "#fff" : "var(--text)"};font-size:11.5px;font-weight:800;cursor:pointer;">🍽️ Aile Yemekleri</button>
+        <button type="button" onclick="window.aiHubSetMealSub85('baby')" style="padding:8px;border-radius:12px;border:1.5px solid #4c7c59;background:${mealSubTab === "baby" ? "#4c7c59" : "var(--surface-soft)"};color:${mealSubTab === "baby" ? "#fff" : "var(--text)"};font-size:11.5px;font-weight:800;cursor:pointer;">👶 Yusuf'un Beslenmesi</button>
+      </div>
+      ${mealSubTab === "family" ? renderFamilyBody(st) : renderBabyBody(st)}
+    `;
+  }
+
+  function renderFamilyBody(st) {
+    const favs = st.SavedRecipes.filter(r => r.scope === "family");
+    const prefs = st.FamilyMealPreferences;
+    return `
+      <div style="display:flex;gap:5px;margin-bottom:9px;overflow-x:auto;">
+        <button type="button" onclick="window.aiHubSetFamilyView85('suggest')" style="padding:5px 10px;border-radius:999px;border:1px solid #d97736;background:${familySubView === "suggest" ? "#d97736" : "var(--surface-soft)"};color:${familySubView === "suggest" ? "#fff" : "var(--text)"};font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">✨ Tarif Öner</button>
+        <button type="button" onclick="window.aiHubSetFamilyView85('weekly')" style="padding:5px 10px;border-radius:999px;border:1px solid #d97736;background:${familySubView === "weekly" ? "#d97736" : "var(--surface-soft)"};color:${familySubView === "weekly" ? "#fff" : "var(--text)"};font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">📅 Haftalık (${st.WeeklyMealPlans.length})</button>
+        <button type="button" onclick="window.aiHubSetFamilyView85('favorites')" style="padding:5px 10px;border-radius:999px;border:1px solid #d97736;background:${familySubView === "favorites" ? "#d97736" : "var(--surface-soft)"};color:${familySubView === "favorites" ? "#fff" : "var(--text)"};font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">❤️ Favoriler (${favs.length})</button>
+        <button type="button" onclick="window.aiHubSetFamilyView85('prefs')" style="padding:5px 10px;border-radius:999px;border:1px solid #d97736;background:${familySubView === "prefs" ? "#d97736" : "var(--surface-soft)"};color:${familySubView === "prefs" ? "#fff" : "var(--text)"};font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">⚙️ Tercihler</button>
+      </div>
+
+      ${familySubView === "prefs" ? `
+        <div class="yd-card">
+          <div style="font-size:13px;font-weight:800;margin-bottom:7px;">⚙️ Aile Beslenme Tercihleri</div>
+          <input id="meal-pref-allergies" value="${esc(prefs.allergies)}" placeholder="Alerjiler (örn: ceviz, laktoz)" style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--border);margin-bottom:7px;font-size:12px;">
+          <input id="meal-pref-diet" value="${esc(prefs.dietaryRestrictions)}" placeholder="Kısıtlamalar (örn: az tuzlu, glutensiz)" style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--border);margin-bottom:7px;font-size:12px;">
+          <input id="meal-pref-dislike" value="${esc(prefs.dislikedIngredients)}" placeholder="Sevilmeyenler (örn: bamya, kereviz)" style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--border);margin-bottom:7px;font-size:12px;">
+          <select id="meal-pref-style" style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--border);margin-bottom:9px;font-size:12px;">
+            <option value="pratik ve ekonomik" ${prefs.preferredStyle === "pratik ve ekonomik" ? "selected" : ""}>Pratik ve Ekonomik</option>
+            <option value="hızlı (20 dk altı)" ${prefs.preferredStyle === "hızlı (20 dk altı)" ? "selected" : ""}>Çok Hızlı (20 dk altı)</option>
+            <option value="geleneksel ev yemeği" ${prefs.preferredStyle === "geleneksel ev yemeği" ? "selected" : ""}>Geleneksel Ev Yemeği</option>
+          </select>
+          <button type="button" onclick="window.aiHubSavePrefs85()" style="width:100%;padding:9px;border:none;border-radius:12px;background:#4c7c59;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">Kaydet</button>
+        </div>
+      ` : ""}
+
+      ${familySubView === "favorites" ? `
+        <div>${favs.length === 0 ? `<div class="yd-card" style="font-size:12px;color:var(--muted);">Henüz favori tarif eklenmedi.</div>` : favs.map(r => renderRecipeCard(r, "family", true)).join("")}</div>
+      ` : ""}
+
+      ${familySubView === "weekly" ? `
+        <div class="yd-card" style="margin-bottom:9px;">
+          <button type="button" onclick="window.aiHubRunFamily85('Haftalık yemek menüsü hazırla')" style="width:100%;padding:9px;border:none;border-radius:12px;background:#d97736;color:#fff;font-weight:800;font-size:12px;cursor:pointer;" ${familyLoading ? "disabled" : ""}>
+            ${familyLoading ? "⏳ Menü Hazırlanıyor..." : "✨ Yeni 7 Günlük Menü Oluştur"}
+          </button>
+        </div>
+        ${st.WeeklyMealPlans.map(plan => `
+          <div class="yd-card" style="margin-bottom:9px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:12.5px;">${esc(plan.note)} (${esc(plan.createdAt.slice(0, 10))})</strong>
+              <button type="button" onclick="window.aiHubDeletePlan85('${plan.id}')" style="border:none;background:var(--rose-bg);color:var(--coral);border-radius:8px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;">Sil</button>
+            </div>
+            ${(plan.days || []).map(d => `
+              <div style="padding:6px 8px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);margin-bottom:5px;font-size:11.5px;">
+                <div style="font-weight:800;color:#d97736;">${esc(d.day)}</div>
+                <div>🌅 ${esc(d.breakfast)}</div>
+                <div>☀️ ${esc(d.lunch)}</div>
+                <div>🌙 ${esc(d.dinner)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `).join("")}
+      ` : ""}
+
+      ${familySubView === "suggest" ? `
+        <div class="yd-card" style="margin-bottom:9px;">
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px;">
+            ${QUICK_INGREDIENTS.map(ing => {
+              const active = selectedIngredients.includes(ing);
+              return `<button type="button" onclick="window.aiHubToggleIng85('${ing}')" style="padding:4px 8px;border-radius:999px;border:1px solid ${active ? "#4c7c59" : "#e6dfd5"};background:${active ? "var(--sage-bg)" : "var(--surface-soft)"};font-size:11px;font-weight:700;color:${active ? "var(--sage)" : "var(--text)"};cursor:pointer;">${active ? "✓ " : "+ "}${ing}</button>`;
+            }).join("")}
+          </div>
+          <div style="display:flex;gap:5px;margin-bottom:7px;">
+            <input id="meal-custom-ing" placeholder="Malzeme ekle (ör: mantar, kaşar)..." style="flex:1;padding:8px;border-radius:10px;border:1px solid var(--border);font-size:11.5px;">
+            <button type="button" onclick="window.aiHubAddCustomIng85()" style="padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-soft);font-weight:800;font-size:11.5px;cursor:pointer;">Ekle</button>
+          </div>
+          ${selectedIngredients.length ? `<div style="font-size:11px;color:#4c7c59;font-weight:700;margin-bottom:7px;">Seçili: ${esc(selectedIngredients.join(", "))} <button type="button" onclick="window.aiHubClearIng85()" style="border:none;background:none;color:var(--coral);font-size:10.5px;cursor:pointer;">(Temizle)</button></div>` : ""}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px;">
+            <select id="meal-type-sel" onchange="window.aiHubChangeFilter85()" style="padding:7px;border-radius:10px;border:1px solid var(--border);font-size:11.5px;">
+              <option value="farketmez" ${selectedMealType === "farketmez" ? "selected" : ""}>Öğün: Tümü</option>
+              <option value="kahvalti" ${selectedMealType === "kahvalti" ? "selected" : ""}>Kahvaltı</option>
+              <option value="ogle" ${selectedMealType === "ogle" ? "selected" : ""}>Öğle</option>
+              <option value="aksam" ${selectedMealType === "aksam" ? "selected" : ""}>Akşam</option>
+            </select>
+            <select id="meal-budget-sel" onchange="window.aiHubChangeFilter85()" style="padding:7px;border-radius:10px;border:1px solid var(--border);font-size:11.5px;">
+              <option value="pratik ve ekonomik" ${selectedBudget === "pratik ve ekonomik" ? "selected" : ""}>Pratik &amp; Ekonomik</option>
+              <option value="ekonomik" ${selectedBudget === "ekonomik" ? "selected" : ""}>Ekonomik</option>
+              <option value="pratik" ${selectedBudget === "pratik" ? "selected" : ""}>Çok Pratik</option>
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+            <button type="button" onclick="window.aiHubRunFamily85('Bugün ne pişirsem?')" style="padding:9px;border:none;border-radius:12px;background:#d97736;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;" ${familyLoading ? "disabled" : ""}>🥘 Bugün Ne Pişirsem?</button>
+            <button type="button" onclick="window.aiHubRunFamily85('Evdeki malzemelerle yemek öner')" style="padding:9px;border:none;border-radius:12px;background:#4c7c59;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;" ${familyLoading ? "disabled" : ""}>🧺 Malzemelerle Öner</button>
+          </div>
+        </div>
+        ${familyLoading ? `<div class="yd-card" style="text-align:center;color:#d97736;font-weight:800;font-size:12px;">⏳ Tarifler hazırlanıyor...</div>` : ""}
+        ${familyError ? `<div class="yd-card" style="background:var(--rose-bg);color:var(--coral);font-size:12px;">⚠️ ${esc(familyError)}</div>` : ""}
+        ${familyResult ? `
+          <div>
+            ${familyResult.summary ? `<div class="yd-card" style="margin-bottom:9px;background:var(--surface-soft);font-size:12px;">💡 ${esc(familyResult.summary)}</div>` : ""}
+            ${(familyResult.recipes || []).map(r => renderRecipeCard(r, "family", favs.some(f => f.title === r.title))).join("")}
+          </div>
+        ` : ""}
+      ` : ""}
+    `;
+  }
+
+  function renderBabyBody(st) {
+    const profile = window.YusufMealAssistant.getBabyProfile();
+    const favs = st.SavedRecipes.filter(r => r.scope === "baby");
+    const filteredRecords = babyCategoryFilter === "Tümü" ? st.BabyFoodRecords : st.BabyFoodRecords.filter(r => r.category === babyCategoryFilter);
+    const editItem = babyEditingId ? st.BabyFoodRecords.find(r => r.id === babyEditingId) : null;
+
+    return `
+      <div class="yd-card" style="margin-bottom:9px;background:var(--surface);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:13.5px;font-weight:800;color:var(--sage);">👶 Yusuf · ${profile.ageMonths} Aylık ${profile.remDays} Günlük</div>
+            <div style="font-size:10.5px;color:var(--muted);">Doğum: ${esc(profile.birthDate)} · ${profile.ageMonths < 6 ? "Sadece Anne Sütü / Formül Dönemi" : "Ek Gıda Dönemi"}</div>
+          </div>
+          <span style="padding:3px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:10.5px;font-weight:800;color:var(--sage);">${st.BabyFoodRecords.length} Besin</span>
+        </div>
+        <label style="display:flex;align-items:flex-start;gap:7px;margin-top:8px;padding:7px;border-radius:10px;background:var(--surface);border:1px solid var(--border);font-size:11px;color:var(--text);cursor:pointer;">
+          <input type="checkbox" ${st.BabyReadiness.confirmed ? "checked" : ""} onchange="window.aiHubToggleReadiness85(this.checked)" style="margin-top:2px;">
+          <span><b>Ebeveyn Hazır Oluş Onayı:</b> 6. ayın dolduğunu, destekli oturma ve baş kontrolünün tamamlandığını, hekim onayıyla ek gıdaya geçildiğini doğruluyorum.</span>
+        </label>
+      </div>
+
+      <div style="display:flex;gap:5px;margin-bottom:9px;">
+        <button type="button" onclick="window.aiHubSetBabyView85('tracker')" style="padding:5px 10px;border-radius:999px;border:1px solid #4c7c59;background:${babySubView === "tracker" ? "#4c7c59" : "var(--surface-soft)"};color:${babySubView === "tracker" ? "#fff" : "var(--text)"};font-size:11px;font-weight:800;cursor:pointer;">📝 Denenen Besinler</button>
+        <button type="button" onclick="window.aiHubSetBabyView85('recipes')" style="padding:5px 10px;border-radius:999px;border:1px solid #4c7c59;background:${babySubView === "recipes" ? "#4c7c59" : "var(--surface-soft)"};color:${babySubView === "recipes" ? "#fff" : "var(--text)"};font-size:11px;font-weight:800;cursor:pointer;">🥣 Yaşa Uygun Tarif</button>
+        <button type="button" onclick="window.aiHubSetBabyView85('favorites')" style="padding:5px 10px;border-radius:999px;border:1px solid #4c7c59;background:${babySubView === "favorites" ? "#4c7c59" : "var(--surface-soft)"};color:${babySubView === "favorites" ? "#fff" : "var(--text)"};font-size:11px;font-weight:800;cursor:pointer;">❤️ Favoriler (${favs.length})</button>
+      </div>
+
+      ${babySubView === "tracker" ? `
+        <div class="yd-card" style="margin-bottom:9px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px;">
+            <input id="bf-name" value="${editItem ? esc(editItem.foodName) : ""}" placeholder="Besin adı (ör: Kabak)" style="padding:8px;border-radius:10px;border:1px solid var(--border);font-size:11.5px;">
+            <select id="bf-cat" style="padding:8px;border-radius:10px;border:1px solid var(--border);font-size:11.5px;">
+              ${BABY_CATEGORIES.map(c => `<option value="${c}" ${editItem && editItem.category === c ? "selected" : ""}>${c}</option>`).join("")}
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px;">
+            <input type="date" id="bf-date" value="${editItem ? esc(editItem.triedDate) : new Date().toISOString().slice(0, 10)}" style="padding:8px;border-radius:10px;border:1px solid var(--border);font-size:11.5px;">
+            <select id="bf-reaction" style="padding:8px;border-radius:10px;border:1px solid var(--border);font-size:11.5px;">
+              <option value="Sorunsuz" ${editItem && editItem.reaction === "Sorunsuz" ? "selected" : ""}>✅ Sorunsuz</option>
+              <option value="Sevdi" ${editItem && editItem.reaction === "Sevdi" ? "selected" : ""}>😋 Çok Sevdi</option>
+              <option value="İsteksiz" ${editItem && editItem.reaction === "İsteksiz" ? "selected" : ""}>😐 İsteksiz</option>
+              <option value="Gözlem Gerekli" ${editItem && editItem.reaction === "Gözlem Gerekli" ? "selected" : ""}>👀 Gözlem Gerekli</option>
+            </select>
+          </div>
+          <input id="bf-notes" value="${editItem ? esc(editItem.notes) : ""}" placeholder="Ebeveyn gözlemi..." style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--border);font-size:11.5px;margin-bottom:7px;">
+          <div style="display:flex;gap:5px;">
+            <button type="button" onclick="window.aiHubSaveBabyFood85()" style="flex:1;padding:9px;border:none;border-radius:12px;background:#4c7c59;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">${editItem ? "Güncelle" : "Besini Kaydet"}</button>
+            ${editItem ? `<button type="button" onclick="window.aiHubCancelEditBaby85()" style="padding:9px 11px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font-size:11.5px;cursor:pointer;">İptal</button>` : ""}
+          </div>
+        </div>
+        <div style="display:flex;gap:4px;overflow-x:auto;margin-bottom:7px;">
+          ${["Tümü", ...BABY_CATEGORIES].map(cat => `<button type="button" onclick="window.aiHubSetBabyCat85('${cat}')" style="padding:4px 8px;border-radius:999px;border:1px solid var(--border);background:${babyCategoryFilter === cat ? "#2f5d3d" : "var(--surface-soft)"};color:${babyCategoryFilter === cat ? "#fff" : "var(--text)"};font-size:10.5px;font-weight:700;white-space:nowrap;cursor:pointer;">${cat}</button>`).join("")}
+        </div>
+        ${filteredRecords.length === 0
+          ? `<div class="yd-card" style="font-size:12px;color:var(--muted);">Kayıtlı besin bulunmuyor.</div>`
+          : filteredRecords.map(r => `
+            <div class="yd-card" style="margin-bottom:7px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                  <strong style="font-size:13px;">${esc(r.foodName)}</strong>
+                  <span style="margin-left:5px;padding:2px 6px;border-radius:999px;background:var(--sage-bg);color:var(--sage);font-size:10px;font-weight:700;">${esc(r.category)}</span>
+                  <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">📅 ${esc(r.triedDate)} · ${esc(r.reaction)}</div>
+                </div>
+                <div style="display:flex;gap:4px;">
+                  <button type="button" onclick="window.aiHubEditBaby85('${r.id}')" style="border:1px solid var(--border);background:var(--surface);border-radius:7px;padding:2px 6px;font-size:10.5px;cursor:pointer;">Düzenle</button>
+                  <button type="button" onclick="window.aiHubDeleteBaby85('${r.id}')" style="border:none;background:var(--rose-bg);color:var(--coral);border-radius:7px;padding:2px 6px;font-size:10.5px;cursor:pointer;">Sil</button>
+                </div>
+              </div>
+              ${r.notes ? `<div style="margin-top:5px;padding:5px 7px;border-radius:8px;background:var(--surface-soft);font-size:11.5px;">📝 ${esc(r.notes)}</div>` : ""}
+            </div>
+          `).join("")}
+      ` : ""}
+
+      ${babySubView === "recipes" ? `
+        <div class="yd-card" style="margin-bottom:9px;">
+          <div style="display:flex;gap:6px;">
+            <select id="baby-recipe-cat" style="flex:1;padding:8px;border-radius:10px;border:1px solid var(--border);font-size:11.5px;">
+              <option value="Genel">Kategori: Genel</option>
+              ${BABY_CATEGORIES.map(c => `<option value="${c}">${c} Ağırlıklı</option>`).join("")}
+            </select>
+            <button type="button" onclick="window.aiHubRunBabyRecipes85()" style="padding:8px 13px;border:none;border-radius:12px;background:#4c7c59;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;" ${babyLoading ? "disabled" : ""}>
+              ${babyLoading ? "⏳ Hazırlanıyor..." : "✨ Tarif Öner"}
+            </button>
+          </div>
+        </div>
+        ${babyError ? `<div class="yd-card" style="background:var(--rose-bg);color:var(--coral);font-size:12px;">⚠️ ${esc(babyError)}</div>` : ""}
+        ${babyResult && babyResult.safetyBlocked ? `<div class="yd-card" style="background:var(--surface-soft);border:1px solid var(--border);font-size:12px;color:var(--amber);line-height:1.45;">🛡️ <b>Pediatrik Güvenlik Kilidi:</b> ${esc(babyResult.guidance)}</div>` : ""}
+        ${babyResult && !babyResult.safetyBlocked ? `
+          <div>
+            ${babyResult.safetyNote ? `<div class="yd-card" style="margin-bottom:9px;background:var(--sage-bg);font-size:11.5px;color:var(--sage);">🛡️ ${esc(babyResult.safetyNote)}</div>` : ""}
+            ${(babyResult.recipes || []).map(r => renderRecipeCard(r, "baby", favs.some(f => f.title === r.title))).join("")}
+          </div>
+        ` : ""}
+      ` : ""}
+
+      ${babySubView === "favorites" ? `
+        <div>${favs.length === 0 ? `<div class="yd-card" style="font-size:12px;color:var(--muted);">Henüz favori bebek tarifi eklenmedi.</div>` : favs.map(r => renderRecipeCard(r, "baby", true)).join("")}</div>
+      ` : ""}
+    `;
+  }
+
+  window.renderYusufAiHub85 = function () {
+    let view = document.getElementById("view-ai-hub-85");
+    if (!view) {
+      view = document.createElement("div");
+      view.id = "view-ai-hub-85";
+      document.body.appendChild(view);
+    }
+    view.innerHTML = `
+      <div style="max-width:480px;margin:0 auto;">
+        <div class="yd-card" style="margin-bottom:10px;background:var(--surface);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-size:15.5px;font-weight:800;color:var(--text);">✨ Akıllı Asistan Merkezi</span>
+            <button type="button" onclick="window.closeYusufAiHub()" style="color:var(--text);border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">← Ana Sayfa</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+            <button type="button" onclick="window.aiHubSwitchMain85('yusuf')" style="padding:9px;border-radius:12px;border:1.5px solid #6b5b95;background:${aiHubMainTab === "yusuf" ? "#6b5b95" : "var(--surface-soft)"};color:${aiHubMainTab === "yusuf" ? "#fff" : "var(--text)"};font-size:12px;font-weight:800;cursor:pointer;">💬 Yusuf AI</button>
+            <button type="button" onclick="window.aiHubSwitchMain85('meal')" style="padding:9px;border-radius:12px;border:1.5px solid #4c7c59;background:${aiHubMainTab === "meal" ? "#4c7c59" : "var(--surface-soft)"};color:${aiHubMainTab === "meal" ? "#fff" : "var(--text)"};font-size:12px;font-weight:800;cursor:pointer;">🍲 Yemek Asistanı</button>
+          </div>
+        </div>
+        ${aiHubMainTab === "yusuf" ? renderYusufAiSection() : renderMealSection()}
+      </div>`;
+  };
+
+  window.openYusufAiHub = function (mainTab) {
+    if (mainTab) aiHubMainTab = mainTab;
+    let view = document.getElementById("view-ai-hub-85");
+    if (!view) {
+      view = document.createElement("div");
+      view.id = "view-ai-hub-85";
+      document.body.appendChild(view);
+    }
+    view.style.cssText = "display:block;position:fixed;top:0;left:0;right:0;bottom:68px;z-index:850;background:var(--bg);overflow-y:auto;padding:14px 14px 28px;";
+    document.querySelectorAll(".bottom-nav .nav-btn").forEach(b => b.classList.remove("active"));
+    const aiBtn = document.getElementById("nav-ai-hub");
+    if (aiBtn) aiBtn.classList.add("active");
+    window.renderYusufAiHub85();
+  };
+
+  window.closeYusufAiHub = function () {
+    const view = document.getElementById("view-ai-hub-85");
+    if (view) view.style.display = "none";
+    const aiBtn = document.getElementById("nav-ai-hub");
+    if (aiBtn) aiBtn.classList.remove("active");
+  };
+
+  document.addEventListener("click", function (e) {
+    const btn = e.target.closest(".bottom-nav .nav-btn, #gunlerBottomBtn");
+    if (btn && btn.id !== "nav-ai-hub") {
+      window.closeYusufAiHub();
+    }
+  });
+
+  window.aiHubSwitchMain85 = function (t) { aiHubMainTab = t; window.renderYusufAiHub85(); };
+  window.aiHubClearChat85 = function () { aiMessages = []; window.renderYusufAiHub85(); };
+
+  window.aiHubRunPeriod85 = async function (days) {
+    if (aiLoading) return;
+    aiPeriod = days;
+    aiLoading = true;
+    aiMessages.push({ role: "user", text: `Son ${days} günlük kayıtları analiz et.` });
+    window.renderYusufAiHub85();
+    const res = await window.YusufCore.askYusufAi({ mode: "period_analysis", periodDays: days });
+    aiLoading = false;
+    aiMessages.push({ role: "ai", text: res.ok ? res.answer : res.error, isError: !res.ok });
+    window.renderYusufAiHub85();
+  };
+
+  window.aiHubAsk85 = async function (q) {
+    const cleanQ = String(q || "").trim();
+    if (!cleanQ || aiLoading) return;
+    aiLoading = true;
+    aiMessages.push({ role: "user", text: cleanQ });
+    window.renderYusufAiHub85();
+    const res = await window.YusufCore.askYusufAi({ mode: "chat", question: cleanQ, periodDays: aiPeriod });
+    aiLoading = false;
+    aiMessages.push({ role: "ai", text: res.ok ? res.answer : res.error, isError: !res.ok });
+    window.renderYusufAiHub85();
+  };
+
+  window.aiHubSubmitForm85 = function (e) {
+    if (e) e.preventDefault();
+    const inp = document.getElementById("ai-hub-input-85");
+    if (!inp || !inp.value.trim()) return;
+    const q = inp.value.trim();
+    inp.value = "";
+    window.aiHubAsk85(q);
+  };
+
+  window.aiHubSetMealSub85 = function (t) { mealSubTab = t; window.renderYusufAiHub85(); };
+  window.aiHubSetFamilyView85 = function (v) { familySubView = v; window.renderYusufAiHub85(); };
+  window.aiHubSetBabyView85 = function (v) { babySubView = v; window.renderYusufAiHub85(); };
+  window.aiHubToggleIng85 = function (ing) {
+    selectedIngredients = selectedIngredients.includes(ing) ? selectedIngredients.filter(x => x !== ing) : [...selectedIngredients, ing];
+    window.renderYusufAiHub85();
+  };
+  window.aiHubAddCustomIng85 = function () {
+    const inp = document.getElementById("meal-custom-ing");
+    if (!inp || !inp.value.trim()) return;
+    inp.value.split(",").map(s => s.trim()).filter(Boolean).forEach(x => { if (!selectedIngredients.includes(x)) selectedIngredients.push(x); });
+    inp.value = "";
+    window.renderYusufAiHub85();
+  };
+  window.aiHubClearIng85 = function () { selectedIngredients = []; window.renderYusufAiHub85(); };
+  window.aiHubChangeFilter85 = function () {
+    const t = document.getElementById("meal-type-sel");
+    const b = document.getElementById("meal-budget-sel");
+    if (t) selectedMealType = t.value;
+    if (b) selectedBudget = b.value;
+  };
+  window.aiHubSavePrefs85 = function () {
+    window.YusufMealAssistant.updatePreferences({
+      allergies: document.getElementById("meal-pref-allergies")?.value || "",
+      dietaryRestrictions: document.getElementById("meal-pref-diet")?.value || "",
+      dislikedIngredients: document.getElementById("meal-pref-dislike")?.value || "",
+      preferredStyle: document.getElementById("meal-pref-style")?.value || "pratik ve ekonomik"
+    });
+    familySubView = "suggest";
+    window.renderYusufAiHub85();
+  };
+  window.aiHubToggleFav85 = function (r, s) { window.YusufMealAssistant.toggleFavoriteRecipe(r, s); window.renderYusufAiHub85(); };
+  window.aiHubDeletePlan85 = function (id) { window.YusufMealAssistant.deleteWeeklyPlan(id); window.renderYusufAiHub85(); };
+  window.aiHubRunFamily85 = async function (reqType) {
+    if (familyLoading) return;
+    familyLoading = true;
+    familyError = "";
+    window.renderYusufAiHub85();
+    const res = await window.YusufMealAssistant.generateFamilySuggestions({
+      requestType: reqType,
+      mealType: selectedMealType,
+      ingredients: selectedIngredients,
+      budgetOrStyle: selectedBudget
+    });
+    familyLoading = false;
+    if (!res.ok) familyError = res.error || "Tarif üretilemedi.";
+    else {
+      familyResult = res.result;
+      if (reqType.includes("Haftalık") && Array.isArray(res.result.weeklyPlan) && res.result.weeklyPlan.length) {
+        window.YusufMealAssistant.saveWeeklyPlan(res.result.weeklyPlan, "Haftalık Aile Menüsü");
+      }
+    }
+    window.renderYusufAiHub85();
+  };
+  window.aiHubToggleReadiness85 = function (c) { window.YusufMealAssistant.setBabyReadiness(c); window.renderYusufAiHub85(); };
+  window.aiHubSaveBabyFood85 = function () {
+    const p = {
+      foodName: document.getElementById("bf-name")?.value || "",
+      category: document.getElementById("bf-cat")?.value || "Sebze",
+      triedDate: document.getElementById("bf-date")?.value || new Date().toISOString().slice(0, 10),
+      reaction: document.getElementById("bf-reaction")?.value || "Sorunsuz",
+      notes: document.getElementById("bf-notes")?.value || ""
+    };
+    if (!p.foodName.trim()) return;
+    if (babyEditingId) { window.YusufMealAssistant.updateBabyFoodRecord(babyEditingId, p); babyEditingId = null; }
+    else { window.YusufMealAssistant.addBabyFoodRecord(p); }
+    window.renderYusufAiHub85();
+  };
+  window.aiHubEditBaby85 = function (id) { babyEditingId = id; window.renderYusufAiHub85(); };
+  window.aiHubCancelEditBaby85 = function () { babyEditingId = null; window.renderYusufAiHub85(); };
+  window.aiHubDeleteBaby85 = function (id) { window.YusufMealAssistant.deleteBabyFoodRecord(id); window.renderYusufAiHub85(); };
+  window.aiHubSetBabyCat85 = function (c) { babyCategoryFilter = c; window.renderYusufAiHub85(); };
+  window.aiHubRunBabyRecipes85 = async function () {
+    if (babyLoading) return;
+    babyLoading = true;
+    babyError = "";
+    const cat = document.getElementById("baby-recipe-cat")?.value || "Genel";
+    window.renderYusufAiHub85();
+    const res = await window.YusufMealAssistant.generateBabyRecipes({ category: cat });
+    babyLoading = false;
+    if (!res.ok) babyError = res.error || "Bebek tarifi üretilemedi.";
+    else babyResult = res.result;
+    window.renderYusufAiHub85();
+  };
+})();
+
+</script>
 <script id="ring-dot-popover-v89">
 (function () {
   const typeNames = {
@@ -4607,7 +4794,6 @@ window.YusufMealAssistant = (function () {
   };
 
   window.deleteStatsLog95 = function (id) {
-    if (!confirm("Bu kaydı silmek istiyor musunuz?")) return;
     if (typeof window.deleteLog46 === "function") {
       window.deleteLog46(id);
     } else if (window.state && Array.isArray(window.state.logs)) {
@@ -4652,13 +4838,11 @@ window.YusufMealAssistant = (function () {
 
     const dayLogs = getLogsForDay(selectedDateKey);
     const sleepLogs = dayLogs.filter(l => l.type === "sleep");
-    const feedLogs = dayLogs.filter(l => l.type === "feeding" || l.type === "pump");
     const diaperLogs = dayLogs.filter(l => l.type === "diaper");
-    const tummyLogs = dayLogs.filter(l => l.type === "tummy");
 
-    const sleepMin = sleepLogs.reduce((acc, l) => acc + (Number(l.durationMin) || 0), 0);
-    const feedMin = feedLogs.reduce((acc, l) => acc + (Number(l.durationMin) || 0), 0);
-    const tummyMin = tummyLogs.reduce((acc, l) => acc + (Number(l.durationMin) || 0), 0);
+    // Ana sayfayla ayni hesap: gece yarisini asan uyku iki gune bolunur
+    const day = getCore().computeDaySummary(selectedDateKey);
+    const feedLine = [day.nursingMin > 0 ? fmtDur(day.nursingMin) : "", day.bottleMl > 0 ? `${day.bottleMl} ml` : ""].filter(Boolean).join(" · ") || "—";
 
     const sumEl = document.getElementById("statsDaySummary95");
     if (sumEl) {
@@ -4666,18 +4850,18 @@ window.YusufMealAssistant = (function () {
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px;">
           <div style="background:var(--surface);border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
             <div style="font-size:11px;color:var(--muted);font-weight:700;">😴 Uyku</div>
-            <div style="font-size:15px;font-weight:800;color:var(--lavender);margin-top:2px;">${fmtDur(sleepMin)}</div>
+            <div style="font-size:15px;font-weight:800;color:var(--lavender);margin-top:2px;">${fmtDur(day.sleepTotalMin)}</div>
             <div style="font-size:10.5px;color:var(--muted);">${sleepLogs.length} uyku</div>
           </div>
           <div style="background:var(--surface);border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
             <div style="font-size:11px;color:var(--muted);font-weight:700;">🤱 Beslenme</div>
-            <div style="font-size:15px;font-weight:800;color:var(--sage);margin-top:2px;">${feedLogs.length} kez</div>
-            <div style="font-size:10.5px;color:var(--muted);">${fmtDur(feedMin)}</div>
+            <div style="font-size:15px;font-weight:800;color:var(--sage);margin-top:2px;">${day.feedsCount} kez</div>
+            <div style="font-size:10.5px;color:var(--muted);">${feedLine}</div>
           </div>
           <div style="background:var(--surface);border:1px solid #e6dfd4;border-radius:14px;padding:10px 8px;text-align:center;">
             <div style="font-size:11px;color:var(--muted);font-weight:700;">🧷 Bez / Karın</div>
             <div style="font-size:15px;font-weight:800;color:#b85a52;margin-top:2px;">${diaperLogs.length} bez</div>
-            <div style="font-size:10.5px;color:var(--muted);">${fmtDur(tummyMin)} karın</div>
+            <div style="font-size:10.5px;color:var(--muted);">${day.poopCount > 0 ? `${day.poopCount} kaka · ` : ""}${fmtDur(day.tummyMin)} karın</div>
           </div>
         </div>
       `;
@@ -4693,7 +4877,7 @@ window.YusufMealAssistant = (function () {
         return l.type === activeCategory;
       });
 
-      const icons = { sleep: "😴", feeding: "🤱", diaper: "🧷", tummy: "💪", pump: "🍼", vitamin: "💊", note: "📝" };
+      const icons = { sleep: "😴", feeding: "🤱", diaper: "🧷", tummy: "💪", pump: "🍼", vitamin: "💊", note: "📝", growth: "📏" };
 
       if (!filtered.length) {
         bodyEl.innerHTML = `
@@ -4711,12 +4895,13 @@ window.YusufMealAssistant = (function () {
                   <div style="display:flex;align-items:center;gap:10px;min-width:0;">
                     <span style="background:var(--surface-soft);color:var(--text);font-size:11.5px;font-weight:800;padding:5px 8px;border-radius:9px;white-space:nowrap;">${timeStr}</span>
                     <div style="min-width:0;">
-                      <div style="font-size:13.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${icons[l.type] || "•"} ${l.title || "Kayıt"}</div>
-                      ${l.detail ? `<div style="font-size:12px;color:var(--muted);margin-top:1px;">${l.detail}</div>` : ""}
-                      ${l.note ? `<div style="font-size:11.5px;color:var(--sage);margin-top:2px;">📝 ${l.note}</div>` : ""}
+                      <div style="font-size:13.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${icons[l.type] || "•"} ${escText46(l.title || "Kayıt")}</div>
+                      ${l.detail ? `<div style="font-size:12px;color:var(--muted);margin-top:1px;">${escText46(l.detail)}</div>` : ""}
+                      ${l.note ? `<div style="font-size:11.5px;color:var(--sage);margin-top:2px;">📝 ${escText46(l.note)}</div>` : ""}
                     </div>
                   </div>
-                  <button type="button" onclick="window.deleteStatsLog95('${l.id}')" style="border:none;background:var(--rose-bg);color:var(--coral);border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;flex:0 0 auto;">Sil</button>
+                  <button type="button" class="pill" data-write style="margin-left:auto;padding:5px 9px;font-size:11.5px;" onclick="openEditLog128('${escText46(l.id)}')">Düzenle</button>
+                  <button type="button" data-write onclick="window.deleteStatsLog95('${escText46(l.id)}')" style="border:none;background:var(--rose-bg);color:var(--coral);border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;flex:0 0 auto;">Sil</button>
                 </div>
               `;
             }).join("")}
@@ -5212,14 +5397,7 @@ window.YusufMealAssistant = (function () {
   }
 
   window.deleteGrowthLog114 = function (id) {
-    if (!confirm("Bu büyüme ölçümünü silmek istiyor musunuz?")) return;
-    if (typeof state !== "undefined" && state && Array.isArray(state.logs)) {
-      state.logs = state.logs.filter(l => String(l.id) !== String(id));
-      if (typeof save === "function") save();
-      else if (typeof saveState === "function") saveState();
-      if (typeof renderAll === "function") renderAll();
-      if (typeof window.renderPrediction === "function") window.renderPrediction();
-    }
+    window.deleteLog46(id);
     setTimeout(window.renderGrowthHistory114, 80);
   };
 
@@ -5275,8 +5453,8 @@ window.YusufMealAssistant = (function () {
         pills.push(`🧢 <b>${cur.hc} cm</b>${diff}`);
       }
 
-      const fallbackDetail = !pills.length ? (item.detail || item.note || "Ölçüm kaydı") : pills.join(" &nbsp;·&nbsp; ");
-      const noteLine = (pills.length && item.note) ? `<div style="font-size:11.5px;color:var(--muted);margin-top:3px;">Not: ${item.note}</div>` : "";
+      const fallbackDetail = !pills.length ? escText46(item.detail || item.note || "Ölçüm kaydı") : pills.join(" &nbsp;·&nbsp; ");
+      const noteLine = (pills.length && item.note) ? `<div style="font-size:11.5px;color:var(--muted);margin-top:3px;">Not: ${escText46(item.note)}</div>` : "";
 
       return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border:1px solid #e6dfd3;border-radius:12px;padding:9px 11px;margin-bottom:7px;">
         <div>
@@ -5761,6 +5939,271 @@ window.YusufMealAssistant = (function () {
     const btn = e.target.closest("#nav-home, #nav-stats, #nav-development, [data-tab='development']");
     if (btn) hideAiHub85();
   }, true);
+})();
+</script>
+<style id="yusuf-v128-style">
+  html.view-only [data-write],
+  html.view-only .yd-live-btn,
+  html.view-only .yd-live-actions,
+  html.view-only .del-btn,
+  html.view-only #view-development form,
+  html.view-only [onclick*="saveDayDoctorNote102"],
+  html.view-only [onclick*="appendDoctorTag102"] { display: none !important; }
+  html.view-only #dayDoctorNoteInput102 { pointer-events: none; }
+  html.view-only .yd-sum-item, html.view-only .yd-hpill { cursor: default; }
+  .yd-sync-badge.warn { background: var(--rose-bg); color: var(--coral); }
+  #toast128 {
+    position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%);
+    z-index: 10000; display: none; align-items: center; gap: 12px;
+    background: #1f1c18; color: #fff; border-radius: 14px; padding: 11px 14px;
+    font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.28);
+    width: max-content; max-width: 92vw;
+  }
+  #toast128 button {
+    background: none; border: none; color: #f5d77f; font-size: 13px; font-weight: 800;
+    padding: 4px 6px; cursor: pointer; white-space: nowrap;
+  }
+  .viewer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .viewer-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 9px 11px; }
+  .viewer-cell b { display: block; font-size: 14.5px; margin-top: 2px; color: var(--text); }
+  .viewer-cell span { font-size: 11px; color: var(--muted); font-weight: 600; }
+</style>
+<div id="toast128" role="status" aria-live="polite"></div>
+<script id="yusuf-v128">
+(function () {
+  const Core = window.YusufCore;
+  const esc = window.escText46;
+
+  // ---------------------------------------------------------------- Bildirim cubugu
+  let toastTimer = null;
+  window.showToast128 = function (text, actionLabel, onAction) {
+    const el = document.getElementById("toast128");
+    clearTimeout(toastTimer);
+    el.textContent = text;
+    if (actionLabel) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = actionLabel;
+      btn.onclick = () => { el.style.display = "none"; onAction(); };
+      el.appendChild(btn);
+    }
+    el.style.display = "flex";
+    toastTimer = setTimeout(() => { el.style.display = "none"; }, actionLabel ? 8000 : 3500);
+  };
+
+  // ---------------------------------------------------------------- Takip modu
+  function applyViewOnly() {
+    document.documentElement.classList.toggle("view-only", Core.isViewOnly());
+  }
+
+  window.changeViewOnly = async function (on) {
+    if (on === Core.isViewOnly()) { closeSheet(); return; }
+    const res = await Core.setViewOnly(on);
+    if (!res.ok) { alert(res.error); return; }
+    applyViewOnly();
+    closeSheet();
+    window.renderDash46();
+    window.showToast128(on ? "Takip modu açık: kayıtlar yalnızca görüntülenir" : "Bu telefondan kayıt girilebilir");
+  };
+
+  const origOpenSheet = window.openSheet;
+  window.openSheet = function (kind) {
+    if (Core.isViewOnly() && kind !== "db" && kind !== "info") {
+      window.showToast128("Takip modundasınız. Kayıt girmek için ☁️ menüsünden değiştirin.");
+      return;
+    }
+    return origOpenSheet.apply(this, arguments);
+  };
+
+  function ago(ts) {
+    const min = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+    if (min < 1) return "az önce";
+    const h = Math.floor(min / 60);
+    if (h >= 24) return `${Math.floor(h / 24)} gün önce`;
+    return h ? `${h} sa ${min % 60} dk önce` : `${min} dk önce`;
+  }
+
+  window.viewerCardHtml128 = function () {
+    if (!Core.isViewOnly()) return "";
+    const st = Core.getState();
+    const logs = st.logs || [];
+    const last = type => logs.filter(l => l.type === type).sort((a, b) => Number(b.endTs || b.ts) - Number(a.endTs || a.ts))[0];
+    const when = l => (l ? ago(Number(l.endTs || l.ts)) : "kayıt yok");
+    const feed = last("feeding"), diaper = last("diaper"), sleep = last("sleep");
+    const today = Core.getTrDateKey();
+    const vitDone = logs.some(l => l.type === "vitamin" && l.date === today);
+
+    const feeding = !!(st.activeFeedSession || st.activeFeedStart);
+
+    let title = "Henüz uyku kaydı yok", sub = "";
+    if (st.activeSleepStart) {
+      title = "😴 Yusuf uyuyor";
+      sub = `${Core.getTrTimeStr(Number(st.activeSleepStart))} itibarıyla${Date.now() - Number(st.activeSleepStart) < 60000 ? "" : " · " + ago(Number(st.activeSleepStart)).replace(" önce", "")}${feeding ? " · şu an emziriliyor" : ""}`;
+    } else if (feeding) {
+      title = "🤱 Şu an emziriliyor";
+      sub = `${Core.getTrTimeStr(Number((st.activeFeedSession && st.activeFeedSession.startedAt) || st.activeFeedStart))} başladı`;
+    } else if (sleep) {
+      title = "☀️ Yusuf uyanık";
+      sub = `Son uyanış ${sleep.endTime || sleep.time} · ${when(sleep)}`;
+    }
+
+    const updated = Core.getCloudUpdatedAt();
+    const updatedText = updated
+      ? `Son kayıt değişikliği: ${Core.getTrDateKey(updated) === today ? "bugün" : Core.getTrDateKey(updated)} ${Core.getTrTimeStr(updated)}`
+      : "Buluttan veri bekleniyor";
+    return `
+      <div class="yd-card" id="viewerCard128">
+        <div class="yd-sec-head" style="margin-bottom:6px;">
+          <span class="yd-sec-title">👀 Takip modu</span>
+          <button type="button" class="pill" style="padding:4px 10px;font-size:11px;" onclick="YusufCore.sync()">Yenile</button>
+        </div>
+        <div style="font-size:19px;font-weight:800;">${title}</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">${sub}</div>
+        <div class="viewer-grid">
+          <div class="viewer-cell"><span>Son beslenme</span><b>${when(feed)}</b><span>${feed ? esc(feed.title) : ""}</span></div>
+          <div class="viewer-cell"><span>Son bez</span><b>${when(diaper)}</b><span>${diaper ? esc(diaper.title) : ""}</span></div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:9px;">💊 D vitamini: <strong style="color:var(--text);">${vitDone ? "verildi" : "henüz kaydedilmedi"}</strong></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;">${updatedText}</div>
+      </div>`;
+  };
+
+  // ---------------------------------------------------------------- Haftalik analiz sekmesi
+  window.setStatsMode128 = function (mode) {
+    const week = mode === "week";
+    document.getElementById("statsWeekPanel").classList.toggle("hidden", !week);
+    document.getElementById("statsDayPanel").classList.toggle("hidden", week);
+    document.getElementById("statsModeWeek").classList.toggle("active", week);
+    document.getElementById("statsModeDay").classList.toggle("active", !week);
+    document.getElementById("statsSelectedDayBadge").classList.toggle("hidden", week);
+    if (week) window.renderSmartAnalysisScreen();
+  };
+  window.openWeekly128 = function () {
+    window.switchTab("stats");
+    window.setStatsMode128("week");
+    window.scrollTo(0, 0);
+  };
+
+  // ---------------------------------------------------------------- Kayit duzenleme
+  let editing = null;
+
+  function field(label, id, type, value, extra) {
+    return `<div><label for="${id}" style="font-size:13px;font-weight:600;">${label}</label><input type="${type}" id="${id}" value="${esc(value)}" ${extra || ""} /></div>`;
+  }
+  const row = (...cells) => `<div class="${cells.length > 1 ? "time-grid-2" : ""}" style="margin-top:10px;">${cells.join("")}</div>`;
+
+  // Eski kayitlarda taraf suresi yoksa basliktan cikarilir
+  function sideMinutes(l) {
+    const left = Number(l.leftMin || 0), right = Number(l.rightMin || 0), dur = Number(l.durationMin || 0);
+    if (left || right) return { left, right };
+    return /Sağ/.test(l.title || "") ? { left: 0, right: dur } : { left: dur, right: 0 };
+  }
+
+  const DIAPER_LABELS = { wet: "Islak", dirty: "Kakalı", mixed: "Karışık", dry: "Kuru" };
+  const isRange = l => l.type === "sleep" || l.type === "tummy";
+  const isBottle = l => l.type === "feeding" && l.feedKind === "bottle";
+
+  window.openEditLog128 = function (id) {
+    const l = (Core.getState().logs || []).find(x => String(x.id) === String(id));
+    if (!l || Core.isViewOnly()) return;
+    editing = l;
+    let body = "";
+    if (isRange(l)) {
+      body = row(field("Bitiş", "edEnd", "time", l.endTime || l.time));
+    } else if (isBottle(l)) {
+      body = row(field("Miktar (ml)", "edMl", "number", l.ml || "", 'min="0"'), field("Not", "edText", "text", l.title));
+    } else if (l.type === "feeding") {
+      const s = sideMinutes(l);
+      body = row(field("Sol (dk)", "edLeft", "number", s.left, 'min="0" max="180"'), field("Sağ (dk)", "edRight", "number", s.right, 'min="0" max="180"'));
+    } else if (l.type === "diaper") {
+      const wet = l.wet === undefined || Number(l.wet) > 0;
+      const cur = l.dirty ? (wet ? "mixed" : "dirty") : (wet ? "wet" : "dry");
+      body = row(`<label for="edDiaper" style="font-size:13px;font-weight:600;">Tür</label><select id="edDiaper">
+        ${Object.keys(DIAPER_LABELS).map(k => `<option value="${k}" ${k === cur ? "selected" : ""}>${DIAPER_LABELS[k]}</option>`).join("")}
+      </select>`);
+    } else if (l.type === "pump") {
+      body = row(field("Miktar (ml)", "edMl", "number", l.ml || "", 'min="0"'), field("Süre (dk)", "edDur", "number", l.durationMin || "", 'min="0"'));
+    } else if (l.type === "growth") {
+      const num = (v, rx) => v ?? ((String(l.detail || "").match(rx) || [])[1] || "");
+      body = row(
+        field("Kilo (kg)", "edKg", "text", num(l.weight, /([\d.,]+)\s*kg/), 'inputmode="decimal"'),
+        field("Boy (cm)", "edCm", "text", num(l.height, /([\d.,]+)\s*cm/), 'inputmode="decimal"')
+      ) + row(field("Baş çevresi (cm)", "edHead", "text", l.head ?? "", 'inputmode="decimal"'));
+    } else if (l.type === "note") {
+      body = row(field("Not", "edText", "text", l.detail));
+    }
+    document.getElementById("sheetTitle").textContent = "Kaydı düzenle";
+    document.getElementById("sheetContent").innerHTML = `
+      ${row(field("Tarih", "edDate", "date", l.date, `max="${Core.getTrDateKey()}"`), field(isRange(l) ? "Başlangıç" : "Saat", "edTime", "time", l.time))}
+      ${body}
+      <button type="button" class="btn-primary" style="background:#4c7c59;margin-top:16px;" onclick="saveEditLog128()">Değişikliği kaydet</button>`;
+    document.getElementById("modalBackdrop").classList.add("open");
+  };
+
+  // Formdaki degerleri kayit alanlarina cevirir; gecersizse hata metni dondurur
+  function readEdit(l) {
+    const val = id => (document.getElementById(id) || {}).value || "";
+    const num = id => Math.max(0, Number(val(id).replace(",", ".")) || 0);
+    const patch = { date: val("edDate") || l.date, time: val("edTime") || l.time };
+    const startTs = Date.parse(`${patch.date}T${patch.time}:00+03:00`);
+    const latest = Date.now() + 60000;
+    if (startTs > latest) return { error: "Gelecekteki bir saat seçtiniz. Lütfen tarih ve saati kontrol edin." };
+
+    if (isRange(l)) {
+      const end = val("edEnd");
+      if (!end || end === patch.time) return { error: "Başlangıç ve bitiş saati farklı olmalı." };
+      let dur = Core.parseClockToMin(end) - Core.parseClockToMin(patch.time);
+      if (dur < 0) dur += 1440;
+      if (startTs + dur * 60000 > latest) return { error: "Bitiş saati gelecekte kalıyor. Lütfen tarih ve saati kontrol edin." };
+      patch.durationMin = dur;
+      patch.detail = `${patch.time} – ${end} (${dur} dk)`;
+    } else if (isBottle(l)) {
+      patch.ml = num("edMl") || undefined;
+      patch.title = val("edText").trim() || "Biberon / Ek";
+      patch.detail = patch.ml ? `${patch.ml} ml` : "Miktar girilmedi";
+    } else if (l.type === "feeding") {
+      const left = num("edLeft"), right = num("edRight");
+      if (!left && !right) return { error: "En az bir taraf için süre girin." };
+      patch.leftMin = left;
+      patch.rightMin = right;
+      patch.durationMin = left + right;
+      patch.title = left && right ? "Emzirme (Sol + Sağ)" : `Emzirme (${left ? "Sol" : "Sağ"})`;
+      patch.detail = [left ? `Sol: ${left} dk` : "", right ? `Sağ: ${right} dk` : ""].filter(Boolean).join(" · ");
+    } else if (l.type === "diaper") {
+      const kind = val("edDiaper");
+      patch.wet = kind === "wet" || kind === "mixed" ? 1 : 0;
+      patch.dirty = kind === "dirty" || kind === "mixed";
+      patch.title = `Bez: ${DIAPER_LABELS[kind]}`;
+      // Elle yazilan not korunur, yalnizca hazir etiket degisir
+      if (/^(Islak|Kakalı|Karışık|Kuru|Islak bez|Islak \+ Kaka)?$/.test(l.detail || "")) patch.detail = DIAPER_LABELS[kind];
+    } else if (l.type === "pump") {
+      patch.ml = num("edMl");
+      patch.durationMin = num("edDur") || undefined;
+      patch.detail = `${patch.ml} ml · ${patch.durationMin || 0} dk`;
+    } else if (l.type === "growth") {
+      patch.weight = patch.kilo = num("edKg") || null;
+      patch.height = patch.length = patch.boy = num("edCm") || null;
+      patch.head = patch.headCirc = num("edHead") || null;
+      patch.detail = [patch.weight ? `${patch.weight} kg` : "", patch.height ? `${patch.height} cm` : "", patch.head ? `Baş: ${patch.head} cm` : ""].filter(Boolean).join(" · ");
+    } else if (l.type === "note") {
+      patch.detail = val("edText").trim() || l.detail;
+    }
+    return { patch };
+  }
+
+  window.saveEditLog128 = function () {
+    if (!editing) return;
+    const { patch, error } = readEdit(editing);
+    if (error) { alert(error); return; }
+    Core.updateLog(editing.id, patch);
+    editing = null;
+    closeSheet();
+    window.renderStatsDayView95();
+    window.showToast128("Kayıt güncellendi");
+  };
+
+  applyViewOnly();
+  window.renderDash46();
 })();
 </script>
 </body>

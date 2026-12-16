@@ -7,23 +7,44 @@
   const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
   const BIRTH_DATE_ISO = "2026-07-21";
 
+  const DIRTY_KEY = "yusuf_dirty_v1";
+  const VIEW_ONLY_KEY = "yusuf_view_only_v1";
+  const DAY_MS = 86400000;
+
   let isSavingLock = false;
-  let lastLocalMutationAt = 0;
+  let storageOk = true;
+
+  // Bicimlendiriciler pahali oldugu icin bir kez olusturulur
+  const trDateFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" });
+  const trTimeFmt = new Intl.DateTimeFormat("tr-TR", {
+    timeZone: "Europe/Istanbul",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
 
   function getTrDateKey(input) {
     const dt = input ? new Date(input) : new Date();
-    if (Number.isNaN(dt.getTime())) return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(dt);
+    return trDateFmt.format(Number.isNaN(dt.getTime()) ? new Date() : dt);
   }
 
   function getTrTimeStr(input) {
-    const dt = input ? new Date(input) : new Date();
-    return new Intl.DateTimeFormat("tr-TR", {
-      timeZone: "Europe/Istanbul",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false
-    }).format(dt);
+    return trTimeFmt.format(input ? new Date(input) : new Date());
+  }
+
+  function tsFromClock(dateKey, hhmm) {
+    return Date.parse(`${dateKey}T${hhmm}:00+03:00`);
+  }
+
+  // Elle girilen saat araligini gercek zamana cevirir. Bitis gelecekte kaliyorsa
+  // aralik dune aittir; baslangic bitisten buyukse gece yarisini asmistir.
+  function resolvePastRange(startClock, endClock, nowTs) {
+    const now = nowTs || Date.now();
+    let endTs = tsFromClock(getTrDateKey(now), endClock);
+    if (endTs > now + 60000) endTs -= DAY_MS;
+    let startTs = tsFromClock(getTrDateKey(endTs), startClock);
+    if (startTs > endTs) startTs -= DAY_MS;
+    return { startTs, endTs, durationMin: Math.round((endTs - startTs) / 60000) };
   }
 
   function parseClockToMin(hhmm) {
@@ -46,7 +67,7 @@
 
   function calcAgeText(refDateKey) {
     const target = refDateKey || getTrDateKey();
-    const [by, bm, bd] = BIRTH_DATE_ISO.split("-").map(Number);
+    const [by, bm, bd] = (getBabyBirthDate() || BIRTH_DATE_ISO).split("-").map(Number);
     const [ty, tm, td] = target.split("-").map(Number);
     let months = (ty - by) * 12 + (tm - bm);
     let days = td - bd;
@@ -59,8 +80,59 @@
     return `${months} ay ${days} günlük`;
   }
 
-  function normalizeLog(raw) {
-    if (!raw || typeof raw !== "object") return null;
+  // v127 ve oncesinde hatali kaydedilmis kayitlari, icindeki dogru bilgiden onarir
+  function repairLegacyLog(raw) {
+    const createdTs = Number(raw.id) > 1700000000000 ? Number(raw.id) : 0;
+    const detail = String(raw.detail || "");
+
+    if (raw.type === "sleep") {
+      // Elle girilen uyku: baslangic yerine bitis saati yazilmisti
+      const m = detail.match(/^(\d{2}:\d{2}) – (\d{2}:\d{2}) \((\d+) dk\)$/);
+      if (m && raw.wakeTimestamp && m[1] !== m[2] && raw.time === m[2]) {
+        let endTs = Number(raw.wakeTimestamp);
+        if (createdTs && endTs > createdTs + 5 * 60000) endTs -= DAY_MS;
+        const ts = endTs - Number(m[3]) * 60000;
+        const date = getTrDateKey(ts);
+        return { ...raw, time: m[1], endTime: m[2], date, dateKey: date, ts, endTs, wakeTimestamp: endTs, durationMin: Number(m[3]) };
+      }
+      // Panelden bitirilen sayac: gercek baslangic ts alaninda duruyor
+      if (/^\d+ dk sürdü$/.test(detail) && raw.ts && raw.endTs && raw.time !== getTrTimeStr(Number(raw.ts))) {
+        const date = getTrDateKey(Number(raw.ts));
+        return { ...raw, time: getTrTimeStr(Number(raw.ts)), endTime: getTrTimeStr(Number(raw.endTs)), date, dateKey: date };
+      }
+    }
+
+    if (raw.type === "tummy" && createdTs && raw.title === "Karın Üstü" &&
+        Number(raw.durationMin) > 0 && detail === `${raw.durationMin} dk` && raw.time === getTrTimeStr(createdTs)) {
+      const ts = createdTs - Number(raw.durationMin) * 60000;
+      const date = getTrDateKey(ts);
+      return { ...raw, time: getTrTimeStr(ts), endTime: getTrTimeStr(createdTs), date, dateKey: date, ts, endTs: createdTs };
+    }
+
+    if (raw.type === "feeding" && createdTs) {
+      // Biberon kaydi: sabit 10 dk emzirme sayiliyor, ml yalnizca metinde duruyordu
+      const ml = detail.match(/^(\d+) ml$/);
+      if (!raw.feedKind && Number(raw.durationMin) === 10 && (ml || detail === "Kaydedildi") && !/^Emzirme/.test(raw.title || "")) {
+        return { ...raw, feedKind: "bottle", ml: ml ? Number(ml[1]) : undefined, durationMin: undefined, endTime: undefined, endTs: undefined };
+      }
+      // Gece yarisindan sonra girilen dunku emzirme bugune yazilmisti
+      const start = raw.ts || (raw.date && raw.time ? tsFromClock(raw.date, raw.time) : 0);
+      if (/\(Manuel\)$/.test(detail) && Number(start) > createdTs + 5 * 60000) {
+        const ts = Number(start) - DAY_MS;
+        const date = getTrDateKey(ts);
+        return { ...raw, ts, endTs: undefined, date, dateKey: date };
+      }
+    }
+
+    if (raw.type === "diaper" && raw.dirty === undefined && /^Bez: (Kakalı|Karışık)$/.test(raw.title || "")) {
+      return { ...raw, dirty: true };
+    }
+    return raw;
+  }
+
+  function normalizeLog(input) {
+    if (!input || typeof input !== "object") return null;
+    const raw = repairLegacyLog(input);
     const date = raw.date || raw.dateKey || (raw.ts ? getTrDateKey(raw.ts) : getTrDateKey());
     const time = (raw.time && /^\d{1,2}:\d{2}/.test(raw.time)) ? raw.time.slice(0, 5) : (raw.ts ? getTrTimeStr(raw.ts) : "00:00");
     const ts = Number(raw.ts) || Date.parse(`${date}T${time}:00+03:00`) || Date.now();
@@ -184,19 +256,52 @@
 
   let currentState = loadInitialState();
 
-  function persistAllStorageKeys(st) {
+  // Bulut birlestirmesinde alan bazinda "en son degistiren kazanir" icin gruplar
+  const FIELD_GROUPS = {
+    sleepTimer: ["activeSleepStart"],
+    feedTimer: ["activeFeedSession", "activeFeedStart", "activeFeedSide", "lastSide"],
+    tummyTimer: ["activeTummyStart"],
+    growth: ["growth"],
+    milestones: ["milestones"],
+    birthDate: ["birthDate"],
+    exerciseChecks: ["exerciseChecks"]
+  };
+  let groupSnapshot = {};
+
+  function snapshotGroup(st, group) {
+    return JSON.stringify(FIELD_GROUPS[group].map(k => (st[k] === undefined ? null : st[k])));
+  }
+
+  function takeGroupSnapshot(st) {
+    Object.keys(FIELD_GROUPS).forEach(g => { groupSnapshot[g] = snapshotGroup(st, g); });
+  }
+
+  // isLocalChange: degisiklik bu telefonda yapildiysa degisen alanlara zaman damgasi vurulur
+  function persistState(st, isLocalChange) {
     const clean = sanitizeActiveTimers(st);
     clean.logs = mergeLogs(clean.logs, [], clean.deletedIds);
-    const serialized = JSON.stringify(clean);
-    try { localStorage.setItem(CANONICAL_KEY, serialized); } catch (_) {}
-    try { localStorage.setItem(LEGACY_STORAGE_KEY, serialized); } catch (_) {}
-    try { localStorage.setItem(BACKUP_STORAGE_KEY, serialized); } catch (_) {}
+    if (isLocalChange) {
+      clean.fieldTs = clean.fieldTs || {};
+      Object.keys(FIELD_GROUPS).forEach(g => {
+        if (snapshotGroup(clean, g) !== groupSnapshot[g]) clean.fieldTs[g] = Date.now();
+      });
+    }
+    takeGroupSnapshot(clean);
+    try {
+      localStorage.setItem(CANONICAL_KEY, JSON.stringify(clean));
+      storageOk = true;
+      // Ayni verinin eski iki kopyasi hafizayi uc kat dolduruyordu
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      localStorage.removeItem(BACKUP_STORAGE_KEY);
+    } catch (_) {
+      storageOk = false;
+    }
     currentState = clean;
     return currentState;
   }
 
   // Ilk acilista tum anahtarlari tutarli hale getir
-  persistAllStorageKeys(currentState);
+  persistState(currentState, false);
 
   const DEFAULT_SB_CFG = {
     url: "https://mgkplqxwmnvhikymvcrn.supabase.co",
@@ -207,6 +312,7 @@
 
   function getDbConfig() {
     const raw = safeParseJson(localStorage.getItem(DB_CFG_KEY)) || {};
+    if (raw.disabled) return null;
     const url = String(raw.url || DEFAULT_SB_CFG.url).replace(/\/+$/, "").trim();
     const rawKey = String(raw.key || "").trim();
     const key = (rawKey && (rawKey.startsWith("eyJ") || rawKey.startsWith("sb_publishable_"))) ? rawKey : DEFAULT_SB_CFG.key;
@@ -218,121 +324,234 @@
     };
   }
 
-  function buildSupabaseHeaders(key, extra = {}) {
-    const cleanKey = String(key || "").trim();
-    const headers = {
-      "apikey": cleanKey,
-      ...extra
-    };
-    if (cleanKey.startsWith("eyJ")) {
-      headers["Authorization"] = `Bearer ${cleanKey}`;
-    }
-    return headers;
+  // =========================================================================
+  // ESITLEME (v128): once buluttaki yenilikler alinir, sonra yerel degisiklik gonderilir
+  // =========================================================================
+
+  let dirty = localStorage.getItem(DIRTY_KEY) === "1";
+  let mutationSeq = 0;
+  let lastSeenRemoteMs = null;
+  let cloudUpdatedMs = null;
+  let runningSync = null;
+  let rerunSync = false;
+  let autoSyncTimer = null;
+  const listeners = { change: [], status: [] };
+
+  function setDirty(val) {
+    dirty = val;
+    try {
+      if (val) localStorage.setItem(DIRTY_KEY, "1");
+      else localStorage.removeItem(DIRTY_KEY);
+    } catch (_) {}
   }
 
-  async function pushToCloud(onStatus) {
-    const cfg = getDbConfig();
-    if (!cfg) {
-      if (onStatus) onStatus("Yerel mod");
-      return false;
+  function isViewOnly() {
+    return localStorage.getItem(VIEW_ONLY_KEY) === "1";
+  }
+
+  function emitStatus(msg, savedInCloud) {
+    let text = msg;
+    if (!storageOk && !isViewOnly()) {
+      text = savedInCloud
+        ? "⚠️ Telefon hafızası dolu · yalnızca bulutta"
+        : "⚠️ KAYDEDİLEMEDİ · telefon hafızası dolu";
     }
-    if (!navigator.onLine) {
-      if (onStatus) onStatus("Çevrimdışı · Yerelde korundu");
-      return false;
+    listeners.status.forEach(fn => { try { fn(text); } catch (_) {} });
+    return text;
+  }
+
+  function emitChange() {
+    listeners.change.forEach(fn => { try { fn(currentState); } catch (_) {} });
+  }
+
+  function newerOf(a, b) {
+    return Number((b && b.updatedAt) || 0) > Number((a && a.updatedAt) || 0) ? b : a;
+  }
+
+  function mergeByKey(local, remote) {
+    const out = { ...(remote || {}) };
+    Object.keys(local || {}).forEach(k => {
+      out[k] = out[k] ? newerOf(local[k], out[k]) : local[k];
+    });
+    return out;
+  }
+
+  function mergeRemote(remote) {
+    if (isViewOnly()) {
+      // Takip modu: ekran buluttakinin birebir aynasidir
+      return { ...remote, logs: mergeLogs(remote.logs, [], remote.deletedIds) };
     }
-    try {
-      if (onStatus) onStatus("Eşitleniyor...");
-      const res = await fetch(`${cfg.url}/rest/v1/${cfg.table}?on_conflict=id`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": cfg.key,
-          "Prefer": "resolution=merge-duplicates,return=minimal"
-        },
-        body: JSON.stringify([{
-          id: cfg.rowId,
-          payload: currentState,
-          updated_at: new Date().toISOString()
-        }])
+    const local = currentState;
+    const deletedIds = Array.from(new Set([...(local.deletedIds || []), ...(remote.deletedIds || [])].map(String)));
+    const merged = {
+      ...remote,
+      ...local,
+      deletedIds,
+      logs: mergeLogs(local.logs, remote.logs, deletedIds),
+      dailySummaries: mergeByKey(local.dailySummaries, remote.dailySummaries)
+    };
+
+    const localDev = local.devCenter || {};
+    const remoteDev = remote.devCenter || {};
+    const journal = new Map();
+    [...(remoteDev.journalEntries || []), ...(localDev.journalEntries || [])].forEach(item => {
+      if (!item || deletedIds.includes(String(item.id))) return;
+      const prev = journal.get(String(item.id));
+      if (!prev || Number(item.updatedAt || 0) >= Number(prev.updatedAt || 0)) journal.set(String(item.id), item);
+    });
+    merged.devCenter = {
+      milestoneRecords: mergeByKey(localDev.milestoneRecords, remoteDev.milestoneRecords),
+      journalEntries: Array.from(journal.values())
+    };
+
+    const localTs = local.fieldTs || {};
+    const remoteTs = remote.fieldTs || {};
+    merged.fieldTs = {};
+    Object.keys(FIELD_GROUPS).forEach(g => {
+      const lt = Number(localTs[g] || 0), rt = Number(remoteTs[g] || 0);
+      const isTimer = /Timer$/.test(g);
+      FIELD_GROUPS[g].forEach(k => {
+        if (rt > lt) merged[k] = remote[k];
+        else if (lt > rt) merged[k] = local[k];
+        else if (isTimer) merged[k] = remote[k] === undefined ? local[k] : remote[k];
+        else merged[k] = (remote[k] === undefined || remote[k] === null) ? local[k] : remote[k];
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      if (onStatus) onStatus("Supabase güncel");
+      if (Math.max(lt, rt)) merged.fieldTs[g] = Math.max(lt, rt);
+    });
+    return merged;
+  }
+
+  async function fetchRow(cfg, columns) {
+    const res = await fetch(`${cfg.url}/rest/v1/${cfg.table}?id=eq.${encodeURIComponent(cfg.rowId)}&select=${columns}`, {
+      headers: { "apikey": cfg.key }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const rows = await res.json();
+    return Array.isArray(rows) && rows.length ? rows[0] : null;
+  }
+
+  async function syncOnce() {
+    const cfg = getDbConfig();
+    if (!cfg) { emitStatus("Yalnızca bu telefonda"); return false; }
+    if (!navigator.onLine) { emitStatus(isViewOnly() ? "Çevrimdışı · Son görülen veri" : "Çevrimdışı · Yerelde korundu"); return false; }
+
+    const auth = global.YusufAuth;
+    const hasSession = Boolean(auth && auth.getSession && auth.getSession());
+    try {
+      // Oturum var ama anahtar yenilenemediyse kimliksiz istek gonderme
+      if (hasSession && !(await auth.getValidToken())) throw new Error("token");
+
+      const head = await fetchRow(cfg, "updated_at");
+      if (!head) {
+        if (!hasSession) { emitStatus("Giriş gerekli · Yerelde korundu"); return false; }
+        if (isViewOnly()) { emitStatus("Bulutta kayıt yok"); return false; }
+        if (!dirty && !(currentState.logs || []).length) { emitStatus("Supabase güncel", true); return true; }
+      } else {
+        const remoteMs = Date.parse(head.updated_at) || 0;
+        if (lastSeenRemoteMs === null || remoteMs !== lastSeenRemoteMs) {
+          const row = await fetchRow(cfg, "payload,updated_at");
+          if (row && row.payload) {
+            persistState(mergeRemote(row.payload), false);
+            lastSeenRemoteMs = Date.parse(row.updated_at) || 0;
+            cloudUpdatedMs = lastSeenRemoteMs;
+            emitChange();
+          }
+        }
+      }
+
+      if (!isViewOnly() && (dirty || !head)) {
+        const seq = mutationSeq;
+        const updatedAt = new Date();
+        emitStatus("Eşitleniyor...");
+        const res = await fetch(`${cfg.url}/rest/v1/${cfg.table}?on_conflict=id`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": cfg.key,
+            "Prefer": "resolution=merge-duplicates,return=minimal"
+          },
+          body: JSON.stringify([{ id: cfg.rowId, payload: currentState, updated_at: updatedAt.toISOString() }])
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        lastSeenRemoteMs = updatedAt.getTime();
+        cloudUpdatedMs = lastSeenRemoteMs;
+        if (seq === mutationSeq) setDirty(false);
+        else rerunSync = true;
+      }
+      emitStatus("Supabase güncel", true);
       return true;
     } catch (_) {
-      if (onStatus) onStatus("Bağlantı hatası · Yerel korundu");
+      emitStatus(isViewOnly() ? "Bağlantı hatası · Son görülen veri" : "Bağlantı hatası · Yerelde korundu");
       return false;
     }
+  }
+
+  // Ayni anda tek esitleme calisir; arada gelen istekler bir tur daha dondurur
+  function sync() {
+    if (runningSync) { rerunSync = true; return runningSync; }
+    runningSync = (async () => {
+      let ok;
+      do {
+        rerunSync = false;
+        ok = await syncOnce();
+      } while (rerunSync && ok);
+      return ok;
+    })().finally(() => { runningSync = null; });
+    return runningSync;
+  }
+
+  async function withStatus(onStatus) {
+    if (!onStatus) return sync();
+    listeners.status.push(onStatus);
+    try { return await sync(); }
+    finally { listeners.status = listeners.status.filter(fn => fn !== onStatus); }
+  }
+
+  function pushToCloud(onStatus) {
+    return withStatus(onStatus);
   }
 
   async function pullFromCloud(onUpdated, onStatus) {
-    const cfg = getDbConfig();
-    if (!cfg) {
-      if (onStatus) onStatus("Yerel mod");
-      return currentState;
-    }
-    if (!navigator.onLine) {
-      if (onStatus) onStatus("Çevrimdışı · Yerel veri");
-      return currentState;
-    }
-    const pullStartedAt = Date.now();
-    try {
-      const res = await fetch(`${cfg.url}/rest/v1/${cfg.table}?id=eq.${encodeURIComponent(cfg.rowId)}&select=payload,updated_at`, {
-        headers: {
-          "apikey": cfg.key,
-          }
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const rows = await res.json();
-      if (!Array.isArray(rows) || !rows.length || !rows[0].payload) {
-        await pushToCloud(onStatus);
-        return currentState;
-      }
-      // Pull sirasinda kullanici yeni kayit girdiyse once yereli buluta gonder
-      if (lastLocalMutationAt > pullStartedAt) {
-        await pushToCloud(onStatus);
-        return currentState;
-      }
+    await withStatus(onStatus);
+    if (onUpdated) onUpdated(currentState);
+    return currentState;
+  }
 
-      const remote = rows[0].payload;
-      const mergedDeleted = Array.from(new Set([...(currentState.deletedIds || []), ...(remote.deletedIds || [])].map(String)));
-      const mergedLogs = mergeLogs(currentState.logs, remote.logs || [], mergedDeleted);
+  // Acikken duzenli, one gelince ve internet donunce hemen kontrol eder
+  function startAutoSync(intervalMs) {
+    if (autoSyncTimer) clearInterval(autoSyncTimer);
+    autoSyncTimer = setInterval(() => {
+      if (document.visibilityState === "visible") sync();
+    }, intervalMs || 30000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") sync();
+    });
+    global.addEventListener("online", () => sync());
+  }
 
-      const merged = sanitizeActiveTimers({
-        ...remote,
-        ...currentState,
-        logs: mergedLogs,
-        deletedIds: mergedDeleted,
-        dailySummaries: { ...(remote.dailySummaries || {}), ...(currentState.dailySummaries || {}) },
-        devCenter: {
-          milestoneRecords: {
-            ...((remote.devCenter && remote.devCenter.milestoneRecords) || {}),
-            ...((currentState.devCenter && currentState.devCenter.milestoneRecords) || {})
-          },
-          journalEntries: (() => {
-            const map = new Map();
-            [...((remote.devCenter && remote.devCenter.journalEntries) || []), ...((currentState.devCenter && currentState.devCenter.journalEntries) || [])]
-              .forEach(item => {
-                if (!item || mergedDeleted.includes(String(item.id))) return;
-                const prev = map.get(String(item.id));
-                if (!prev || Number(item.updatedAt || 0) >= Number(prev.updatedAt || 0)) map.set(String(item.id), item);
-              });
-            return Array.from(map.values());
-          })()
-        },
-        activeSleepStart: currentState.activeSleepStart || remote.activeSleepStart || null,
-        activeFeedSession: currentState.activeFeedSession || remote.activeFeedSession || null,
-        activeFeedStart: currentState.activeFeedStart || remote.activeFeedStart || null,
-        activeTummyStart: currentState.activeTummyStart || remote.activeTummyStart || null
-      });
-
-      persistAllStorageKeys(merged);
-      if (onUpdated) onUpdated(currentState);
-      if (onStatus) onStatus("Supabase güncel");
-      return currentState;
-    } catch (_) {
-      if (onStatus) onStatus("Çevrimdışı · Yerel korundu");
-      return currentState;
+  async function setViewOnly(on) {
+    if (!on) {
+      localStorage.removeItem(VIEW_ONLY_KEY);
+      return { ok: true };
     }
+    if (dirty) await sync();
+    if (dirty) return { ok: false, error: "Bu telefonda buluta gönderilmemiş kayıt var. Önce internete bağlanıp eşitleyin." };
+    localStorage.setItem(VIEW_ONLY_KEY, "1");
+    lastSeenRemoteMs = null;
+    await sync();
+    emitChange();
+    return { ok: true };
+  }
+
+  function subscribe({ onChange, onStatus }) {
+    if (onChange) listeners.change.push(onChange);
+    if (onStatus) listeners.status.push(onStatus);
+  }
+
+  // Verilen zaman araliginin ilgili gune dusen dakikasi
+  function overlapMinutes(startTs, endTs, dateKey) {
+    const dayStart = tsFromClock(dateKey, "00:00");
+    return Math.max(0, Math.floor((Math.min(endTs, dayStart + DAY_MS) - Math.max(startTs, dayStart)) / 60000));
   }
 
   // Gece yarisini asan uykular dahil belirli bir gune dusen gercek ozeti hesaplar
@@ -348,6 +567,7 @@
     let napSleepMin = 0;
     let feedsCount = 0;
     let nursingMin = 0;
+    let bottleMl = 0;
     let wetDiapers = 0;
     let poopCount = 0;
     let tummyMin = 0;
@@ -380,7 +600,8 @@
       if (logDate === dk) {
         if (l.type === "feeding") {
           feedsCount += 1;
-          nursingMin += dur;
+          if (l.feedKind === "bottle") bottleMl += Number(l.ml || 0);
+          else nursingMin += dur;
         } else if (l.type === "diaper") {
           wetDiapers += Number(l.wet !== undefined ? l.wet : 1);
           if (l.dirty) poopCount += 1;
@@ -390,12 +611,18 @@
       }
     });
 
-    // Devam eden aktif islemleri bugunun ozetine canli ekle
+    // Devam eden uykunun yalnizca bu gune dusen kismini ekle
+    if (currentState.activeSleepStart) {
+      const activeStart = Number(currentState.activeSleepStart);
+      const liveSleepMin = overlapMinutes(activeStart, nowTs, dk);
+      const startMin = parseClockToMin(getTrTimeStr(activeStart));
+      sleepTotalMin += liveSleepMin;
+      if (startMin >= 1200 || startMin < 420) nightSleepMin += liveSleepMin;
+      else napSleepMin += liveSleepMin;
+    }
+
+    // Devam eden diger islemleri bugunun ozetine canli ekle
     if (dk === todayDk) {
-      if (currentState.activeSleepStart) {
-        const liveSleepMin = Math.max(0, Math.floor((nowTs - Number(currentState.activeSleepStart)) / 60000));
-        sleepTotalMin += liveSleepMin;
-      }
       if (currentState.activeFeedSession || currentState.activeFeedStart) {
         const sess = currentState.activeFeedSession;
         const activeSegSec = (sess && !sess.paused && sess.segmentStart)
@@ -418,6 +645,7 @@
       napSleepMin,
       feedsCount,
       nursingMin,
+      bottleMl,
       wetDiapers,
       poopCount,
       poopNote: poopCount > 0 ? `${poopCount} kaka` : "",
@@ -447,28 +675,83 @@
     return enriched[0];
   }
 
+  function commitLocal(nextState) {
+    persistState(nextState, true);
+    mutationSeq += 1;
+    setDirty(true);
+  }
+
   async function mutate(mutatorFn, onStatus) {
-    if (isSavingLock) return currentState;
+    if (isSavingLock || isViewOnly()) return currentState;
     isSavingLock = true;
     try {
-      lastLocalMutationAt = Date.now();
       mutatorFn(currentState);
-      persistAllStorageKeys(currentState);
+      commitLocal(currentState);
     } finally {
       isSavingLock = false;
     }
-    await pushToCloud(onStatus);
+    emitChange();
+    await withStatus(onStatus);
     return currentState;
+  }
+
+  function setState(nextSt) {
+    if (isViewOnly()) {
+      // Takip modunda ekrandaki nesne degismis olsa bile kayitli son hale don
+      if (storageOk) currentState = loadInitialState();
+      takeGroupSnapshot(currentState);
+      return currentState;
+    }
+    commitLocal(nextSt);
+    return currentState;
+  }
+
+  function latestGrowth(logs) {
+    const last = (logs || []).filter(l => l.type === "growth").sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0))[0];
+    if (!last) return null;
+    const fromText = (rx) => { const m = String(last.detail || "").match(rx); return m ? m[1] : ""; };
+    return {
+      kg: last.weight ?? fromText(/([\d.,]+)\s*kg/),
+      cm: last.height ?? fromText(/([\d.,]+)\s*cm/)
+    };
   }
 
   async function deleteLog(id, onStatus) {
     const targetId = String(id);
     return mutate(st => {
+      const target = (st.logs || []).find(item => String(item.id) === targetId);
       st.deletedIds = Array.from(new Set([...(st.deletedIds || []).map(String), targetId]));
       st.logs = (st.logs || []).filter(item => String(item.id) !== targetId);
+      if (target && target.type === "growth") st.growth = latestGrowth(st.logs);
     }, onStatus);
   }
 
+  // Silinen kimlik buluttaki silinenler listesinde kaldigi icin kayit yeni kimlikle geri gelir
+  async function restoreLog(log, onStatus) {
+    return mutate(st => {
+      st.logs.push({ ...log, id: `${String(log.id).replace(/-r\d+$/, "")}-r${Date.now()}`, updatedAt: Date.now() });
+      if (log.type === "growth") st.growth = latestGrowth(st.logs);
+    }, onStatus);
+  }
+
+  // Tarih/saat/sure birlikte guncellenir; yoksa eski bitis zamani kayitta kalir
+  async function updateLog(id, patch, onStatus) {
+    const targetId = String(id);
+    return mutate(st => {
+      st.logs = (st.logs || []).map(item => {
+        if (String(item.id) !== targetId) return item;
+        const next = { ...item, ...patch, updatedAt: Date.now() };
+        next.dateKey = next.date;
+        next.ts = tsFromClock(next.date, next.time) || item.ts;
+        next.endTs = undefined;
+        next.endTime = undefined;
+        next.wakeTimestamp = undefined;
+        return next;
+      });
+      const edited = st.logs.find(item => String(item.id) === targetId);
+      if (edited && edited.type === "growth") st.growth = latestGrowth(st.logs);
+    }, onStatus);
+  }
 
   // =========================================================================
   // AKILLI ANALIZ MOTORU (FAZ 1) - Cevrimdisi, Gercek Kayit Bazli Analiz
@@ -486,6 +769,7 @@
     let sleepCount = 0;
     let feedsCount = 0;
     let nursingMin = 0;
+    let bottleMl = 0;
     let leftMin = 0;
     let rightMin = 0;
     let wetDiapers = 0;
@@ -523,7 +807,8 @@
         hasAnyRecord = true;
         if (l.type === "feeding") {
           feedsCount += 1;
-          nursingMin += dur;
+          if (l.feedKind === "bottle") bottleMl += Number(l.ml || 0);
+          else nursingMin += dur;
           if (Number(l.leftMin) > 0) leftMin += Number(l.leftMin);
           else if ((l.title || "").includes("Sol") && !Number(l.rightMin)) leftMin += dur;
           if (Number(l.rightMin) > 0) rightMin += Number(l.rightMin);
@@ -551,6 +836,7 @@
       sleepCount,
       feedsCount,
       nursingMin,
+      bottleMl,
       leftMin,
       rightMin,
       wetDiapers,
@@ -625,6 +911,8 @@
         totalMin: sleepDays.reduce((a, b) => a + b.sleepTotalMin, 0),
         dayMin: sleepDays.reduce((a, b) => a + b.napSleepMin, 0),
         nightMin: sleepDays.reduce((a, b) => a + b.nightSleepMin, 0),
+        avgDayMin: Math.round(sleepDays.reduce((a, b) => a + b.napSleepMin, 0) / Math.max(1, sleepDays.length)),
+        avgNightMin: Math.round(sleepDays.reduce((a, b) => a + b.nightSleepMin, 0) / Math.max(1, sleepDays.length)),
         avgDailyMin: sleepDays.length ? Math.round(avgOf(sleepDays, d => d.sleepTotalMin)) : null,
         dayOverDayDeltaMin: sleepDayDeltaMin
       },
@@ -1212,6 +1500,12 @@
     };
   }
 
+  // Eski listedeki sira -> gelisim merkezi adimi (karsiligi olmayanlar yok)
+  const LEGACY_MILESTONE_MAP = {
+    0: "m-0-3-head", 1: "m-4-6-roll", 2: "m-4-6-babble", 3: "m-4-6-reach",
+    4: "m-4-6-laugh", 8: "m-0-3-smile", 9: "m-0-3-track"
+  };
+
   function ensureDevCenterState(st) {
     if (!st.devCenter || typeof st.devCenter !== "object") {
       st.devCenter = {
@@ -1225,19 +1519,24 @@
     if (!Array.isArray(st.devCenter.journalEntries)) {
       st.devCenter.journalEntries = [];
     }
-    // Geriye donuk uyumluluk: Eski 12 maddelik boolean milestones dizisinden isaretli olanlari koru
+    // Eski 12 maddelik listede isaretlenenleri, karsiligi olan gelisim adimina aktar
     if (Array.isArray(st.milestones)) {
+      const records = st.devCenter.milestoneRecords;
+      const linked = new Set();
       st.milestones.forEach((checked, idx) => {
-        if (checked && DEV_MILESTONES_CATALOG[idx]) {
-          const mId = DEV_MILESTONES_CATALOG[idx].id;
-          if (!st.devCenter.milestoneRecords[mId]) {
-            st.devCenter.milestoneRecords[mId] = {
-              status: "completed",
-              observedDate: getTrDateKey(),
-              note: ""
-            };
-          }
-        }
+        const mId = LEGACY_MILESTONE_MAP[idx];
+        const sameIdx = DEV_MILESTONES_CATALOG[idx];
+        // Bu isaret eski surumde baska bir adimin kaydindan yazilmis olabilir
+        const ambiguous = sameIdx && sameIdx.id !== mId && records[sameIdx.id] && records[sameIdx.id].updatedAt;
+        if (checked && mId && !ambiguous) linked.add(mId);
+      });
+      // Eski surumun yanlis adima otomatik actigi kayitlar (elle kaydedilenlerde updatedAt var)
+      Object.keys(records).forEach(mId => {
+        const rec = records[mId];
+        if (rec && !rec.updatedAt && !rec.note && !linked.has(mId)) delete records[mId];
+      });
+      linked.forEach(mId => {
+        if (!records[mId]) records[mId] = { status: "completed", observedDate: getTrDateKey(), note: "" };
       });
     }
     return st.devCenter;
@@ -1325,7 +1624,7 @@
         updatedAt: Date.now()
       };
       // Eski boolean dizisiyle senkron tut
-      const idx = DEV_MILESTONES_CATALOG.findIndex(x => x.id === milestoneId);
+      const idx = Number(Object.keys(LEGACY_MILESTONE_MAP).find(k => LEGACY_MILESTONE_MAP[k] === milestoneId) ?? -1);
       if (idx >= 0 && Array.isArray(st.milestones) && idx < st.milestones.length) {
         st.milestones[idx] = (status === "completed" || status === "observed");
       }
@@ -1399,8 +1698,8 @@
           longestSleepDay = { date: key, minutes: met.sleepTotalMin };
         }
       }
-      if (met.feedCount > 0) {
-        feedTotal += met.feedCount;
+      if (met.feedsCount > 0) {
+        feedTotal += met.feedsCount;
         feedDays += 1;
       }
       if (met.wetDiapers > 0 || met.poopCount > 0) {
@@ -1416,7 +1715,7 @@
         date: key,
         hasData: met.hasData,
         sleepMin: met.sleepTotalMin,
-        feedCount: met.feedCount,
+        feedCount: met.feedsCount,
         wetDiapers: met.wetDiapers,
         poopCount: met.poopCount,
         tummyMin: met.tummyMin
@@ -1487,13 +1786,16 @@
       existingSmartAnalysis: {
         weeklySummary: weekly,
         sleepAnalysis: {
-          avgDailyMin: sleepAn.avgDailyMin,
-          avgSessionMin: sleepAn.avgSessionMin,
-          longestSession: sleepAn.longestSession,
-          nightRatioPct: sleepAn.nightRatioPct
+          avgSessionMin: sleepAn.avgDurationMin,
+          avgNapMin: sleepAn.avgNapMin,
+          avgNightSessionMin: sleepAn.avgNightMin,
+          avgWakeIntervalMin: sleepAn.avgWakeIntervalMin,
+          typicalBedtime: sleepAn.typicalBedtime,
+          typicalWakeTime: sleepAn.typicalWakeTime
         },
         feedingAnalysis: {
-          avgDailyCount: feedAn.avgDailyCount,
+          avgDailyCount: weekly.feeding.avgDailyCount,
+          avgSessionMin: feedAn.avgSessionMin,
           avgIntervalMin: feedAn.avgIntervalMin,
           leftPct: feedAn.leftPct,
           rightPct: feedAn.rightPct
@@ -1515,6 +1817,7 @@
 
   function getCloudConfig() {
     const db = getDbConfig();
+    if (!db) return { url: "", anonKey: "", key: "" };
     return { url: db.url, anonKey: db.key, key: db.key };
   }
 
@@ -1584,12 +1887,22 @@
     formatMinToClock,
     calcAgeText,
     getState: () => currentState,
-    setState: (nextSt) => {
-      lastLocalMutationAt = Date.now();
-      return persistAllStorageKeys(nextSt);
-    },
+    setState,
     mutate,
     deleteLog,
+    restoreLog,
+    updateLog,
+    resolvePastRange,
+    getDbConfig,
+    getCloudConfig,
+    subscribe,
+    sync,
+    startAutoSync,
+    isViewOnly,
+    setViewOnly,
+    isStorageOk: () => storageOk,
+    hasUnsentChanges: () => dirty,
+    getCloudUpdatedAt: () => cloudUpdatedMs,
     computeDaySummary,
     getLatestCompletedSleep,
     getWeeklySummary,
@@ -1612,316 +1925,38 @@
 })(window);
 
 
-// === MEAL ASSISTANT V61 START ===
+// === BEBEK TARIFI GUVENLIK FILTRESI START ===
 (function () {
-  const MEAL_STORAGE_KEY = "yusuf_meal_assistant_v1";
+  // 12 ay altinda yasakli icerikler (Turkce ekleriyle)
+  const BANNED = [
+    "bal(?:ı|la|lı|ın|dan|a)?",
+    "tuz(?:u|la|lu|un|dan|a)?",
+    "şeker(?:i|le|li|in|den|e)?",
+    "inek süt(?:ü|üyle|ünü|ünden)?",
+    "bulyon(?:u|la|lu)?",
+    "hazır çorba(?:sı|yı)?",
+    "pekmez(?:i|le|li)?",
+    "sosis(?:i|li|le)?", "salam(?:ı|lı|la)?", "sucuk(?:lu|la)?",
+    "(?:bütün|tam|tane) (?:fındık|ceviz|fıstık|badem|üzüm|kiraz)",
+    "patlamış mısır", "çiğ havuç", "çiğ elma"
+  ].map(w => new RegExp("(^|[^a-zçğıöşü])(?:" + w + ")(?![a-zçğıöşü])"));
+  const NEGATIVE = /(eklemeyin|ekleme(?![a-zçğıöşü])|eklenmez|eklenmemeli|eklemeden|kullanmayın|kullanılmaz|kullanmadan|vermeyin|verilmez|koymayın|katmayın|katılmaz|içermez|yoktur|önerilmez)/;
+  const POSITIVE = /(ekleyin|ekleyip|eklenir|katın|katıp|serpin|ilave edin|koyun|karıştırın|tatlandırın|kullanın)/;
 
-  function defaultMealState() {
-    return {
-      FamilyMealPreferences: {
-        allergies: "",
-        dietaryRestrictions: "",
-        dislikedIngredients: "",
-        preferredStyle: "pratik ve ekonomik",
-        householdSize: 3
-      },
-      SavedRecipes: [],
-      WeeklyMealPlans: [],
-      BabyFoodRecords: [],
-      BabyFoodObservations: [],
-      BabyReadiness: {
-        confirmed: false,
-        confirmedAt: null
-      },
-      SuggestedHistory: []
-    };
-  }
-
-  function loadMealState() {
-    try {
-      const raw = localStorage.getItem(MEAL_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return Object.assign(defaultMealState(), parsed);
-      }
-    } catch (_) {}
-    return defaultMealState();
-  }
-
-  function saveMealState(st) {
-    try {
-      localStorage.setItem(MEAL_STORAGE_KEY, JSON.stringify(st));
-    } catch (_) {}
-    // Mevcut bulut senkronizasyonu varsa tetikle
-    try {
-      if (window.YusufCore && typeof window.YusufCore.getState === "function") {
-        const cur = window.YusufCore.getState();
-        if (cur) {
-          cur.mealAssistant = st;
-          cur.updatedAt = Date.now();
-          if (typeof window.YusufCore.saveState === "function") window.YusufCore.saveState(cur);
-        }
-      }
-      if (typeof window.pushToSupabase === "function") {
-        window.pushToSupabase();
-      }
-    } catch (_) {}
-    return st;
-  }
-
-  function getBabyProfileInfo() {
-    let birthDate = "2026-07-21";
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        const val = localStorage.getItem(k) || "";
-        const m = val.match(/"(?:birthDate|dob|dogumTarihi|babyBirthDate)"\s*:\s*"(\d{4}-\d{2}-\d{2})"/);
-        if (m && m[1]) {
-          birthDate = m[1];
-          break;
-        }
-      }
-    } catch (_) {}
-
-    const dob = new Date(birthDate + "T00:00:00");
-    const now = new Date();
-    const diffDays = Math.max(0, Math.floor((now.getTime() - dob.getTime()) / 86400000));
-    const ageMonths = Math.floor(diffDays / 30.4375);
-    const remDays = Math.max(0, Math.round(diffDays - ageMonths * 30.4375));
-    return { birthDate, ageDays: diffDays, ageMonths, remDays };
-  }
-
-  function filterBabyRecipeSafety(recipe, ageMonths) {
-    if (!recipe || typeof recipe !== "object") return null;
-    const text = [
-      recipe.title,
-      recipe.shortDesc,
-      ...(Array.isArray(recipe.ingredients) ? recipe.ingredients : []),
-      ...(Array.isArray(recipe.steps) ? recipe.steps : [])
-    ].join(" ").toLowerCase();
-
-    // 12 ay alti yasakli bilesen filtresi (olumsuzlama ve bal kabagi istisnali)
-    if (ageMonths < 12) {
-      const cleanedText = text
-        .replace(/bal\s*kabağ[ıi]|balkabağ[ıi]|bal\s*kabak/gi, "kabak")
-        .replace(/tuzsuz|tuz\s*(ekleme(yin)?|ilave\s*etme(yin)?|kullanma(yın)?|yok)/gi, "")
-        .replace(/şekersiz|şeker\s*(ekleme(yin)?|ilave\s*etme(yin)?|kullanma(yın)?|yok)/gi, "")
-        .replace(/bal\s*(ekleme(yin)?|ilave\s*etme(yin)?|kullanma(yın)?|verme(yin)?)/gi, "");
-      const banned = [
-        "bal", "süzme bal", "çiçek balı", "kestane balı",
-        "tuz", "rafine şeker", "toz şeker",
-        "bütün fındık", "bütün ceviz", "bütün fıstık", "bütün üzüm",
-        "inek sütü", "hazır bulyon", "bulyon", "hazır çorba",
-        "sosis", "salam", "sucuk", "patlamış mısır", "çiğ havuç", "çiğ elma"
-      ];
-      for (const word of banned) {
-        const rx = new RegExp("(^|[^a-zçğıöşü])" + word + "([^a-zçğıöşü]|$)", "i");
-        if (rx.test(cleanedText)) return null;
-      }
-    }
-    return recipe;
-  }
-
-  async function callMealEdge(mode, context) {
-    let baseUrl = "https://mgkplqxwmnvhikymvcrn.supabase.co";
-    let anonKey = "";
-    try {
-      const rawCfg = localStorage.getItem("yusuf_cloud_cfg") || localStorage.getItem("sb_config");
-      if (rawCfg) {
-        const parsed = JSON.parse(rawCfg);
-        if (parsed && parsed.url) baseUrl = parsed.url;
-        if (parsed && (parsed.anonKey || parsed.key)) anonKey = parsed.anonKey || parsed.key;
-      }
-      baseUrl = localStorage.getItem("yusuf_sb_url") || localStorage.getItem("supabase_url") || baseUrl;
-      anonKey = localStorage.getItem("yusuf_sb_key") || localStorage.getItem("supabase_anon_key") || anonKey;
-    } catch (_) {}
-
-    baseUrl = String(baseUrl || "").trim().replace(/\/+$/, "");
-    const headers = { "Content-Type": "application/json" };
-    if (anonKey) {
-      headers["apikey"] = anonKey;
-      headers["Authorization"] = "Bearer " + anonKey;
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 28000);
-    try {
-      const res = await fetch(baseUrl + "/functions/v1/yusuf-ai", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ mode, context }),
-        signal: controller.signal
+  function isRecipeSafeForBaby(recipe, ageMonths) {
+    if (!recipe || typeof recipe !== "object") return false;
+    if (ageMonths >= 12) return true;
+    const list = v => (Array.isArray(v) ? v : (v ? [v] : []));
+    return [recipe.title, recipe.shortDesc, ...list(recipe.ingredients), ...list(recipe.steps)]
+      .flatMap(t => String(t || "").toLocaleLowerCase("tr").split(/[.;!?\n]+/))
+      .every(sentence => {
+        // "Tuz ve şeker eklemeyin" gibi uyarilar yasak sayilmaz
+        if (NEGATIVE.test(sentence) && !POSITIVE.test(sentence)) return true;
+        const text = sentence.replace(/bal\s*kaba[ğk][ıi]?/g, "kabak");
+        return !BANNED.some(rx => rx.test(text));
       });
-      clearTimeout(timer);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        return { ok: false, error: data.error || ("Sunucu yanıt hatası (" + res.status + ")") };
-      }
-      return { ok: true, result: data.result };
-    } catch (e) {
-      clearTimeout(timer);
-      return { ok: false, error: e.name === "AbortError" ? "İstek zaman aşımına uğradı." : ("Bağlantı hatası: " + e.message) };
-    }
   }
 
-  window.YusufMealAssistant = {
-    getState: loadMealState,
-    saveState: saveMealState,
-    getBabyProfile: getBabyProfileInfo,
-
-    // Tercihler
-    updatePreferences(prefs) {
-      const st = loadMealState();
-      st.FamilyMealPreferences = Object.assign({}, st.FamilyMealPreferences, prefs);
-      return saveMealState(st);
-    },
-
-    // Hazir olus onayi
-    setBabyReadiness(confirmed) {
-      const st = loadMealState();
-      st.BabyReadiness = {
-        confirmed: Boolean(confirmed),
-        confirmedAt: confirmed ? new Date().toISOString() : null
-      };
-      return saveMealState(st);
-    },
-
-    // Favori tarif CRUD
-    toggleFavoriteRecipe(recipe, scope) {
-      const st = loadMealState();
-      const idx = st.SavedRecipes.findIndex(r => r.title === recipe.title && r.scope === scope);
-      if (idx >= 0) {
-        st.SavedRecipes.splice(idx, 1);
-      } else {
-        st.SavedRecipes.unshift(Object.assign({}, recipe, {
-          id: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          scope,
-          savedAt: new Date().toISOString()
-        }));
-      }
-      return saveMealState(st);
-    },
-    deleteFavoriteRecipe(id) {
-      const st = loadMealState();
-      st.SavedRecipes = st.SavedRecipes.filter(r => r.id !== id);
-      return saveMealState(st);
-    },
-
-    // Haftalik menu CRUD
-    saveWeeklyPlan(planItems, note) {
-      const st = loadMealState();
-      st.WeeklyMealPlans.unshift({
-        id: "plan_" + Date.now(),
-        createdAt: new Date().toISOString(),
-        note: note || "Haftalık Menü",
-        days: planItems
-      });
-      st.WeeklyMealPlans = st.WeeklyMealPlans.slice(0, 10);
-      return saveMealState(st);
-    },
-    deleteWeeklyPlan(id) {
-      const st = loadMealState();
-      st.WeeklyMealPlans = st.WeeklyMealPlans.filter(p => p.id !== id);
-      return saveMealState(st);
-    },
-
-    // Bebek ek gida kaydi CRUD
-    addBabyFoodRecord(rec) {
-      const st = loadMealState();
-      const item = {
-        id: "bf_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-        foodName: String(rec.foodName || "").trim(),
-        category: String(rec.category || "Sebze"),
-        triedDate: rec.triedDate || new Date().toISOString().slice(0, 10),
-        reaction: String(rec.reaction || "Sorunsuz"),
-        notes: String(rec.notes || "").trim()
-      };
-      if (!item.foodName) return st;
-      st.BabyFoodRecords.unshift(item);
-      if (item.notes) {
-        st.BabyFoodObservations.unshift({
-          id: "obs_" + Date.now(),
-          recordId: item.id,
-          foodName: item.foodName,
-          date: item.triedDate,
-          observation: item.notes
-        });
-      }
-      return saveMealState(st);
-    },
-    updateBabyFoodRecord(id, patch) {
-      const st = loadMealState();
-      const idx = st.BabyFoodRecords.findIndex(r => r.id === id);
-      if (idx >= 0) {
-        st.BabyFoodRecords[idx] = Object.assign({}, st.BabyFoodRecords[idx], patch);
-      }
-      return saveMealState(st);
-    },
-    deleteBabyFoodRecord(id) {
-      const st = loadMealState();
-      st.BabyFoodRecords = st.BabyFoodRecords.filter(r => r.id !== id);
-      st.BabyFoodObservations = st.BabyFoodObservations.filter(o => o.recordId !== id);
-      return saveMealState(st);
-    },
-
-    // AI Istekleri
-    async generateFamilySuggestions(params) {
-      const st = loadMealState();
-      const excludedTitles = [
-        ...st.SavedRecipes.filter(r => r.scope === "family").map(r => r.title),
-        ...st.SuggestedHistory.slice(-25)
-      ];
-      const ctx = {
-        requestType: params.requestType || "Bugün ne pişirsem?",
-        mealType: params.mealType || "farketmez",
-        ingredients: params.ingredients || [],
-        budgetOrStyle: params.budgetOrStyle || st.FamilyMealPreferences.preferredStyle,
-        preferences: st.FamilyMealPreferences,
-        excludedTitles
-      };
-      const res = await callMealEdge("meal_family", ctx);
-      if (res.ok && res.result) {
-        const titles = (res.result.recipes || []).map(r => r.title).filter(Boolean);
-        if (titles.length) {
-          st.SuggestedHistory = Array.from(new Set([...st.SuggestedHistory, ...titles])).slice(-40);
-          saveMealState(st);
-        }
-      }
-      return res;
-    },
-
-    async generateBabyRecipes(params) {
-      const st = loadMealState();
-      const profile = getBabyProfileInfo();
-      if (profile.ageMonths < 6 || !st.BabyReadiness.confirmed) {
-        return {
-          ok: true,
-          result: {
-            safetyBlocked: true,
-            guidance: `Yusuf şu an ${profile.ageMonths} aylık (${profile.ageDays} günlük). Pediatrik rehberliğe göre ek gıda önerileri yalnızca 6. ay tamamlandığında ve yukarıdaki ebeveyn hazır oluş onayı işaretlendiğinde etkinleştirilir. İlk 6 ay yalnızca anne sütü (yokluğunda uygun formül mama) önerilir.`,
-            recipes: []
-          }
-        };
-      }
-      const triedFoods = st.BabyFoodRecords.map(r => `${r.foodName} (${r.category}, ${r.reaction})`);
-      const excludedTitles = st.SavedRecipes.filter(r => r.scope === "baby").map(r => r.title);
-      const ctx = {
-        ageMonths: profile.ageMonths,
-        ageDays: profile.ageDays,
-        readinessConfirmed: st.BabyReadiness.confirmed,
-        focusCategory: params.category || "Genel",
-        availableIngredients: params.ingredients || [],
-        triedFoods,
-        excludedTitles
-      };
-      const res = await callMealEdge("meal_baby", ctx);
-      if (res.ok && res.result && Array.isArray(res.result.recipes)) {
-        res.result.recipes = res.result.recipes
-          .map(r => filterBabyRecipeSafety(r, profile.ageMonths))
-          .filter(Boolean);
-      }
-      return res;
-    }
-  };
+  window.YusufBabySafety = { isRecipeSafeForBaby };
 })();
-// === MEAL ASSISTANT V61 END ===
+// === BEBEK TARIFI GUVENLIK FILTRESI END ===

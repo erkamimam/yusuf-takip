@@ -100,6 +100,7 @@
       margin-top: 8px; padding: 10px; background: var(--bg);
       border: 1px solid var(--border); border-radius: 12px;
     }
+      html.view-only [data-write] { display: none; }
   </style>
 </head>
 <body>
@@ -125,7 +126,7 @@
     <div class="grid" id="summaryGrid"></div>
     <div class="note-editor">
       <input type="text" id="dayNoteInput" placeholder="Bu güne ait genel not ekleyin veya düzenleyin..." />
-      <button type="button" class="btn btn-primary btn-sm" id="saveNoteBtn">Notu Kaydet</button>
+      <button type="button" class="btn btn-primary btn-sm" id="saveNoteBtn" data-write>Notu Kaydet</button>
     </div>
   </div>
 
@@ -134,7 +135,7 @@
     <div id="logsList"></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-write>
     <h2>Seçili Güne Yeni Kayıt Ekle</h2>
     <div class="form-row">
       <input type="time" id="newTime" value="09:00" />
@@ -158,7 +159,8 @@
   </div>
 </div>
 
-<script src="yusuf-core.js"></script>
+<script src="yusuf-auth.js?v=128"></script>
+<script src="yusuf-core.js?v=128"></script>
 <script>
     function escHtml(s) {
       return String(s == null ? "" : s)
@@ -282,8 +284,8 @@
               : ""}
           </div>
           <div style="display:flex; gap:6px;">
-            <button type="button" class="btn btn-sm" onclick="startEdit('${l.id}')">Düzenle</button>
-            <button type="button" class="btn btn-sm btn-del" onclick="removeLog('${l.id}')">Sil</button>
+            <button type="button" class="btn btn-sm" data-write onclick="startEdit('${l.id}')">Düzenle</button>
+            <button type="button" class="btn btn-sm btn-del" data-write onclick="removeLog('${l.id}')">Sil</button>
           </div>
         </div>
       `;
@@ -301,20 +303,7 @@
     const durationMin = Math.max(0, Math.min(1440, Number(document.getElementById(`editDur-${id}`).value || 0)));
     const detail = document.getElementById(`editDetail-${id}`).value.trim();
 
-    await Core.mutate(st => {
-      st.logs = (st.logs || []).map(item => {
-        if (String(item.id) !== String(id)) return item;
-        return {
-          ...item,
-          time,
-          type,
-          title,
-          durationMin: durationMin || undefined,
-          detail,
-          ts: Date.parse(`${selectedDate}T${time}:00+03:00`) || item.ts
-        };
-      });
-    }, setStatus);
+    await Core.updateLog(id, { date: selectedDate, time, type, title, durationMin: durationMin || undefined, detail }, setStatus);
 
     editingId = null;
     render();
@@ -333,7 +322,7 @@
     const noteText = document.getElementById("dayNoteInput").value.trim();
     await Core.mutate(st => {
       st.dailySummaries = st.dailySummaries || {};
-      st.dailySummaries[selectedDate] = { ...(st.dailySummaries[selectedDate] || {}), note: noteText };
+      st.dailySummaries[selectedDate] = { ...(st.dailySummaries[selectedDate] || {}), note: noteText, updatedAt: Date.now() };
     }, setStatus);
     render();
   };
@@ -370,6 +359,7 @@
   };
 
   render();
+  document.documentElement.classList.toggle("view-only", Core.isViewOnly());
   Core.pullFromCloud(() => render(), setStatus);
 </script>
 </body>

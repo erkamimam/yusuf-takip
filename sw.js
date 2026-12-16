@@ -1,13 +1,17 @@
 const CACHE_NAME = "yusuf-takip-network-first-v128";
 
+const APP_FILES = ["./index.html", "./yusuf-core.js?v=128", "./yusuf-auth.js?v=128", "./manifest.json"];
+
 self.addEventListener("install", (event) => {
   self.skipWaiting();
+  // Ilk acilistan sonra internet olmadan da acilabilsin
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_FILES)).catch(() => {}));
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -20,11 +24,14 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        if (response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreSearch: true })
+        .then((hit) => hit || (event.request.mode === "navigate" ? caches.match("./index.html") : Response.error())))
   );
 });
 
