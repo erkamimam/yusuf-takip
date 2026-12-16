@@ -30,12 +30,28 @@ function extractJsonObject(raw: string): Record<string, unknown> | null {
   }
 }
 
+// Yalnizca aile girisi yapmis kullanici kullanabilir. Uygulamadaki acik anahtar (apikey) tek basina
+// yetmez; aksi halde anahtari bulan herkes Gemini kotasini harcayabilirdi.
+async function isFamilyUser(req: Request): Promise<boolean> {
+  const auth = req.headers.get("Authorization") || "";
+  const apikey = req.headers.get("apikey") || Deno.env.get("SUPABASE_ANON_KEY") || "";
+  if (!auth.startsWith("Bearer ")) return false;
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, { headers: { Authorization: auth, apikey } });
+  if (!res.ok) return false;
+  const user = await res.json();
+  return Boolean(user?.id) && !user.is_anonymous;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
   if (req.method !== "POST") {
     return jsonRes({ error: "Yalnızca POST desteklenir." }, 405);
+  }
+
+  if (!(await isFamilyUser(req).catch(() => false))) {
+    return jsonRes({ error: "Yusuf AI için aile girişi gerekli." }, 401);
   }
 
   const apiKey = Deno.env.get("GEMINI_API_KEY");
