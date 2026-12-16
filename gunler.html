@@ -145,10 +145,11 @@
         <option value="diaper">Bez</option>
         <option value="tummy">Karın Üstü</option>
         <option value="pump">Süt Sağma</option>
-        <option value="vitamin">Bakım / D Vit.</option>
+        <option value="vitamin">D vitamini</option>
+        <option value="medicine">İlaç</option>
         <option value="note">Not</option>
       </select>
-      <input type="text" id="newTitle" placeholder="Başlık (örn. Kestirme, Emzirme, D vitamini)" />
+      <input type="text" id="newTitle" placeholder="Başlık (örn. Kestirme, Emzirme, ilacın adı)" />
     </div>
     <div style="display:grid; grid-template-columns: 110px 1fr auto; gap:8px;">
       <input type="number" id="newDuration" min="0" max="1440" placeholder="Süre (dk)" />
@@ -159,8 +160,8 @@
   </div>
 </div>
 
-<script src="yusuf-auth.js?v=129.0"></script>
-<script src="yusuf-core.js?v=129.0"></script>
+<script src="yusuf-auth.js?v=129.1"></script>
+<script src="yusuf-core.js?v=129.1"></script>
 <script>
     function escHtml(s) {
       return String(s == null ? "" : s)
@@ -195,7 +196,7 @@
 
   // Secili gun onceki aksamdan basladigi icin girilen saatin takvim tarihini bulur
   function calendarDateFor(time, type) {
-    if (type === "vitamin") return selectedDate;
+    if (type === "vitamin" || type === "medicine") return selectedDate;
     const fits = [selectedDate, shiftDate(selectedDate, -1), shiftDate(selectedDate, 1)].filter(d => {
       const ts = Date.parse(`${d}T${time}:00+03:00`);
       return ts <= Date.now() + 60000 && Core.dayKeyOfTs(ts) === selectedDate;
@@ -248,7 +249,7 @@
 
     const typeMap = {
       sleep: "Uyku", feeding: "Beslenme", diaper: "Bez",
-      tummy: "Karın Üstü", pump: "Süt Sağma", vitamin: "Bakım/D Vit.", note: "Not"
+      tummy: "Karın Üstü", pump: "Süt Sağma", vitamin: "D vitamini", medicine: "İlaç", note: "Not"
     };
     const dayLogs = (state.logs || [])
       .filter(l => Core.getLogDayKey(l) === selectedDate)
@@ -345,7 +346,7 @@
     const time = document.getElementById("newTime").value || "09:00";
     const durationMin = Math.max(0, Math.min(1440, Number(document.getElementById("newDuration").value || 0)));
     const detail = document.getElementById("newDetail").value.trim();
-    const typeDefaults = { sleep: "Uyku", feeding: "Beslenme", diaper: "Bez", tummy: "Karın Üstü", pump: "Süt Sağma", vitamin: "D Vitamini", note: "Not" };
+    const typeDefaults = { sleep: "Uyku", feeding: "Beslenme", diaper: "Bez", tummy: "Karın Üstü", pump: "Süt Sağma", vitamin: "D Vitamini", medicine: "İlaç", note: "Not" };
     const finalTitle = title || typeDefaults[type] || "Kayıt";
 
     const date = calendarDateFor(time, type);

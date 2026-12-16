@@ -165,9 +165,10 @@
       align-items: center; justify-content: center; gap: 8px; margin: 18px auto; cursor: pointer;
       box-shadow: 0 10px 24px rgba(0,0,0,.14);
     }
+    button { color: var(--text); }
     .btn-primary {
       width: 100%; border: none; border-radius: 18px; padding: 14px;
-      font-size: 15px; font-weight: 700; color: #fff; background: #c98a7e; cursor: pointer; margin-top: 10px;
+      font-size: 15px; font-weight: 700; color: #fff; background: #b35449; cursor: pointer; margin-top: 10px;
     }
     .btn-secondary {
       width: 100%; border: 1px solid var(--border); border-radius: 16px; padding: 11px;
@@ -178,13 +179,13 @@
       padding: 13px 14px; margin-bottom: 9px; display: flex; align-items: center; gap: 12px;
       cursor: pointer; text-align: left; width: 100%;
     }
-    .choice-card.selected { border-color: var(--coral); background: #fff6f4; }
+    .choice-card.selected { border-color: var(--coral); background: var(--rose-bg, #fff6f4); }
     .side-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
     .side-btn {
       border: 1.5px solid var(--border); background: var(--surface); border-radius: 18px;
       padding: 18px 10px; font-weight: 700; cursor: pointer; text-align: center;
     }
-    .side-btn.suggested { background: #7aa36e; color: #fff; border-color: #7aa36e; }
+    .side-btn.suggested { background: var(--green); color: #fff; border-color: var(--green); }
     .timer-box {
       background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
       padding: 16px; text-align: center; margin: 12px 0;
@@ -312,7 +313,7 @@
     color: #f3a69d;
   }
 </style>
-<script src="yusuf-auth.js?v=129.0"></script>
+<script src="yusuf-auth.js?v=129.1"></script>
 </head>
 <body>
 <div class="app">
@@ -458,7 +459,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=129.0"></script>
+  <script src="yusuf-core.js?v=129.1"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -815,12 +816,8 @@
         `).join("");
       } else if (kind === "vitamin" || kind === "note" || kind === "info") {
         if (kind === "vitamin") {
-          title.textContent = "D Vitamini Kaydı";
-          box.innerHTML = `
-            <p style="color:var(--muted);font-size:13px;">Günlük D vitamini dozunu zaman damgasıyla kaydedin.</p>
-            <label>Saat</label><input type="time" id="vitTime" value="${nowTimeStr()}" />
-            <button type="button" class="btn-primary" style="background:var(--blue);" onclick="saveVitamin()">D Vitamini Verildi</button>
-          `;
+          title.textContent = "İlaç ve vitamin";
+          box.innerHTML = window.medSheetHtml130();
         } else if (kind === "note") {
           title.textContent = "Hızlı Not Ekle";
           box.innerHTML = `
@@ -1035,16 +1032,6 @@
       });
     }
     function toggleMilestone(idx, checked) { state.milestones[idx] = checked; saveState(); }
-    function saveVitamin() {
-      const t = document.getElementById("vitTime").value || nowTimeStr();
-      addLog("vitamin", { title: "D Vitamini", detail: "Günlük damla verildi", ts: window.YusufCore.resolvePastRange(t, t).endTs });
-    }
-    function saveNote() {
-      const txt = document.getElementById("quickNote").value.trim();
-      if (!txt) return;
-      addLog("note", { title: "Not", detail: txt });
-    }
-
     function deleteLog(id) { window.deleteLog46(id); }
 
     function setFilter(f, btn) {
@@ -2148,7 +2135,7 @@
       width: 50px; height: 50px; border-radius: 50%;
       background: linear-gradient(135deg, #f7dc88, #ecc45b);
       display: grid; place-items: center; font-size: 26px;
-      border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.07);
+      border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.07); flex-shrink: 0;
     }
     .yd-name { font-size: 20px; font-weight: 800; line-height: 1.15; }
     .yd-age { font-size: 13px; font-weight: 600; color: var(--sage); margin-top: 2px; }
@@ -2239,6 +2226,8 @@
   html.dark-theme .yd-card.h130-status { background: #262131 !important; }
   .h130-ask { border: 1.5px solid var(--lavender); }
   .h130-ask .h130-pair { margin-top: 10px; }
+  .h130-ring { padding-top: 12px; padding-bottom: 6px; }
+  .h130-ring .yd-sec-head { margin-bottom: 0; }
   .h130-state { font-size: 15px; font-weight: 700; color: var(--lavender); }
   .h130-time { font-size: 34px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
   .h130-sub { font-size: 14px; color: var(--muted); }
@@ -2261,15 +2250,13 @@
   }
   .h130-pair small { display: block; font-size: 11.5px; font-weight: 600; color: var(--sage); }
   .h130-pair .next { border-color: var(--sage); }
+  .h130-pair .due { border-color: var(--amber); }
+  .h130-pair .due small { color: var(--text); }
   .h130-pair .on { background: #1f1c18; border-color: #1f1c18; color: #fff; }
   html.dark-theme .h130-pair .on { background: #f3eee6; border-color: #f3eee6; color: #131210; }
+  #yusufDash46 .circle-btn.is-on { background: #3d6b4b; }
   .h130-tools { display: flex; gap: 8px; }
   .h130-tools .pill { flex: 1; min-height: 42px; }
-  .h130-remind {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 600;
-    background: var(--amber-bg); border-radius: 16px; padding: 8px 8px 8px 14px;
-  }
-  .h130-remind button { border: none; border-radius: 12px; min-height: 40px; padding: 0 14px; font: inherit; font-weight: 700; background: var(--card); color: var(--text); cursor: pointer; }
   .h130-title { font-size: 16px; font-weight: 800; }
   .h130-link { background: none; border: none; padding: 6px 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--sage); cursor: pointer; white-space: nowrap; }
   .h130-prev {
@@ -2286,6 +2273,11 @@
   #yusufDash46 .yd-hpill-val { font-size: 14px; }
   #yusufDash46 .yd-live-btn { font-size: 14px; min-height: 46px; }
   #yusufDash46 .yd-tip-box { font-size: 14px; }
+  .h130-med { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .h130-med .ok { color: var(--sage); }
+  .h130-med-actions { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
+  .h130-med-actions button:first-child { min-height: 42px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--border); background: transparent; font: inherit; font-weight: 700; cursor: pointer; }
+  .h130-med-actions button.give { background: #3d6b4b; border-color: #3d6b4b; color: #fff; }
   .h130-more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .h130-more {
     display: flex; align-items: center; gap: 9px; min-height: 58px; padding: 10px 12px; border-radius: 16px; text-align: left;
@@ -2731,9 +2723,11 @@
         const allLogs = [...(state.logs || [])].sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
         const dayCount = allLogs.filter(l => Core.getLogDayKey(l) === dayKey).length;
         const ringLogs = allLogs.filter(l => Number(l.ts) > nowTs - 86400000 && Number(l.ts) <= nowTs);
-        const vitDone = allLogs.some(l => l.type === "vitamin" && l.date === today);
+        const meds = Core.getMedStatus(today);
+        const dailyMeds = meds.filter(m => m.times > 0);
+        const dueMeds = dailyMeds.filter(m => m.due);
         const now = liveInfo46(nowTs);
-        const icons = { sleep: "😴", feeding: "🤱", diaper: "🧷", tummy: "💪", pump: "🍼", vitamin: "💊", note: "📝", growth: "📏" };
+        const icons = { sleep: "😴", feeding: "🤱", diaper: "🧷", tummy: "💪", pump: "🍼", vitamin: "💊", medicine: "💊", note: "📝", growth: "📏" };
 
         // Durum karti: uyuyor / uyanik
         let statusHtml = "";
@@ -2823,6 +2817,7 @@
               </div>
             </div>
             <div class="icon-btns">
+              <button type="button" class="circle-btn" id="sleepNotifBtn103" onclick="window.toggleSleepNotif103()"></button>
               <button type="button" class="circle-btn" onclick="openSheet('db')" title="Bulut" aria-label="Bulut ve hesap">☁️</button>
               <button type="button" class="circle-btn" onclick="openSheet('info')" title="Asistan" aria-label="Günün değerlendirmesi">💡</button>
             </div>
@@ -2833,6 +2828,45 @@
           </div>
 
           ${typeof window.viewerCardHtml128 === "function" ? window.viewerCardHtml128() : ""}
+
+          <!-- Son 24 saat: en ustte -->
+          <div class="yd-card h130-ring">
+            <div class="yd-sec-head"><span class="h130-title">🕐 Son 24 saat</span></div>
+            ${(function () {
+              const cx = 110, cy = 110, r = 82;
+              const colorMap = { sleep: "#6b5b95", feeding: "#4c7c59", diaper: "#cc6d64", tummy: "#c68538", pump: "#4976a3", vitamin: "#d9822b", medicine: "#d9822b", note: "#726a61" };
+              window.__ringLogs89 = ringLogs;
+              const dots = ringLogs.map((l, idx) => {
+                const m = Core ? Core.parseClockToMin(l.time) : 720;
+                const deg = ((m || 0) / 1440) * 360 - 90;
+                const rad = (deg * Math.PI) / 180;
+                const x = (cx + r * Math.cos(rad)).toFixed(1);
+                const y = (cy + r * Math.sin(rad)).toFixed(1);
+                const col = colorMap[l.type] || "#4c7c59";
+                return `<g style="cursor:pointer;" onclick="event.stopPropagation();window.openRingDotDetail89(${idx}, ${x}, ${y})"><circle cx="${x}" cy="${y}" r="12" fill="transparent"></circle><circle cx="${x}" cy="${y}" r="8" fill="#fffdf9" stroke="${col}" stroke-width="2.5"></circle><text x="${x}" y="${Number(y) + 3.5}" text-anchor="middle" font-size="9" style="pointer-events:none;">${icons[l.type] || "•"}</text></g>`;
+              }).join("");
+              const nowM = Core ? Core.parseClockToMin(nowTimeTr()) : 720;
+              const nowDeg = ((nowM || 0) / 1440) * 360 - 90;
+              const nowRad = (nowDeg * Math.PI) / 180;
+              const nx = (cx + r * Math.cos(nowRad)).toFixed(1);
+              const ny = (cy + r * Math.sin(nowRad)).toFixed(1);
+              return `
+                <div id="ringChartWrap89" style="position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:2px 0;" >
+                  <svg width="220" height="220" viewBox="0 0 220 220">
+                    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ebe4d8" stroke-width="14"></circle>
+                    <circle cx="${cx}" cy="${cy}" r="54" fill="none" stroke="#efe9df" stroke-width="1"></circle>
+                    <text x="${cx}" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">00:00</text>
+                    <text x="205" y="${cy + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">06:00</text>
+                    <text x="${cx}" y="212" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">12:00</text>
+                    <text x="15" y="${cy + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">18:00</text>
+                    <circle cx="${nx}" cy="${ny}" r="4.5" fill="#1f1c18"></circle>
+                    ${dots}
+                    <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">Şu An</text>
+                    <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="17" font-weight="800" fill="#1f1c18">${nowTimeTr()}</text>
+                  </svg>
+                  </div>`;
+            })()}
+          </div>
 
           <!-- 2. Su anki durum -->
           ${statusHtml}
@@ -2860,24 +2894,19 @@
               </div>
               <span class="h130-hint">${now.lastDiaperText}</span>
             </div>
-            <button type="button" class="h130-tile other" onclick="openMore130()">
+            <div class="h130-tile other">
               <span class="h130-lbl">+ Diğer</span>
-              <span class="h130-hint">Biberon, karın üstü, sağma, geçmiş kayıt</span>
-            </button>
+              <div class="h130-pair">
+                <button type="button" class="${dueMeds.length ? "due" : ""}" onclick="openSheet('vitamin')">💊 İlaç<small>${dueMeds.length ? `${dueMeds.length} kaldı` : "tamam ✓"}</small></button>
+                <button type="button" onclick="openMore130()">Tümü</button>
+              </div>
+              <span class="h130-hint">Biberon, karın üstü, sağma</span>
+            </div>
           </div>
 
-          <div class="h130-tools">
-            ${isNight46() ? `<button type="button" class="pill" onclick="openNight130()">🌙 Gece ekranı</button>` : ""}
-            <button type="button" class="pill" id="sleepNotifBtn103" onclick="window.toggleSleepNotif103()">🔔 Bildirim Aç</button>
-          </div>
+          ${isNight46() ? `<div class="h130-tools"><button type="button" class="pill" onclick="openNight130()">🌙 Gece ekranı</button></div>` : ""}
 
-          ${vitDone ? "" : `
-          <div class="h130-remind" data-write>
-            <span>💊 D vitamini bugün kaydedilmedi</span>
-            <button type="button" onclick="openSheet('vitamin')">Kaydet</button>
-          </div>`}
-
-          <!-- 4. Bugunun ozeti -->
+          <!-- 4. Gunun ozeti -->
           <div class="yd-card">
             <div class="yd-sec-head">
               <span class="h130-title">Günün özeti</span>
@@ -2947,46 +2976,7 @@
             })()}
           </div>
 
-          <!-- 7. 24 saatlik cizelge -->
-          <div class="yd-card">
-            <div class="yd-sec-head"><span class="h130-title">🕐 Son 24 saat</span></div>
-            ${(function () {
-              const cx = 110, cy = 110, r = 82;
-              const colorMap = { sleep: "#6b5b95", feeding: "#4c7c59", diaper: "#cc6d64", tummy: "#c68538", pump: "#4976a3", vitamin: "#d9822b", note: "#726a61" };
-              window.__ringLogs89 = ringLogs;
-              const dots = ringLogs.map((l, idx) => {
-                const m = Core ? Core.parseClockToMin(l.time) : 720;
-                const deg = ((m || 0) / 1440) * 360 - 90;
-                const rad = (deg * Math.PI) / 180;
-                const x = (cx + r * Math.cos(rad)).toFixed(1);
-                const y = (cy + r * Math.sin(rad)).toFixed(1);
-                const col = colorMap[l.type] || "#4c7c59";
-                return `<g style="cursor:pointer;" onclick="event.stopPropagation();window.openRingDotDetail89(${idx}, ${x}, ${y})"><circle cx="${x}" cy="${y}" r="12" fill="transparent"></circle><circle cx="${x}" cy="${y}" r="8" fill="#fffdf9" stroke="${col}" stroke-width="2.5"></circle><text x="${x}" y="${Number(y) + 3.5}" text-anchor="middle" font-size="9" style="pointer-events:none;">${icons[l.type] || "•"}</text></g>`;
-              }).join("");
-              const nowM = Core ? Core.parseClockToMin(nowTimeTr()) : 720;
-              const nowDeg = ((nowM || 0) / 1440) * 360 - 90;
-              const nowRad = (nowDeg * Math.PI) / 180;
-              const nx = (cx + r * Math.cos(nowRad)).toFixed(1);
-              const ny = (cy + r * Math.sin(nowRad)).toFixed(1);
-              return `
-                <div id="ringChartWrap89" style="position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:2px 0;" >
-                  <svg width="220" height="220" viewBox="0 0 220 220">
-                    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ebe4d8" stroke-width="14"></circle>
-                    <circle cx="${cx}" cy="${cy}" r="54" fill="none" stroke="#efe9df" stroke-width="1"></circle>
-                    <text x="${cx}" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">00:00</text>
-                    <text x="205" y="${cy + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">06:00</text>
-                    <text x="${cx}" y="212" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">12:00</text>
-                    <text x="15" y="${cy + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">18:00</text>
-                    <circle cx="${nx}" cy="${ny}" r="4.5" fill="#1f1c18"></circle>
-                    ${dots}
-                    <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="10" font-weight="700" fill="#726a61">Şu An</text>
-                    <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="17" font-weight="800" fill="#1f1c18">${nowTimeTr()}</text>
-                  </svg>
-                  </div>`;
-            })()}
-          </div>
-
-          <!-- 8. Gelisim ve saglik -->
+          <!-- 7. Gelisim ve saglik -->
           <div class="yd-card">
             <div class="yd-sec-head">
               <span class="h130-title">Gelişim ve sağlık</span>
@@ -2994,8 +2984,8 @@
             </div>
             <div class="yd-health-pills">
               <div class="yd-hpill" onclick="openSheet('vitamin')">
-                <div class="yd-hpill-lbl">💊 D vitamini</div>
-                <div class="yd-hpill-val" style="color:${vitDone ? "var(--sage)" : "var(--amber)"};">${vitDone ? "Verildi ✓" : "Kayıt yok"}</div>
+                <div class="yd-hpill-lbl">💊 İlaç / vitamin</div>
+                <div class="yd-hpill-val" style="color:${dueMeds.length ? "var(--amber)" : "var(--sage)"};">${dueMeds.length ? `${dailyMeds.length - dueMeds.length}/${dailyMeds.length} tamam` : "Verildi ✓"}</div>
               </div>
               <div class="yd-hpill" onclick="openSheet('growth')">
                 <div class="yd-hpill-lbl">📏 Büyüme</div>
@@ -3089,7 +3079,7 @@
           ${item("🍼", "Biberon / ek", "openSheet('feeding');switchFeedMode('bottle')")}
           ${item("💪", state.activeTummyStart ? "Karın üstünü bitir" : "Karın üstünü başlat", "closeSheet();quickAction46('tummyToggle')")}
           ${item("🥛", "Süt sağma", "openSheet('pump')")}
-          ${item("💊", "D vitamini", "openSheet('vitamin')")}
+          ${item("💊", "İlaç / vitamin", "openSheet('vitamin')")}
           ${item("📝", "Not", "openSheet('note')")}
           ${item("📏", "Büyüme ölçümü", "openSheet('growth')")}
           ${item("😴", "Geçmiş uyku", "openSheet('sleep')")}
@@ -3098,6 +3088,84 @@
           ${item("⏱️", "Geçmiş karın üstü", "openSheet('tummy')")}
         </div>`;
         document.getElementById("modalBackdrop").classList.add("open");
+      };
+
+      // ---------------------------------------------------------------- Ilac ve vitamin
+      const freqText = times => (times > 0 ? `Günde ${times} kez` : "Gerektiğinde");
+
+      window.medSheetHtml130 = function () {
+        const today = todayKeyTr();
+        const lastText = m => {
+          if (m.doses.length) return `<b class="ok">Bugün ${m.doses.map(l => l.time).join(", ")} ✓</b>`;
+          if (!m.last) return "Henüz kayıt yok";
+          const day = m.last.date === Core.shiftDateKey(today, -1) ? "dün" : m.last.date.split("-").reverse().join(".");
+          return `Son: ${day} ${m.last.time}`;
+        };
+        return `
+          <div data-write><label for="medTime">Verildiği saat</label><input type="time" id="medTime" value="${nowTimeTr()}" data-initial="${nowTimeTr()}" /></div>
+          ${Core.getMedStatus(today).map(m => `
+            <div class="h130-med">
+              <div>
+                <div class="h130-row-title">💊 ${escText(m.name)}</div>
+                <div class="h130-row-sub">${[m.dose ? escText(m.dose) : "", freqText(m.times)].filter(Boolean).join(" · ")}</div>
+                <div class="h130-row-sub">${lastText(m)}</div>
+              </div>
+              <div class="h130-med-actions" data-write>
+                <button type="button" class="${m.due || !m.times ? "give" : ""}" onclick="giveMed130('${escText(m.id)}', true)">Verildi</button>
+                ${m.builtin ? "" : `<button type="button" class="h130-link" onclick="openMedForm130('${escText(m.id)}')">Düzenle</button>`}
+              </div>
+            </div>`).join("")}
+          <button type="button" class="btn-secondary" data-write onclick="openMedForm130()">+ İlaç ekle</button>`;
+      };
+
+      window.openMedForm130 = function (id) {
+        const m = Core.getMeds().find(x => x.id === id) || { name: "", dose: "", times: 1 };
+        document.getElementById("sheetTitle").textContent = id ? "İlacı düzenle" : "İlaç ekle";
+        document.getElementById("sheetContent").innerHTML = `
+          <label for="medName">İlacın adı</label>
+          <input type="text" id="medName" maxlength="40" placeholder="Örn. Demir damlası" value="${escText(m.name)}" />
+          <label for="medDose">Doz (doktorunuzun söylediği gibi)</label>
+          <input type="text" id="medDose" maxlength="60" placeholder="İsteğe bağlı" value="${escText(m.dose || "")}" />
+          <label for="medTimes">Ne sıklıkla</label>
+          <select id="medTimes">${[1, 2, 3, 4, 0].map(n => `<option value="${n}" ${n === m.times ? "selected" : ""}>${freqText(n)}</option>`).join("")}</select>
+          <button type="button" class="btn-primary" style="background:var(--green);" onclick="saveMed130('${escText(id || "")}')">Kaydet</button>
+          ${id ? `<button type="button" class="btn-secondary" onclick="removeMed130('${escText(id)}')">Bu ilacı listeden çıkar</button>` : ""}`;
+        document.getElementById("modalBackdrop").classList.add("open");
+      };
+
+      window.saveMed130 = async function (id) {
+        const val = el => document.getElementById(el).value.trim();
+        const name = val("medName");
+        if (!name) { alert("Lütfen ilacın adını yazın."); return; }
+        const same = Core.getMeds().find(m => m.id !== id && m.name.toLocaleLowerCase("tr") === name.toLocaleLowerCase("tr"));
+        if (same) { alert(`${same.name} zaten listede.`); return; }
+        await Core.saveMed({ id, name, dose: val("medDose"), times: Number(val("medTimes")) });
+        openSheet("vitamin");
+      };
+
+      window.removeMed130 = async function (id) {
+        const m = Core.getMeds().find(x => x.id === id);
+        if (!m || !confirm(`${m.name} listeden çıkarılsın mı? Geçmiş kayıtları silinmez.`)) return;
+        await Core.saveMed({ ...m, removed: true });
+        openSheet("vitamin");
+      };
+
+      window.giveMed130 = function (id, fromSheet) {
+        const input = fromSheet && document.getElementById("medTime");
+        // Saat degistirilmediyse su an, degistirildiyse o saat (gelecekteyse dun) yazilir
+        const ts = input && input.value && input.value !== input.dataset.initial
+          ? Core.resolvePastRange(input.value, input.value).endTs : Date.now();
+        const m = Core.getMedStatus(Core.getTrDateKey(ts)).find(x => x.id === id);
+        if (!m) return;
+        // Iki kisi ayni dozu vermesin: gunluk doz tamamsa veya az once verildiyse sorulur
+        const recent = m.doses.find(l => Math.abs(Number(l.ts) - ts) < 30 * 60000);
+        if ((m.times > 0 && !m.due) || recent) {
+          const when = (recent ? [recent] : m.doses).map(l => l.time).join(", ");
+          if (!confirm(`${m.name} zaten verildi (${when}). Bir doz daha verildiğini kaydetmek istiyor musunuz?`)) return;
+        }
+        addLog(m.builtin ? "vitamin" : "medicine", m.builtin
+          ? { title: "D Vitamini", detail: "Günlük damla verildi", ts }
+          : { title: m.name, detail: m.dose || "", medId: m.id, ts });
       };
 
       // ---------------------------------------------------------------- Gece ekrani
@@ -3750,12 +3818,12 @@
                 ${periods.map(p => {
                   const isSel = p.id === data.activePeriod;
                   const isCur = p.id === age.period;
-                  return `<button type="button" onclick="setDevPeriod49('${p.id}')" style="padding:8px 4px;border-radius:12px;border:1.5px solid ${isSel ? "#1f1c18" : "var(--border)"};background:${isSel ? "#1f1c18" : "var(--bg)"};color:${isSel ? "#fff" : "var(--text)"};font-size:11.5px;font-weight:800;cursor:pointer;">${p.label}${isCur ? " •" : ""}</button>`;
+                  return `<button type="button" onclick="setDevPeriod49('${p.id}')" style="padding:8px 4px;border-radius:12px;border:1.5px solid ${isSel ? "var(--text)" : "var(--border)"};background:${isSel ? "var(--text)" : "var(--bg)"};color:${isSel ? "var(--bg)" : "var(--text)"};font-size:11.5px;font-weight:800;cursor:pointer;">${p.label}${isCur ? " •" : ""}</button>`;
                 }).join("")}
               </div>
 
               <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;">
-                <button type="button" onclick="setDevCategory49('all')" style="padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:${selectedCat49 === "all" ? "var(--text)" : "var(--bg)"};color:${selectedCat49 === "all" ? "#fff" : "var(--text)"};font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;">Tümü</button>
+                <button type="button" onclick="setDevCategory49('all')" style="padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:${selectedCat49 === "all" ? "var(--text)" : "var(--bg)"};color:${selectedCat49 === "all" ? "var(--bg)" : "var(--text)"};font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;">Tümü</button>
                 ${data.categories.map(c => `
                   <button type="button" onclick="setDevCategory49('${c.id}')" style="padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:${selectedCat49 === c.id ? c.color : c.bg};color:${selectedCat49 === c.id ? "#fff" : c.color};font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;">${c.icon} ${c.label.split(" ")[0]}</button>
                 `).join("")}
@@ -4832,6 +4900,7 @@ window.YusufMealAssistant = (function () {
     tummy: "Karın Üstü",
     pump: "Süt Sağımı",
     vitamin: "D Vitamini",
+    medicine: "İlaç",
     note: "Not",
     growth: "Büyüme"
   };
@@ -4842,6 +4911,7 @@ window.YusufMealAssistant = (function () {
     tummy: "💪",
     pump: "🍼",
     vitamin: "💊",
+    medicine: "💊",
     note: "📝",
     growth: "📏"
   };
@@ -4852,6 +4922,7 @@ window.YusufMealAssistant = (function () {
     tummy: "#c68538",
     pump: "#4976a3",
     vitamin: "#d9822b",
+    medicine: "#d9822b",
     note: "#726a61",
     growth: "#4c7c59"
   };
@@ -4896,16 +4967,16 @@ window.YusufMealAssistant = (function () {
     const list = nearby.length ? nearby : [target];
 
     backdrop.innerHTML = `
-      <div onclick="event.stopPropagation()" style="width:min(320px,92vw);background:var(--surface);border:1.5px solid #e2d9cb;border-radius:18px;padding:13px 14px;box-shadow:0 16px 38px rgba(31,28,24,0.24);text-align:left;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #eee7dc;">
-          <span style="font-size:11.5px;font-weight:800;color:#726a61;">🕐 ${esc(target.time || "")} ${list.length > 1 ? `(${list.length} kayıt)` : "Kayıt Detayı"}</span>
-          <button type="button" onclick="window.closeRingDotDetail89()" style="border:none;background:#f3ede3;color:var(--text);border-radius:999px;width:24px;height:24px;font-size:13px;font-weight:800;cursor:pointer;line-height:1;">✕</button>
+      <div onclick="event.stopPropagation()" style="width:min(320px,92vw);background:var(--surface);border:1.5px solid var(--border);border-radius:18px;padding:13px 14px;box-shadow:0 16px 38px rgba(31,28,24,0.24);text-align:left;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);">
+          <span style="font-size:13px;font-weight:800;color:var(--muted);">🕐 ${esc(target.time || "")} ${list.length > 1 ? `(${list.length} kayıt)` : "Kayıt Detayı"}</span>
+          <button type="button" onclick="window.closeRingDotDetail89()" style="border:none;background:var(--surface-soft);color:var(--text);border-radius:999px;width:40px;height:40px;padding:0;font-size:15px;font-weight:800;cursor:pointer;line-height:1;" aria-label="Kapat">✕</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:7px;max-height:230px;overflow-y:auto;">
           ${list.map(item => {
             const col = typeColors[item.type] || "#4c7c59";
             const ic = typeIcons[item.type] || "•";
-            const name = typeNames[item.type] || item.title || "Kayıt";
+            const name = item.type === "medicine" ? item.title : typeNames[item.type] || item.title || "Kayıt";
             const detail = item.detail || (item.durationMin ? `${item.durationMin} dk` : "");
             const note = item.note || item.notes || "";
             return `
@@ -4914,14 +4985,14 @@ window.YusufMealAssistant = (function () {
                   <span style="font-size:13px;font-weight:800;color:var(--text);">${ic} ${esc(name)}</span>
                   <span style="font-size:11.5px;font-weight:700;color:${col};">${esc(item.time || "")}</span>
                 </div>
-                ${detail ? `<div style="font-size:12px;color:#4a453e;margin-top:3px;">${esc(detail)}</div>` : ""}
-                ${note ? `<div style="font-size:11.5px;color:#726a61;margin-top:2px;">📝 ${esc(note)}</div>` : ""}
+                ${detail ? `<div style="font-size:13px;color:var(--text);margin-top:3px;">${esc(detail)}</div>` : ""}
+                ${note ? `<div style="font-size:13px;color:var(--muted);margin-top:2px;">📝 ${esc(note)}</div>` : ""}
               </div>
             `;
           }).join("")}
         </div>
         <div style="margin-top:10px;display:flex;justify-content:flex-end;">
-          <button type="button" onclick="window.closeRingDotDetail89();if(typeof switchTab==='function')switchTab('stats');" style="border:none;background:#eef5f0;color:#2f5d3d;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;">Zaman Çizelgesi →</button>
+          <button type="button" onclick="window.closeRingDotDetail89();if(typeof switchTab==='function')switchTab('stats');" style="border:none;background:#eef5f0;color:#2f5d3d;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;">Zaman Çizelgesi →</button>
         </div>
       </div>
     `;
@@ -5106,11 +5177,11 @@ window.YusufMealAssistant = (function () {
       const filtered = dayLogs.filter(l => {
         if (activeCategory === "all") return true;
         if (activeCategory === "feeding") return l.type === "feeding" || l.type === "pump";
-        if (activeCategory === "diaper") return l.type === "diaper" || l.type === "tummy" || l.type === "vitamin";
+        if (activeCategory === "diaper") return l.type === "diaper" || l.type === "tummy" || l.type === "vitamin" || l.type === "medicine";
         return l.type === activeCategory;
       });
 
-      const icons = { sleep: "😴", feeding: "🤱", diaper: "🧷", tummy: "💪", pump: "🍼", vitamin: "💊", note: "📝", growth: "📏" };
+      const icons = { sleep: "😴", feeding: "🤱", diaper: "🧷", tummy: "💪", pump: "🍼", vitamin: "💊", medicine: "💊", note: "📝", growth: "📏" };
 
       if (!filtered.length) {
         bodyEl.innerHTML = `
@@ -5312,7 +5383,9 @@ window.YusufMealAssistant = (function () {
     updateNotifBtnUI103();
     try {
       await (wasActive ? turnOff() : turnOn());
-      window.showToast128(wasActive ? "Uyku bildirimi kapatıldı" : "Uyku bildirimi açıldı, deneme bildirimi gönderildi");
+      // Simge yanlislikla dokunulabilecek yerde: kapatma tek dokunusla geri alinabilir
+      if (wasActive) window.showToast128("Uyku bildirimi kapatıldı", "Tekrar aç", window.toggleSleepNotif103);
+      else window.showToast128("Uyku bildirimi açıldı, deneme bildirimi gönderildi");
     } catch (err) {
       alert((err && err.message) || "Bildirim ayarlanamadı.");
     } finally {
@@ -5325,44 +5398,15 @@ window.YusufMealAssistant = (function () {
     const btn = document.getElementById("sleepNotifBtn103");
     if (!btn) return;
     const active = isNotifActive();
+    const label = busy ? "Bildirim ayarlanıyor" : active ? "Uyku bildirimi açık, kapat" : "Uyku bildirimi kapalı, aç";
     btn.disabled = busy;
-    btn.textContent = busy ? "🔔 Bekleyin…" : active ? "🔔 Bildirim Açık" : "🔔 Bildirim Aç";
-    btn.style.background = active ? "#3d6b4b" : "var(--surface)";
-    btn.style.borderColor = active ? "#3d6b4b" : "var(--border)";
-    btn.style.color = active ? "#ffffff" : "var(--text)";
+    btn.textContent = busy ? "⏳" : active ? "🔔" : "🔕";
+    btn.classList.toggle("is-on", active);
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
   }
 
   window.updateNotifBtnUI103 = updateNotifBtnUI103;
-
-  function mountNotifButton103() {
-    const oldFixed = document.getElementById("sleepNotifBtn103");
-    if (oldFixed && oldFixed.style.position === "fixed") oldFixed.remove();
-    if (document.getElementById("sleepNotifBtn103")) {
-      updateNotifBtnUI103();
-      return;
-    }
-    const statusPill = Array.from(document.querySelectorAll("span, div")).find(
-      el => el.children.length === 0 && el.textContent && (el.textContent.includes("Supabase güncel") || el.textContent.includes("Çevrimdışı"))
-    );
-    const btn = document.createElement("button");
-    btn.id = "sleepNotifBtn103";
-    btn.type = "button";
-    btn.onclick = window.toggleSleepNotif103;
-    btn.style.cssText = "border:1px solid #2c2825;background:#2c2825;color:#ffffff;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;line-height:1.3;";
-
-    if (statusPill && statusPill.parentElement) {
-      statusPill.parentElement.style.flexWrap = "wrap";
-      statusPill.parentElement.style.gap = "6px";
-      statusPill.parentElement.insertBefore(btn, statusPill);
-    } else {
-      btn.style.cssText += "position:fixed;top:calc(env(safe-area-inset-top, 10px) + 8px);left:12px;z-index:999999;box-shadow:0 4px 12px rgba(0,0,0,0.14);";
-      document.body.appendChild(btn);
-    }
-    updateNotifBtnUI103();
-  }
-
-  document.addEventListener("DOMContentLoaded", mountNotifButton103);
-  setTimeout(mountNotifButton103, 800);
 
   // Telefon bildirim adresini kendiliginden yenileyebilir; acilista sunucudaki kayit tazelenir
   window.addEventListener("load", () => setTimeout(() => {
@@ -5775,6 +5819,22 @@ window.YusufMealAssistant = (function () {
   new MutationObserver(ensureThemeButton).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
+<style id="yusuf-dark-contrast-v129">
+  /* Karanlikta dugme zeminleri acik pastel; uzerindeki yazi koyu olmali */
+  html.dark-theme .btn-primary:not([style*="#4c7c59"]),
+  html.dark-theme .side-btn.suggested,
+  html.dark-theme .big-circle[style*="var("] { color: #131210; }
+  html.dark-theme .btn-primary:not([style*="background"]) { background: var(--coral); }
+  html.dark-theme .yd-tip-box,
+  html.dark-theme [style*="color:#5d3b12"] { color: #f5ca82 !important; }
+  /* Acik temaya gore secilmis sabit yazi renklerinin karanlik karsiligi */
+  html.dark-theme #view-development [style*=";color:#6b5b95"], html.dark-theme #view-development [style^="color:#6b5b95"] { color: var(--purple) !important; }
+  html.dark-theme #view-development [style*=";color:#4976a3"], html.dark-theme #view-development [style^="color:#4976a3"] { color: var(--blue) !important; }
+  html.dark-theme #view-development [style*=";color:#4c7c59"], html.dark-theme #view-development [style^="color:#4c7c59"] { color: var(--sage) !important; }
+  html.dark-theme #view-development [style*=";color:#c68538"], html.dark-theme #view-development [style^="color:#c68538"] { color: var(--amber) !important; }
+  html.dark-theme #view-development button[onclick^="setDevCategory49"][style*="background:#"]:not([style*="color:#fff"]) { background: var(--soft) !important; }
+  html.dark-theme #statsDaySummary95 [style*="color:#b85a52"] { color: var(--coral) !important; }
+</style>
 <style id="yusuf-dark-polish-v119">
   html.dark-theme {
     --bg: #131210 !important;
@@ -6116,7 +6176,6 @@ window.YusufMealAssistant = (function () {
     const when = l => (l ? ago(Number(l.endTs || l.ts)) : "kayıt yok");
     const feed = last("feeding"), diaper = last("diaper"), sleep = last("sleep");
     const today = Core.getTrDateKey();
-    const vitDone = logs.some(l => l.type === "vitamin" && l.date === today);
 
     const feeding = !!(st.activeFeedSession || st.activeFeedStart);
 
@@ -6148,7 +6207,8 @@ window.YusufMealAssistant = (function () {
           <div class="viewer-cell"><span>Son beslenme</span><b>${when(feed)}</b><span>${feed ? esc(feed.title) : ""}</span></div>
           <div class="viewer-cell"><span>Son bez</span><b>${when(diaper)}</b><span>${diaper ? esc(diaper.title) : ""}</span></div>
         </div>
-        <div style="font-size:12px;color:var(--muted);margin-top:9px;">💊 D vitamini: <strong style="color:var(--text);">${vitDone ? "verildi" : "henüz kaydedilmedi"}</strong></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:9px;">${Core.getMedStatus(today).filter(m => m.times > 0 || m.doses.length).map(m =>
+          `💊 ${esc(m.name)}: <strong style="color:var(--text);">${!m.doses.length ? "henüz kaydedilmedi" : m.due ? `${m.doses.length}/${m.times} verildi` : "verildi"}</strong>`).join("<br>")}</div>
         <div style="font-size:11px;color:var(--muted);margin-top:6px;">${updatedText}</div>
       </div>`;
   };
@@ -6218,8 +6278,8 @@ window.YusufMealAssistant = (function () {
         field("Kilo (kg)", "edKg", "text", num(l.weight, /([\d.,]+)\s*kg/), 'inputmode="decimal"'),
         field("Boy (cm)", "edCm", "text", num(l.height, /([\d.,]+)\s*cm/), 'inputmode="decimal"')
       ) + row(field("Baş çevresi (cm)", "edHead", "text", l.head ?? "", 'inputmode="decimal"'));
-    } else if (l.type === "note") {
-      body = row(field("Not", "edText", "text", l.detail));
+    } else if (l.type === "note" || l.type === "medicine") {
+      body = row(field(l.type === "note" ? "Not" : "Doz", "edText", "text", l.detail));
     }
     document.getElementById("sheetTitle").textContent = "Kaydı düzenle";
     document.getElementById("sheetContent").innerHTML = `
@@ -6278,7 +6338,7 @@ window.YusufMealAssistant = (function () {
       patch.height = patch.length = patch.boy = num("edCm") || null;
       patch.head = patch.headCirc = num("edHead") || null;
       patch.detail = [patch.weight ? `${patch.weight} kg` : "", patch.height ? `${patch.height} cm` : "", patch.head ? `Baş: ${patch.head} cm` : ""].filter(Boolean).join(" · ");
-    } else if (l.type === "note") {
+    } else if (l.type === "note" || l.type === "medicine") {
       patch.detail = val("edText").trim() || l.detail;
     }
     return { patch };

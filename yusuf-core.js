@@ -403,6 +403,15 @@
       journalEntries: Array.from(journal.values())
     };
 
+    // Ilac listesi: her ilac icin en son duzenleyen kazanir (silinenler "removed" olarak kalir)
+    const meds = new Map();
+    [...(remote.meds || []), ...(local.meds || [])].forEach(m => {
+      if (!m || !m.id) return;
+      const prev = meds.get(m.id);
+      if (!prev || Number(m.updatedAt || 0) >= Number(prev.updatedAt || 0)) meds.set(m.id, m);
+    });
+    if (meds.size) merged.meds = Array.from(meds.values()).sort((a, b) => (a.id < b.id ? -1 : 1));
+
     const localTs = local.fieldTs || {};
     const remoteTs = remote.fieldTs || {};
     merged.fieldTs = {};
@@ -687,7 +696,7 @@
   // =========================================================================
   // GUN SINIRI (v129): gun, aksam uykusuyla baslar ve ertesi aksam uykusuna kadar surer.
   // Adini sabahindan alir: 15'ini 16'sina baglayan gece "16"dir. Kayitlarin tarihi degismez,
-  // yalnizca hangi gune sayildiklari degisir. D vitamini takvim gunune gore kalir.
+  // yalnizca hangi gune sayildiklari degisir. D vitamini ve ilaclar takvim gunune gore kalir.
   // =========================================================================
   const HOUR_MS = 3600000;
   let dayCache = null;
@@ -773,6 +782,47 @@
     });
   }
 
+  // =========================================================================
+  // ILAC VE VITAMIN: liste state.meds'te, verilen dozlar kayitlarda (type "medicine") durur.
+  // D vitamini eskiden beri type "vitamin" ile kaydedildigi icin listede hazir gelir.
+  // times: gunde kac kez; 0 = yalnizca gerektiginde (hatirlatilmaz)
+  // =========================================================================
+  const D_VITAMIN = { id: "dvit", name: "D vitamini", times: 1, builtin: true };
+
+  function getMeds() {
+    return [D_VITAMIN, ...(currentState.meds || []).filter(m => m && !m.removed)];
+  }
+
+  function isDoseOf(l, med) {
+    if (med.builtin) return l.type === "vitamin";
+    if (l.type !== "medicine") return false;
+    return l.medId ? l.medId === med.id
+      : String(l.title || "").trim().toLocaleLowerCase("tr") === med.name.toLocaleLowerCase("tr");
+  }
+
+  // Her ilacin verilen gundeki dozlari ve tum zamanlardaki son dozu
+  function getMedStatus(dateKey) {
+    const dk = dateKey || getTrDateKey();
+    return getMeds().map(med => {
+      const all = (currentState.logs || []).filter(l => isDoseOf(l, med)).sort((a, b) => Number(a.ts) - Number(b.ts));
+      const doses = all.filter(l => (l.date || l.dateKey) === dk);
+      return { ...med, doses, last: all[all.length - 1] || null, due: med.times > 0 && doses.length < med.times };
+    });
+  }
+
+  async function saveMed({ id, name, dose, times, removed }) {
+    return mutate(st => {
+      const meds = [...(st.meds || [])];
+      const i = meds.findIndex(m => m.id === id);
+      const med = {
+        ...(i < 0 ? { id: "med-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) } : meds[i]),
+        name, dose, times, updatedAt: Date.now(), ...(removed ? { removed: true } : {})
+      };
+      if (i < 0) meds.push(med); else meds[i] = med;
+      st.meds = meds;
+    });
+  }
+
   // Su an icinde bulunulan gun
   function getDayKey() {
     return dayKeyOfTs(Date.now());
@@ -780,7 +830,7 @@
 
   // Bir kaydin hangi gune sayildigi
   function getLogDayKey(l) {
-    return l.type === "vitamin" ? (l.date || l.dateKey) : dayKeyOfTs(logStartTs(l));
+    return l.type === "vitamin" || l.type === "medicine" ? (l.date || l.dateKey) : dayKeyOfTs(logStartTs(l));
   }
 
   function getDayRange(dk) {
@@ -1525,7 +1575,7 @@
     if (morningPassed) {
       if (todayMetrics.wetDiapers === 0 && todayMetrics.poopCount === 0) missingCare.push("bez değişimi");
       if (todayMetrics.tummyMin === 0) missingCare.push("karın üstü aktivitesi");
-      if (!todayMetrics.vitaminDone) missingCare.push("D vitamini");
+      getMedStatus(today).filter(m => m.due).forEach(m => missingCare.push(m.name));
     }
 
     const careParts = [];
@@ -2115,6 +2165,9 @@
     getCloudUpdatedAt: () => cloudUpdatedMs,
     computeDaySummary,
     getDayKey,
+    getMeds,
+    getMedStatus,
+    saveMed,
     getSleepQuestion,
     setSleepWake,
     getLogDayKey,
