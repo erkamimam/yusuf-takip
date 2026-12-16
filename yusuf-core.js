@@ -421,13 +421,48 @@
     return merged;
   }
 
-  async function fetchRow(cfg, columns) {
-    const res = await fetch(`${cfg.url}/rest/v1/${cfg.table}?id=eq.${encodeURIComponent(cfg.rowId)}&select=${columns}`, {
+  const _dayHashCore = new Map();
+
+  function getLogDayKeyCore(l) {
+    if (l && l.date && /^\d{4}-\d{2}-\d{2}$/.test(String(l.date))) return String(l.date);
+    const ts = Number(l && l.ts) || Date.now();
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Istanbul",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date(ts));
+  }
+
+  async function fetchPartitionedRows(cfg, columns) {
+    const base = cfg.url.replace(/\/+$/, "");
+    const rowId = cfg.rowId || "yusuf-erkam";
+    const orFilter = encodeURIComponent(`(id.eq.${rowId},id.like.${rowId}:*)`);
+    const res = await fetch(`${base}/rest/v1/${cfg.table}?or=${orFilter}&select=${columns}`, {
       headers: { "apikey": cfg.key }
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const rows = await res.json();
-    return Array.isArray(rows) && rows.length ? rows[0] : null;
+    return Array.isArray(rows) ? rows : [];
+  }
+
+  function assemblePartitionedPayload(cfg, rows) {
+    const rowId = cfg.rowId || "yusuf-erkam";
+    const mainRow = rows.find(r => r && r.id === rowId);
+    const dayRows = rows.filter(r => r && typeof r.id === "string" && r.id.startsWith(rowId + ":"));
+    let logs = [];
+    if (dayRows.length > 0) {
+      for (const dr of dayRows) {
+        const dk = dr.id.slice(rowId.length + 1);
+        const dLogs = Array.isArray(dr.payload && dr.payload.logs) ? dr.payload.logs : [];
+        _dayHashCore.set(dk, JSON.stringify(dLogs));
+        logs.push(...dLogs);
+      }
+    } else if (mainRow && Array.isArray(mainRow.payload && mainRow.payload.logs)) {
+      logs = mainRow.payload.logs;
+    }
+    const meta = (mainRow && mainRow.payload && typeof mainRow.payload === "object") ? mainRow.payload : {};
+    return { ...meta, logs };
   }
 
   async function syncOnce() {
@@ -441,38 +476,69 @@
       // Oturum var ama anahtar yenilenemediyse kimliksiz istek gonderme
       if (hasSession && !(await auth.getValidToken())) throw new Error("token");
 
-      const head = await fetchRow(cfg, "updated_at");
-      if (!head) {
+      const heads = await fetchPartitionedRows(cfg, "id,updated_at");
+      const maxRemoteMs = heads.reduce((m, r) => Math.max(m, Date.parse(r.updated_at) || 0), 0);
+
+      if (!heads.length) {
         if (!hasSession) { emitStatus("Giriş gerekli · Yerelde korundu"); return false; }
         if (isViewOnly()) { emitStatus("Bulutta kayıt yok"); return false; }
         if (!dirty && !(currentState.logs || []).length) { emitStatus("Supabase güncel", true); return true; }
-      } else {
-        const remoteMs = Date.parse(head.updated_at) || 0;
-        if (lastSeenRemoteMs === null || remoteMs !== lastSeenRemoteMs) {
-          const row = await fetchRow(cfg, "payload,updated_at");
-          if (row && row.payload) {
-            persistState(mergeRemote(row.payload), false);
-            lastSeenRemoteMs = Date.parse(row.updated_at) || 0;
-            cloudUpdatedMs = lastSeenRemoteMs;
-            emitChange();
-          }
+      } else if (lastSeenRemoteMs === null || maxRemoteMs !== lastSeenRemoteMs) {
+        const fullRows = await fetchPartitionedRows(cfg, "id,payload,updated_at");
+        if (fullRows.length > 0) {
+          const assembled = assemblePartitionedPayload(cfg, fullRows);
+          persistState(mergeRemote(assembled), false);
+          lastSeenRemoteMs = maxRemoteMs;
+          cloudUpdatedMs = maxRemoteMs;
+          emitChange();
         }
       }
 
-      if (!isViewOnly() && (dirty || !head)) {
+      if (!isViewOnly() && (dirty || !heads.length)) {
         const seq = mutationSeq;
         const updatedAt = new Date();
+        const nowIso = updatedAt.toISOString();
+        const base = cfg.url.replace(/\/+$/, "");
+        const rowId = cfg.rowId || "yusuf-erkam";
+
+        const byDay = {};
+        const allLogs = Array.isArray(currentState.logs) ? currentState.logs : [];
+        for (const l of allLogs) {
+          const dk = getLogDayKeyCore(l);
+          if (!byDay[dk]) byDay[dk] = [];
+          byDay[dk].push(l);
+        }
+
+        const metaPayload = { ...currentState, logs: [], dailyPartitioned: true };
+        const rowsToUpsert = [{ id: rowId, payload: metaPayload, updated_at: nowIso }];
+        const knownDays = new Set([...Object.keys(byDay), ..._dayHashCore.keys()]);
+        const nextHashes = [];
+
+        for (const dk of knownDays) {
+          const dayLogs = byDay[dk] || [];
+          const h = JSON.stringify(dayLogs);
+          if (_dayHashCore.get(dk) !== h || !heads.some(r => r.id === `${rowId}:${dk}`)) {
+            rowsToUpsert.push({
+              id: `${rowId}:${dk}`,
+              payload: { date: dk, logs: dayLogs },
+              updated_at: nowIso
+            });
+            nextHashes.push([dk, h]);
+          }
+        }
+
         emitStatus("Eşitleniyor...");
-        const res = await fetch(`${cfg.url}/rest/v1/${cfg.table}?on_conflict=id`, {
+        const res = await fetch(`${base}/rest/v1/${cfg.table}?on_conflict=id`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "apikey": cfg.key,
             "Prefer": "resolution=merge-duplicates,return=minimal"
           },
-          body: JSON.stringify([{ id: cfg.rowId, payload: currentState, updated_at: updatedAt.toISOString() }])
+          body: JSON.stringify(rowsToUpsert)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        for (const [dk, h] of nextHashes) _dayHashCore.set(dk, h);
         lastSeenRemoteMs = updatedAt.getTime();
         cloudUpdatedMs = lastSeenRemoteMs;
         if (seq === mutationSeq) setDirty(false);
