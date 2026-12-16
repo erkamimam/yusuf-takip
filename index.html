@@ -311,7 +311,7 @@
     color: #f3a69d;
   }
 </style>
-<script src="yusuf-auth.js?v=128.3"></script>
+<script src="yusuf-auth.js?v=128.4"></script>
 </head>
 <body>
 <div class="app">
@@ -457,7 +457,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=128.3"></script>
+  <script src="yusuf-core.js?v=128.4"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -787,6 +787,7 @@
         box.innerHTML = `
           <label>Kilo (kg)</label><input type="number" step="0.05" id="gKg" value="${state.growth?.kg || ""}" placeholder="Örn: 7.4" />
           <label>Boy (cm)</label><input type="number" step="0.5" id="gCm" value="${state.growth?.cm || ""}" placeholder="Örn: 66" />
+          <label>Baş Çevresi (cm)</label><input type="text" inputmode="decimal" id="gHead" placeholder="${lastHeadText()}" />
           <button type="button" class="btn-primary" style="background:var(--green);" onclick="saveGrowth()">Büyümeyi Kaydet</button>
         `;
       } else if (kind === "milestones") {
@@ -1007,11 +1008,22 @@
       const endTs = Date.now();
       addLog("pump", { title: "Süt Sağma", detail: `${ml} ml · ${min} dk`, ml, durationMin: min, ts: endTs - min * 60000, endTs });
     }
+    function lastHeadText() {
+      const last = state.logs.filter(l => l.type === "growth" && (l.head || l.headCirc))
+        .sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0))[0];
+      return last ? `Son ölçüm: ${String(last.head || last.headCirc).replace(".", ",")}` : "Örn: 42,5";
+    }
     function saveGrowth() {
-      const kg = document.getElementById("gKg").value;
-      const cm = document.getElementById("gCm").value;
-      state.growth = { kg, cm };
-      addLog("growth", { title: "Büyüme Güncellendi", detail: `${kg} kg · ${cm} cm` });
+      const num = id => Number(document.getElementById(id).value.trim().replace(",", ".")) || null;
+      const kg = num("gKg"), cm = num("gCm"), head = num("gHead");
+      if (!kg && !cm && !head) { alert("Lütfen en az bir ölçüm girin."); return; }
+      const prev = state.growth || {};
+      state.growth = { kg: kg ?? prev.kg ?? "", cm: cm ?? prev.cm ?? "" };
+      addLog("growth", {
+        title: "Büyüme Güncellendi",
+        detail: [kg ? `${kg} kg` : "", cm ? `${cm} cm` : "", head ? `Baş: ${head} cm` : ""].filter(Boolean).join(" · "),
+        weight: kg, kilo: kg, height: cm, length: cm, boy: cm, head, headCirc: head
+      });
     }
     function toggleMilestone(idx, checked) { state.milestones[idx] = checked; saveState(); }
     function saveVitamin() {
@@ -4032,7 +4044,7 @@ window.YusufMealAssistant = (function () {
         };
       }
       const tried = st.BabyFoodRecords.map(r => r.foodName).join(", ");
-      const prompt = `${prof.ageMonths} aylık bebek için ${category} kategorisinde 2 adet şekersiz, tuzsuz, püre/pütürlü uygun ek gıda tarifi ver. Daha önce denenenler: ${tried || "henüz yok"}. SADECE şu JSON formatında yanıt ver: {"safetyNote":"3 gün kuralına dikkat edin.","recipes":[{"title":"...","ageRange":"${prof.ageMonths}+ ay","texture":"Püre","prepMinutes":15,"shortDesc":"...","safetyTip":"...","ingredients":["..."],"steps":["..."]}]}`;
+      const prompt = `${prof.ageMonths} aylık bebek için ${category} kategorisinde 2 adet şekersiz, tuzsuz, püre/pütürlü uygun ek gıda tarifi ver. ${prof.ageMonths < 12 ? "KESİN KURAL: bal, tuz, şeker, pekmez, inek sütü, bütün kuruyemiş ve işlenmiş et kullanma; üzüm ve kiraz gibi yuvarlak meyveleri yalnızca ezilmiş veya dörde bölünmüş ver. Bu yasaklı malzemelerin adını tarifte hiç geçirme. " : ""}Daha önce denenenler: ${tried || "henüz yok"}. SADECE şu JSON formatında yanıt ver: {"safetyNote":"3 gün kuralına dikkat edin.","recipes":[{"title":"...","ageRange":"${prof.ageMonths}+ ay","texture":"Püre","prepMinutes":15,"shortDesc":"...","safetyTip":"...","ingredients":["..."],"steps":["..."]}]}`;
       const res = await callAiPrompt(prompt);
       if (!res.ok) return { ok: false, error: res.error };
       const isSafe = r => window.YusufBabySafety.isRecipeSafeForBaby(r, prof.ageMonths);
@@ -5494,136 +5506,6 @@ window.YusufMealAssistant = (function () {
       setTimeout(window.renderGrowthHistory114, 150);
     }
   }, true);
-})();
-</script>
-<script id="yusuf-growth-head-field-v115">
-(function () {
-  function parseNum117(str) {
-    if (str === null || str === undefined) return null;
-    const cleaned = String(str).trim().replace(",", ".");
-    if (!cleaned || isNaN(Number(cleaned))) return null;
-    return Number(cleaned);
-  }
-
-  function injectHeadInput115() {
-    const sheetBody = document.getElementById("sheetBody") || document.querySelector(".sheet-body, #sheetContent");
-    if (!sheetBody) return;
-    const sheetTitleEl = document.getElementById("sheetTitle") || document.querySelector(".sheet-title, #sheet h2, #sheet h3");
-    const titleTxt = sheetTitleEl ? (sheetTitleEl.textContent || "") : "";
-    if (!/Büyüme/i.test(titleTxt)) return;
-
-    const oldWrap = document.getElementById("growthHeadWrap116");
-    if (oldWrap) oldWrap.remove();
-    const oldInp = document.getElementById("growthHead115");
-    if (oldInp && oldInp.parentElement) oldInp.parentElement.remove();
-
-    const saveBtn = Array.from(sheetBody.querySelectorAll("button")).find(b => /Büyümeyi\s*Kaydet|Kaydet/i.test(b.textContent || ""));
-    const inputs = Array.from(sheetBody.querySelectorAll("input"));
-    const boyInput = inputs[1] || inputs[0];
-
-    // Son kayitli bas cevresini placeholder olarak goster
-    let lastHead = "42,5";
-    if (typeof state !== "undefined" && state && Array.isArray(state.logs)) {
-      const prevWithHead = state.logs
-        .filter(l => l && l.type === "growth" && (l.head || l.headCirc))
-        .sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0))[0];
-      if (prevWithHead) lastHead = String(prevWithHead.head || prevWithHead.headCirc).replace(".", ",");
-    }
-
-    const wrapper = document.createElement("div");
-    wrapper.id = "growthHeadWrap116";
-    wrapper.style.cssText = "margin-top:12px;margin-bottom:14px;";
-    wrapper.innerHTML = `
-      <label for="growthHead115" style="display:block;font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px;">Baş Çevresi (cm)</label>
-      <input id="growthHead115" type="text" inputmode="decimal" placeholder="${lastHead}" style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #d8cfc0;border-radius:14px;background:var(--surface);font-size:16px;color:var(--text);" />
-    `;
-
-    if (saveBtn) {
-      saveBtn.insertAdjacentElement("beforebegin", wrapper);
-    } else if (boyInput) {
-      boyInput.insertAdjacentElement("afterend", wrapper);
-    }
-  }
-
-  document.addEventListener("click", function (e) {
-    if (e.target.closest("[onclick*=\"openSheet('growth')\"]") || e.target.closest("[onclick*='openSheet(\"growth\")']")) {
-      setTimeout(injectHeadInput115, 30);
-      setTimeout(injectHeadInput115, 180);
-    }
-
-    const btn = e.target.closest("button");
-    if (!btn || !/Büyümeyi\s*Kaydet|Kaydet/i.test(btn.textContent || "")) return;
-
-    const sheetBody = document.getElementById("sheetBody") || document.querySelector(".sheet-body, #sheetContent");
-    if (!sheetBody) return;
-    const sheetTitleEl = document.getElementById("sheetTitle") || document.querySelector(".sheet-title, #sheet h2, #sheet h3");
-    if (!sheetTitleEl || !/Büyüme/i.test(sheetTitleEl.textContent || "")) return;
-
-    // Inputlari tiklama aninda (form sifirlanmadan once) oku
-    const allInputs = Array.from(sheetBody.querySelectorAll("input")).filter(inp => inp.id !== "growthHead115");
-    const kiloInp = allInputs[0];
-    const boyInp = allInputs[1];
-    const headInp = document.getElementById("growthHead115");
-
-    // Eger kullanici kutuya yazmadiysa placeholder icindeki mevcut olcumu al
-    const wVal = kiloInp ? (parseNum117(kiloInp.value) ?? parseNum117(kiloInp.placeholder)) : null;
-    const hVal = boyInp ? (parseNum117(boyInp.value) ?? parseNum117(boyInp.placeholder)) : null;
-    const hcVal = headInp ? parseNum117(headInp.value) : null;
-
-    setTimeout(() => {
-      if (typeof state !== "undefined" && state && Array.isArray(state.logs)) {
-        const growthLogs = state.logs.filter(l => l && l.type === "growth");
-        if (growthLogs.length) {
-          growthLogs.sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
-          const latest = growthLogs[0];
-
-          if (wVal !== null) {
-            latest.weight = wVal;
-            latest.kilo = wVal;
-          }
-          if (hVal !== null) {
-            latest.height = hVal;
-            latest.length = hVal;
-            latest.boy = hVal;
-          }
-          if (hcVal !== null) {
-            latest.head = hcVal;
-            latest.headCirc = hcVal;
-          }
-
-          const parts = [];
-          if (latest.weight != null) parts.push(`${latest.weight} kg`);
-          if (latest.height != null) parts.push(`${latest.height} cm`);
-          if (latest.head != null) parts.push(`Baş: ${latest.head} cm`);
-          if (parts.length) latest.detail = parts.join(" · ");
-
-          if (typeof save === "function") save();
-          else if (typeof saveState === "function") saveState();
-          if (typeof renderAll === "function") renderAll();
-          if (typeof window.renderPrediction === "function") window.renderPrediction();
-        }
-      }
-      if (typeof window.renderGrowthHistory114 === "function") {
-        window.renderGrowthHistory114();
-      }
-      setTimeout(() => {
-        injectHeadInput115();
-        if (typeof window.renderGrowthHistory114 === "function") window.renderGrowthHistory114();
-      }, 120);
-    }, 90);
-  }, true);
-
-  const origOpen115 = window.openSheet;
-  if (typeof origOpen115 === "function") {
-    window.openSheet = function (type) {
-      const res = origOpen115.apply(this, arguments);
-      if (type === "growth") {
-        setTimeout(injectHeadInput115, 30);
-        setTimeout(injectHeadInput115, 180);
-      }
-      return res;
-    };
-  }
 })();
 </script>
 <script id="yusuf-clean-dark-script-v118">

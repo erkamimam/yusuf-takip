@@ -2063,34 +2063,62 @@
 
 // === BEBEK TARIFI GUVENLIK FILTRESI START ===
 (function () {
-  // 12 ay altinda yasakli icerikler (Turkce ekleriyle)
+  // Suphede kalinca tarif gosterilmez: yanlis ret yalnizca "tekrar deneyin" demektir.
+  const SUFFIX = "\\p{L}*";
+  const NUT = `(?:fındı[kğ]|fıstı[kğ]|ceviz|badem|kaju)${SUFFIX}`;
+
+  // 12 ay altinda yasakli icerikler (butun Turkce ekleriyle)
   const BANNED = [
-    "bal(?:ı|la|lı|ın|dan|a)?",
-    "tuz(?:u|la|lu|un|dan|a)?",
-    "şeker(?:i|le|li|in|den|e)?",
-    "inek süt(?:ü|üyle|ünü|ünden)?",
-    "bulyon(?:u|la|lu)?",
-    "hazır çorba(?:sı|yı)?",
-    "pekmez(?:i|le|li)?",
-    "sosis(?:i|li|le)?", "salam(?:ı|lı|la)?", "sucuk(?:lu|la)?",
-    "(?:bütün|tam|tane) (?:fındık|ceviz|fıstık|badem|üzüm|kiraz)",
-    "patlamış mısır", "çiğ havuç", "çiğ elma"
-  ].map(w => new RegExp("(^|[^a-zçğıöşü])(?:" + w + ")(?![a-zçğıöşü])"));
-  const NEGATIVE = /(eklemeyin|ekleme(?![a-zçğıöşü])|eklenmez|eklenmemeli|eklemeden|kullanmayın|kullanılmaz|kullanmadan|vermeyin|verilmez|koymayın|katmayın|katılmaz|içermez|yoktur|önerilmez)/;
-  const POSITIVE = /(ekleyin|ekleyip|eklenir|katın|katıp|serpin|ilave edin|koyun|karıştırın|tatlandırın|kullanın)/;
+    `bal(?!ık|kab|kon|do(?!\\p{L})|on|sız)${SUFFIX}`,
+    `tuz(?!suz|ak)${SUFFIX}`,
+    `şeker(?!siz)${SUFFIX}`,
+    `(?:inek\\s+)?süt(?!süz|un)${SUFFIX}`,
+    `bulyon${SUFFIX}`, `hazır\\s+çorba${SUFFIX}`, `pekmez${SUFFIX}`, `reçel${SUFFIX}`, `çikolata${SUFFIX}`, `şuru[pb]${SUFFIX}`,
+    `sosis${SUFFIX}`, `salam${SUFFIX}`, `sucu[kğ]${SUFFIX}`, `pastırma${SUFFIX}`,
+    `kuruyemiş${SUFFIX}`, `kuru\\s+yemiş${SUFFIX}`, NUT,
+    `(?:bütün|tam|tane)\\s+(?:üzüm|kiraz)${SUFFIX}`,
+    `patlamış\\s+mısır${SUFFIX}`, `çiğ\\s+(?:havu[çc]|elma|yumurta)${SUFFIX}`
+  ].join("|");
+
+  const START = "(^|[^\\p{L}])", END = "(?!\\p{L})";
+  const rx = (src, flags) => new RegExp(`${START}(?:${src})${END}`, flags);
+  const BANNED_RX = rx(BANNED, "u");
+
+  // Yasakli kelimeyi iceren ama guvenli olan ifadeler
+  const SAFE_PHRASES = rx([
+    `bal\\s+kaba[kğ]${SUFFIX}`,
+    `(?:anne|devam|formül|formula)\\s+süt${SUFFIX}`, `süt\\s+ürün${SUFFIX}`,
+    `tuzu(?:nu)?\\s+(?:alınmış|giderilmiş)`, `doğal\\s+şeker${SUFFIX}`,
+    `(?:hindistan|muskat)\\s+ceviz${SUFFIX}`,
+    `(?:çekilmiş|öğütülmüş)\\s+(?:çiğ\\s+)?${NUT}`,
+    `${NUT}(?:\\s+içi)?\\s+(?:tozu|unu|ezmesi|püresi)${SUFFIX}`
+  ].join("|"), "gu");
+
+  // "Tuz, seker ve bal eklemeyin": yalnizca olumsuz fiile dogrudan bagli malzemeler sayilmaz
+  const NEG_VERB = "(?:(?:eklen?|kullan(?:ıl)?|ver(?:il)?|koy|kon(?:ul)?|kat(?:ıl)?|tüket(?:il)?|içer|öner(?:il)?)" +
+    "(?:m[ea](?:y[iı]n(?:[iı]z)?|m[ea]l[iı]\\p{L}*|d[ea]n(?!\\s+önce))?|m[ea]z\\p{L}*)|yok(?:tur)?|olmadan)";
+  const ITEM = `(?:(?:ilave|rafine|ekstra)\\s+)?(?:${BANNED}|baharat|karabiber)`;
+  const NEGATED = rx(`${ITEM}(?:(?:\\s*,\\s*|\\s+(?:ve|veya|ya\\s+da)\\s+)${ITEM})*` +
+    `(?:\\s+(?:kesinlikle|asla|hiç|ilave|ilavesi))*\\s+${NEG_VERB}`, "gu");
+
+  // Bogulma riski: yalnizca ezildigi veya bolundugu acikca yaziyorsa uygun
+  const ROUND_FRUITS = ["üzüm", "kiraz", "vişne", "yaban\\s+mersini", "(?:çeri|kiraz)\\s+domates"].map(f => rx(f + SUFFIX, "u"));
+  const CUT = /ikiye böl|dörde böl|dörde kes|uzunlamasına|ezin|ezip|ezerek|ezilmiş|ezilir|püre|blender|rondo/;
 
   function isRecipeSafeForBaby(recipe, ageMonths) {
     if (!recipe || typeof recipe !== "object") return false;
     if (ageMonths >= 12) return true;
     const list = v => (Array.isArray(v) ? v : (v ? [v] : []));
-    return [recipe.title, recipe.shortDesc, ...list(recipe.ingredients), ...list(recipe.steps)]
-      .flatMap(t => String(t || "").toLocaleLowerCase("tr").split(/[.;!?\n]+/))
-      .every(sentence => {
-        // "Tuz ve şeker eklemeyin" gibi uyarilar yasak sayilmaz
-        if (NEGATIVE.test(sentence) && !POSITIVE.test(sentence)) return true;
-        const text = sentence.replace(/bal\s*kaba[ğk][ıi]?/g, "kabak");
-        return !BANNED.some(rx => rx.test(text));
-      });
+    const sentences = [recipe.title, recipe.shortDesc, ...list(recipe.ingredients), ...list(recipe.steps)]
+      .flatMap(t => (t && typeof t === "object" ? JSON.stringify(t) : String(t || "")).toLocaleLowerCase("tr").split(/[.;!?\n]+/));
+
+    const hasBanned = sentences.some(sentence =>
+      BANNED_RX.test(sentence.replace(SAFE_PHRASES, "$1 ").replace(NEGATED, "$1 ")));
+    if (hasBanned) return false;
+    return ROUND_FRUITS.every(fruit => {
+      const mentions = sentences.filter(s => fruit.test(s));
+      return !mentions.length || mentions.some(s => CUT.test(s));
+    });
   }
 
   window.YusufBabySafety = { isRecipeSafeForBaby };
