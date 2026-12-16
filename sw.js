@@ -1,4 +1,4 @@
-const CACHE_NAME = "yusuf-takip-network-first-v128";
+const CACHE_NAME = "yusuf-takip-network-first-v128-2";
 
 const APP_FILES = ["./index.html", "./yusuf-core.js?v=128", "./yusuf-auth.js?v=128", "./manifest.json"];
 
