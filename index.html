@@ -663,7 +663,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=127"></script>
+  <script src="yusuf-core.js?v=128"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -699,12 +699,53 @@
     let state = window.YusufCore ? window.YusufCore.getState() : structuredClone(defaultState);
     try { const b = JSON.parse(localStorage.getItem("yusuf_state_backup") || "null"); if (b && typeof b === "object") state = { ...structuredClone(defaultState), ...b }; } catch (_) {}
 
+    const _dayHashCache128 = new Map();
+
+    function getLogDayKey128(l) {
+      if (l && l.date && /^\d{4}-\d{2}-\d{2}$/.test(String(l.date))) return String(l.date);
+      const ts = Number(l && l.ts) || Date.now();
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Istanbul",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).format(new Date(ts));
+    }
+
     async function pushToSupabase() {
       lastLocalMutationAt = Date.now();
       try { localStorage.setItem("yusuf_state_backup", JSON.stringify(state)); } catch (_) {}
       if (!dbCfg.url || !dbCfg.key) return;
       const base = dbCfg.url.replace(/\/+$/, "");
-      const rowId = encodeURIComponent(dbCfg.rowId || "yusuf-erkam");
+      const rawRowId = dbCfg.rowId || "yusuf-erkam";
+
+      const byDay = {};
+      const allLogs = Array.isArray(state.logs) ? state.logs : [];
+      for (const l of allLogs) {
+        const dk = getLogDayKey128(l);
+        if (!byDay[dk]) byDay[dk] = [];
+        byDay[dk].push(l);
+      }
+
+      const nowIso = new Date().toISOString();
+      const metaPayload = { ...state, logs: [], dailyPartitioned: true };
+      const rowsToUpsert = [{ id: rawRowId, payload: metaPayload, updated_at: nowIso }];
+
+      const allKnownDays = new Set([...Object.keys(byDay), ..._dayHashCache128.keys()]);
+      const nextHashes = [];
+      for (const dk of allKnownDays) {
+        const dayLogs = byDay[dk] || [];
+        const h = JSON.stringify(dayLogs);
+        if (_dayHashCache128.get(dk) !== h) {
+          rowsToUpsert.push({
+            id: `${rawRowId}:${dk}`,
+            payload: { date: dk, logs: dayLogs },
+            updated_at: nowIso
+          });
+          nextHashes.push([dk, h]);
+        }
+      }
+
       try {
         const res = await fetch(`${base}/rest/v1/yusuf_state?on_conflict=id`, {
           method: "POST",
@@ -712,15 +753,16 @@
             "Content-Type": "application/json",
             "apikey": dbCfg.key,
             "Authorization": `Bearer ${dbCfg.key}`,
-            "Prefer": "resolution=merge-duplicates,return=minimal"
+            "Prefer": "resolution=merge-duplicates"
           },
-          body: JSON.stringify([{
-            id: decodeURIComponent(rowId),
-            payload: state,
-            updated_at: new Date().toISOString()
-          }])
+          body: JSON.stringify(rowsToUpsert)
         });
-        syncStatusText = res.ok ? "Supabase bağlı" : "DB hata";
+        if (res.ok) {
+          for (const [dk, h] of nextHashes) _dayHashCache128.set(dk, h);
+          syncStatusText = "Supabase bağlı";
+        } else {
+          syncStatusText = "DB hata";
+        }
       } catch {
         syncStatusText = "Çevrimdışı (yerel)";
       }
@@ -733,9 +775,10 @@
       if (!dbCfg.url || !dbCfg.key) return;
       const pullStartedAt = Date.now();
       const base = dbCfg.url.replace(/\/+$/, "");
-      const rowId = encodeURIComponent(dbCfg.rowId || "yusuf-erkam");
+      const rawRowId = dbCfg.rowId || "yusuf-erkam";
+      const orFilter = encodeURIComponent(`(id.eq.${rawRowId},id.like.${rawRowId}:*)`);
       try {
-        const res = await fetch(`${base}/rest/v1/yusuf_state?id=eq.${rowId}&select=payload,updated_at`, {
+        const res = await fetch(`${base}/rest/v1/yusuf_state?or=${orFilter}&select=id,payload,updated_at`, {
           headers: {
             "apikey": dbCfg.key,
             "Authorization": `Bearer ${dbCfg.key}`
@@ -747,21 +790,38 @@
           await pushToSupabase();
           return;
         }
-        if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
-          const remote = rows[0].payload;
-          const mergedLogs = mergeLogsById(state.logs, remote.logs);
+        if (Array.isArray(rows) && rows.length > 0) {
+          const mainRow = rows.find(r => r.id === rawRowId);
+          const dayRows = rows.filter(r => r.id && r.id.startsWith(rawRowId + ":"));
+
+          let remoteLogs = [];
+          if (dayRows.length > 0) {
+            for (const dr of dayRows) {
+              const dk = dr.id.slice(rawRowId.length + 1);
+              const dLogs = Array.isArray(dr.payload?.logs) ? dr.payload.logs : [];
+              _dayHashCache128.set(dk, JSON.stringify(dLogs));
+              remoteLogs.push(...dLogs);
+            }
+          } else if (mainRow && Array.isArray(mainRow.payload?.logs)) {
+            remoteLogs = mainRow.payload.logs;
+          }
+
+          const remoteMeta = (mainRow && mainRow.payload) ? mainRow.payload : {};
+          const mergedLogs = mergeLogsById(state.logs, remoteLogs);
           state = {
-            ...defaultState,
-            ...remote,
-            logs: mergedLogs,
-            exerciseChecks: { ...(remote.exerciseChecks || {}), ...(state.exerciseChecks || {}) }
+            ...structuredClone(defaultState),
+            ...remoteMeta,
+            ...state,
+            logs: mergedLogs
           };
           try { localStorage.setItem("yusuf_state_backup", JSON.stringify(state)); } catch (_) {}
-          syncStatusText = "Supabase güncel";
+          if (window.YusufCore && typeof window.YusufCore.saveState === "function") {
+            window.YusufCore.saveState(state);
+          }
+          syncStatusText = "Supabase bağlı";
           renderAll();
-    renderCircularTimeline();
-    renderLivePulseCard();
-    renderCircularTimeline();
+          if (typeof renderLivePulseCard === "function") renderLivePulseCard();
+          if (typeof renderCircularTimeline === "function") renderCircularTimeline();
         } else {
           syncStatusText = "Supabase bağlı";
           await pushToSupabase();
