@@ -258,7 +258,7 @@
 
   // Bulut birlestirmesinde alan bazinda "en son degistiren kazanir" icin gruplar
   const FIELD_GROUPS = {
-    sleepTimer: ["activeSleepStart"],
+    sleepTimer: ["activeSleepStart", "activeSleepKind"],
     feedTimer: ["activeFeedSession", "activeFeedStart", "activeFeedSide", "lastSide"],
     tummyTimer: ["activeTummyStart"],
     growth: ["growth"],
@@ -684,81 +684,148 @@
     if (onStatus) listeners.status.push(onStatus);
   }
 
-  // Verilen zaman araliginin ilgili gune dusen dakikasi
-  function overlapMinutes(startTs, endTs, dateKey) {
-    const dayStart = tsFromClock(dateKey, "00:00");
-    return Math.max(0, Math.floor((Math.min(endTs, dayStart + DAY_MS) - Math.max(startTs, dayStart)) / 60000));
+  // =========================================================================
+  // GUN SINIRI (v129): gun, aksam uykusuyla baslar ve ertesi aksam uykusuna kadar surer.
+  // Adini sabahindan alir: 15'ini 16'sina baglayan gece "16"dir. Kayitlarin tarihi degismez,
+  // yalnizca hangi gune sayildiklari degisir. D vitamini takvim gunune gore kalir.
+  // =========================================================================
+  const HOUR_MS = 3600000;
+  let dayCache = null;
+
+  function logStartTs(l) {
+    return tsFromClock(l.date || l.dateKey, l.time) || Number(l.ts) || 0;
   }
 
-  // Gece yarisini asan uykular dahil belirli bir gune dusen gercek ozeti hesaplar
-  function computeDaySummary(targetDateKey) {
-    const dk = targetDateKey || getTrDateKey();
-    const prevDk = shiftDateKey(dk, -1);
-    const todayDk = getTrDateKey();
-    const nowTs = Date.now();
+  function getDayCache() {
     const logs = currentState.logs || [];
-
-    let sleepTotalMin = 0;
-    let nightSleepMin = 0;
-    let napSleepMin = 0;
-    let feedsCount = 0;
-    let nursingMin = 0;
-    let bottleMl = 0;
-    let wetDiapers = 0;
-    let poopCount = 0;
-    let tummyMin = 0;
-
-    logs.forEach(l => {
-      const logDate = l.date || l.dateKey;
-      const dur = Number(l.durationMin || 0);
-
-      if (l.type === "sleep") {
-        const stMin = parseClockToMin(l.time);
-        if (logDate === dk) {
-          if (stMin !== null && dur > 0 && stMin + dur > 1440) {
-            // Gece yarisini asan uykunun sadece bugune dusen kismi
-            const todayPortion = 1440 - stMin;
-            sleepTotalMin += todayPortion;
-            nightSleepMin += todayPortion;
-          } else {
-            sleepTotalMin += dur;
-            if (stMin !== null && (stMin >= 1200 || stMin < 420)) nightSleepMin += dur;
-            else napSleepMin += dur;
-          }
-        } else if (logDate === prevDk && stMin !== null && dur > 0 && stMin + dur > 1440) {
-          // Dun gece baslayip bugune sarkan uyku suresi
-          const spilloverMin = Math.min(dur, (stMin + dur) - 1440);
-          sleepTotalMin += spilloverMin;
-          nightSleepMin += spilloverMin;
-        }
-      }
-
-      if (logDate === dk) {
-        if (l.type === "feeding") {
-          feedsCount += 1;
-          if (l.feedKind === "bottle") bottleMl += Number(l.ml || 0);
-          else nursingMin += dur;
-        } else if (l.type === "diaper") {
-          wetDiapers += Number(l.wet !== undefined ? l.wet : 1);
-          if (l.dirty) poopCount += 1;
-        } else if (l.type === "tummy") {
-          tummyMin += dur;
-        }
-      }
+    const active = Number(currentState.activeSleepStart) || 0;
+    const now = Date.now();
+    const minute = Math.floor(now / 60000);
+    const c = dayCache;
+    if (c && c.logs === logs && c.len === logs.length && c.active === active && c.kind === (currentState.activeSleepKind || null) && c.minute === minute) return c;
+    const sleeps = logs.filter(l => l.type === "sleep").map(l => {
+      const start = logStartTs(l);
+      return { start, end: start + Number(l.durationMin || 0) * 60000, kind: l.sleepKind, wake: l.wake };
     });
+    const activeKind = currentState.activeSleepKind || null;
+    if (active) sleeps.push({ start: active, end: Math.max(active, now), kind: activeKind });
+    sleeps.sort((a, b) => a.start - b.start);
+    dayCache = { logs, len: logs.length, active, kind: activeKind, minute, now, sleeps, starts: new Map() };
+    return dayCache;
+  }
 
-    // Devam eden uykunun yalnizca bu gune dusen kismini ekle
+  // source: "sleep" = aksam uykusu bulundu, "open" = henuz uyumadi, "default" = kayit yok, 20:00 sayilir
+  function getDayStart(dk) {
+    const c = getDayCache();
+    if (c.starts.has(dk)) return c.starts.get(dk);
+    const eve = shiftDateKey(dk, -1);
+    const eight = tsFromClock(eve, "20:00");
+    const until = tsFromClock(dk, "03:00");
+    let found = null;
+    for (let i = 0; i < c.sleeps.length && !found; i++) {
+      const start = c.sleeps[i].start;
+      if (start < eight - 3 * HOUR_MS || start >= until) continue;
+      // Bir saatten kisa uyanmalar ayni uykunun devamidir
+      let end = c.sleeps[i].end, j = i + 1;
+      while (j < c.sleeps.length && c.sleeps[j].start - end < HOUR_MS) end = Math.max(end, c.sleeps[j++].end);
+      const awakeAfter = (j < c.sleeps.length ? c.sleeps[j].start : c.now) - end;
+      const long = end - start >= 3 * HOUR_MS;
+      // Once verilen cevap gecerlidir; "kestirme" denip uzun suren uyku yine gecedir
+      const kind = c.sleeps[i].kind;
+      const isNight = kind === "night" ? true : kind === "nap" ? long : start >= eight
+        ? !(end - start < 1.5 * HOUR_MS && awakeAfter >= HOUR_MS) // kisa surup uzun uyanikliksa sekerleme
+        : long;                                                   // 20:00'den once: ancak uzun surerse gece
+      if (isNight) found = { ts: start, source: "sleep" };
+    }
+    if (!found) found = c.now < until ? { ts: until, source: "open" } : { ts: eight, source: "default" };
+    c.starts.set(dk, found);
+    return found;
+  }
+
+  function dayKeyOfTs(ts) {
+    const dk = getTrDateKey(ts);
+    const next = shiftDateKey(dk, 1);
+    if (ts >= getDayStart(next).ts) return next;
+    return ts < getDayStart(dk).ts ? shiftDateKey(dk, -1) : dk;
+  }
+
+  // Aksam 19-20 arasi baslayan uyku ve sabah 07-08 arasi uyanma icin sorulacak soru
+  function getSleepQuestion() {
+    const now = Date.now();
+    const hour = ts => Number(getTrTimeStr(ts).slice(0, 2));
+    const active = Number(currentState.activeSleepStart) || 0;
+    if (active) {
+      const ask = !currentState.activeSleepKind && hour(active) === 19 && now - active < 3 * HOUR_MS;
+      return ask ? { type: "evening" } : null;
+    }
+    const last = getLatestCompletedSleep();
+    if (!last || last.log.wake || hour(last.endTs) !== 7 || now - last.endTs > 2 * HOUR_MS) return null;
+    const start = logStartTs(last.log);
+    return isNightSleep(start, Number(last.log.durationMin || 0), last.log.sleepKind, getTrDateKey(last.endTs))
+      ? { type: "morning", logId: last.log.id } : null;
+  }
+
+  async function setSleepWake(id, wake) {
+    return mutate(st => {
+      const log = st.logs.find(l => String(l.id) === String(id));
+      if (log) { log.wake = wake || undefined; log.updatedAt = Date.now(); }
+      dayCache = null;
+    });
+  }
+
+  // Su an icinde bulunulan gun
+  function getDayKey() {
+    return dayKeyOfTs(Date.now());
+  }
+
+  // Bir kaydin hangi gune sayildigi
+  function getLogDayKey(l) {
+    return l.type === "vitamin" ? (l.date || l.dateKey) : dayKeyOfTs(logStartTs(l));
+  }
+
+  function getDayRange(dk) {
+    const start = getDayStart(dk), end = getDayStart(shiftDateKey(dk, 1));
+    return { startTs: start.ts, endTs: end.source === "open" ? null : end.ts, source: start.source };
+  }
+
+  function overlapMinutes(startTs, endTs, dk) {
+    const r = getDayRange(dk);
+    return Math.max(0, Math.round((Math.min(endTs, r.endTs || Infinity) - Math.max(startTs, r.startTs)) / 60000));
+  }
+
+  // Sabahin baslangici: "gune basladi" denen uyanis, yoksa 07:00.
+  // "Tekrar uyuyacak" denirse sonraki iki saatte baslayan uyku da geceye sayilir.
+  function getNightEnd(dk) {
+    let end = tsFromClock(dk, "07:00");
+    const from = tsFromClock(dk, "04:00"), to = tsFromClock(dk, "12:00");
+    getDayCache().sleeps.filter(s => s.wake && s.end >= from && s.end < to).forEach(s => {
+      end = s.wake === "day" ? s.end : Math.max(end, s.end + 2 * HOUR_MS);
+    });
+    return end;
+  }
+
+  function isNightSleep(startTs, durationMin, kind, dk) {
+    if (kind === "night") return true;
+    if (kind === "nap" && durationMin < 180) return false;
+    return startTs < getNightEnd(dk);
+  }
+
+  // Tamamlanmis kayitlara devam eden sayaclari ekler
+  function computeDaySummary(targetDateKey) {
+    const dk = targetDateKey || getDayKey();
+    const nowTs = Date.now();
+    const m = computeCompletedDayMetrics(dk);
+    let { sleepTotalMin, nightSleepMin, napSleepMin, nursingMin, tummyMin } = m;
+
     if (currentState.activeSleepStart) {
       const activeStart = Number(currentState.activeSleepStart);
       const liveSleepMin = overlapMinutes(activeStart, nowTs, dk);
-      const startMin = parseClockToMin(getTrTimeStr(activeStart));
       sleepTotalMin += liveSleepMin;
-      if (startMin >= 1200 || startMin < 420) nightSleepMin += liveSleepMin;
+      if (isNightSleep(activeStart, (nowTs - activeStart) / 60000, currentState.activeSleepKind, dk)) nightSleepMin += liveSleepMin;
       else napSleepMin += liveSleepMin;
     }
 
-    // Devam eden diger islemleri bugunun ozetine canli ekle
-    if (dk === todayDk) {
+    if (dk === getDayKey()) {
       if (currentState.activeFeedSession || currentState.activeFeedStart) {
         const sess = currentState.activeFeedSession;
         const activeSegSec = (sess && !sess.paused && sess.segmentStart)
@@ -776,16 +843,13 @@
 
     const manual = (currentState.dailySummaries && currentState.dailySummaries[dk]) || {};
     return {
+      ...m,
       sleepTotalMin,
       nightSleepMin,
       napSleepMin,
-      feedsCount,
       nursingMin,
-      bottleMl,
-      wetDiapers,
-      poopCount,
-      poopNote: poopCount > 0 ? `${poopCount} kaka` : "",
       tummyMin,
+      poopNote: m.poopCount > 0 ? `${m.poopCount} kaka` : "",
       note: manual.note || ""
     };
   }
@@ -894,7 +958,6 @@
   // =========================================================================
 
   function computeCompletedDayMetrics(dk) {
-    const prevDk = shiftDateKey(dk, -1);
     const delSet = new Set((currentState.deletedIds || []).map(String));
     const logs = (currentState.logs || []).filter(l => l && !delSet.has(String(l.id)));
 
@@ -914,32 +977,21 @@
     let vitaminDone = false;
 
     logs.forEach(l => {
-      const logDate = l.date || l.dateKey;
       const dur = Math.max(0, Number(l.durationMin || 0));
 
       if (l.type === "sleep") {
-        const stMin = parseClockToMin(l.time);
-        if (logDate === dk) {
-          hasAnyRecord = true;
-          sleepCount += 1;
-          if (stMin !== null && dur > 0 && stMin + dur > 1440) {
-            const todayPortion = 1440 - stMin;
-            sleepTotalMin += todayPortion;
-            nightSleepMin += todayPortion;
-          } else {
-            sleepTotalMin += dur;
-            if (stMin !== null && (stMin >= 1200 || stMin < 420)) nightSleepMin += dur;
-            else napSleepMin += dur;
-          }
-        } else if (logDate === prevDk && stMin !== null && dur > 0 && stMin + dur > 1440) {
-          hasAnyRecord = true;
-          const spilloverMin = Math.min(dur, (stMin + dur) - 1440);
-          sleepTotalMin += spilloverMin;
-          nightSleepMin += spilloverMin;
-        }
+        const startTs = logStartTs(l);
+        const mins = overlapMinutes(startTs, startTs + dur * 60000, dk);
+        const startsHere = getLogDayKey(l) === dk;
+        if (startsHere || mins > 0) hasAnyRecord = true;
+        if (startsHere) sleepCount += 1;
+        sleepTotalMin += mins;
+        if (isNightSleep(startTs, dur, l.sleepKind, dk)) nightSleepMin += mins;
+        else napSleepMin += mins;
+        return;
       }
 
-      if (logDate === dk) {
+      if (getLogDayKey(l) === dk) {
         hasAnyRecord = true;
         if (l.type === "feeding") {
           feedsCount += 1;
@@ -983,13 +1035,20 @@
   }
 
   function getWindowDays(refDateKey, count, offsetBack) {
-    const endKey = shiftDateKey(refDateKey || getTrDateKey(), -(offsetBack || 0));
+    const endKey = shiftDateKey(refDateKey || getDayKey(), -(offsetBack || 0));
     const days = [];
     for (let i = count - 1; i >= 0; i--) {
       const dk = shiftDateKey(endKey, -i);
       days.push(computeCompletedDayMetrics(dk));
     }
     return days;
+  }
+
+  // Devam eden gun ortalamayi dusurmesin; baska kayitli gun yoksa yine de kullanilir
+  function finishedDays(days) {
+    const current = getDayKey();
+    const done = days.filter(d => d.dateKey !== current);
+    return done.length ? done : days;
   }
 
   function avgOf(arr, selector) {
@@ -999,16 +1058,16 @@
   }
 
   function getWeeklySummary(refDateKey) {
-    const today = refDateKey || getTrDateKey();
+    const today = refDateKey || getDayKey();
     const days = getWindowDays(today, 7, 0);
     const recordedDaysList = days.filter(d => d.hasData);
     const recordedDays = recordedDaysList.length;
     const missingDays = 7 - recordedDays;
 
-    const sleepDays = recordedDaysList.filter(d => d.sleepTotalMin > 0);
-    const feedDays = recordedDaysList.filter(d => d.feedsCount > 0);
-    const diaperDays = recordedDaysList.filter(d => d.wetDiapers > 0 || d.poopCount > 0);
-    const tummyDays = recordedDaysList.filter(d => d.tummyMin > 0);
+    const sleepDays = finishedDays(recordedDaysList.filter(d => d.sleepTotalMin > 0));
+    const feedDays = finishedDays(recordedDaysList.filter(d => d.feedsCount > 0));
+    const diaperDays = finishedDays(recordedDaysList.filter(d => d.wetDiapers > 0 || d.poopCount > 0));
+    const tummyDays = finishedDays(recordedDaysList.filter(d => d.tummyMin > 0));
 
     // Gunler arasi uyku degisimi (kayitli son iki gun arasinda)
     let sleepDayDeltaMin = null;
@@ -1054,7 +1113,7 @@
       },
       feeding: {
         activeDays: feedDays.length,
-        totalCount: feedDays.reduce((a, b) => a + b.feedsCount, 0),
+        totalCount: recordedDaysList.reduce((a, b) => a + b.feedsCount, 0),
         totalNursingMin: feedDays.reduce((a, b) => a + b.nursingMin, 0),
         totalLeftMin,
         totalRightMin,
@@ -1069,14 +1128,14 @@
         avgDailyWet: diaperDays.length ? avgOf(diaperDays, d => d.wetDiapers) : null,
         avgDailyPoop: diaperDays.length ? avgOf(diaperDays, d => d.poopCount) : null,
         tummyActiveDays: tummyDays.length,
-        totalTummyMin: tummyDays.reduce((a, b) => a + b.tummyMin, 0),
+        totalTummyMin: recordedDaysList.reduce((a, b) => a + b.tummyMin, 0),
         avgDailyTummyMin: tummyDays.length ? Math.round(avgOf(tummyDays, d => d.tummyMin)) : null
       }
     };
   }
 
   function getSleepAnalysis(refDateKey) {
-    const today = refDateKey || getTrDateKey();
+    const today = refDateKey || getDayKey();
     const startWindow = shiftDateKey(today, -6);
     const delSet = new Set((currentState.deletedIds || []).map(String));
 
@@ -1091,10 +1150,11 @@
         const endClock = (l.endTime && /^\d{1,2}:\d{2}/.test(l.endTime))
           ? l.endTime.slice(0, 5)
           : (stMin !== null && dur > 0 ? formatMinToClock(stMin + dur) : getTrTimeStr(endTs));
-        const isNight = stMin !== null ? (stMin >= 1200 || stMin < 420) : false;
-        return { id: l.id, date, startTime: l.time, endTime: endClock, durationMin: dur, startTs, endTs, isNight };
+        const day = getLogDayKey(l);
+        const isNight = isNightSleep(startTs, dur, l.sleepKind, day);
+        return { id: l.id, day, date, startTime: l.time, endTime: endClock, durationMin: dur, startTs, endTs, isNight };
       })
-      .filter(s => s.date >= startWindow && s.date <= today)
+      .filter(s => s.day >= startWindow && s.day <= today)
       .sort((a, b) => a.startTs - b.startTs);
 
     if (!weekSleeps.length) {
@@ -1126,13 +1186,16 @@
     const nights = weekSleeps.filter(s => s.isNight);
     const validDurs = weekSleeps.filter(s => s.durationMin > 0);
 
-    const nightStarts = nights.map(n => {
-      const m = parseClockToMin(n.startTime);
-      if (m === null) return null;
+    // Yatis: gunun baslangici. Uyanis: o gecenin son uykusunun bitisi.
+    const nightDays = Array.from(new Set(nights.map(n => n.day)));
+    const nightStarts = nightDays.map(getDayStart).filter(s => s.source === "sleep").map(s => {
+      const m = parseClockToMin(getTrTimeStr(s.ts));
       return m < 720 ? m + 1440 : m;
-    }).filter(v => v !== null);
-
-    const morningWakes = nights.map(n => parseClockToMin(n.endTime)).filter(m => m !== null && m >= 300 && m <= 660);
+    });
+    const morningWakes = nightDays
+      .map(day => Math.max(...nights.filter(n => n.day === day).map(n => n.endTs)))
+      .map(ts => parseClockToMin(getTrTimeStr(ts)))
+      .filter(m => m >= 240 && m <= 660);
 
     return {
       hasEnoughData: validDurs.length >= 1,
@@ -1150,7 +1213,7 @@
   }
 
   function getFeedingAnalysis(refDateKey) {
-    const today = refDateKey || getTrDateKey();
+    const today = refDateKey || getDayKey();
     const startWindow = shiftDateKey(today, -6);
     const delSet = new Set((currentState.deletedIds || []).map(String));
 
@@ -1166,9 +1229,9 @@
           if ((l.title || "").includes("Sol")) lMin = dur;
           else if ((l.title || "").includes("Sağ")) rMin = dur;
         }
-        return { id: l.id, date, time: l.time, ts, durationMin: dur, leftMin: lMin, rightMin: rMin };
+        return { id: l.id, day: getLogDayKey(l), time: l.time, ts, durationMin: dur, leftMin: lMin, rightMin: rMin };
       })
-      .filter(f => f.date >= startWindow && f.date <= today)
+      .filter(f => f.day >= startWindow && f.day <= today)
       .sort((a, b) => a.ts - b.ts);
 
     if (!weekFeeds.length) {
@@ -1186,7 +1249,7 @@
 
     const intervals = [];
     for (let i = 1; i < weekFeeds.length; i++) {
-      if (weekFeeds[i].date === weekFeeds[i - 1].date) {
+      if (weekFeeds[i].day === weekFeeds[i - 1].day) {
         const diff = Math.round((weekFeeds[i].ts - weekFeeds[i - 1].ts) / 60000);
         if (diff >= 20 && diff <= 480) intervals.push(diff);
       }
@@ -1210,7 +1273,7 @@
   }
 
   function getTrendAnalysis(refDateKey) {
-    const today = refDateKey || getTrDateKey();
+    const today = refDateKey || getDayKey();
     const currWeek = getWeeklySummary(today);
     const prevDays = getWindowDays(today, 7, 7);
     const prevRecorded = prevDays.filter(d => d.hasData);
@@ -1251,7 +1314,7 @@
   }
 
   function getDailyInsights(refDateKey) {
-    const today = refDateKey || getTrDateKey();
+    const today = refDateKey || getDayKey();
     const todayMetrics = computeCompletedDayMetrics(today);
     const weekly = getWeeklySummary(today);
     const latestSleep = getLatestCompletedSleep();
@@ -1271,7 +1334,9 @@
       const durTxt = h > 0 ? `${h} sa ${m} dk` : `${m} dk`;
       if (weekly.sleep.avgDailyMin !== null && weekly.sleep.activeDays >= 2) {
         const diff = todayMetrics.sleepTotalMin - weekly.sleep.avgDailyMin;
-        if (Math.abs(diff) >= 20) {
+        if (diff < 0 && today === getDayKey()) {
+          insights.push(`Bugün şu ana kadar ${durTxt} uyku kaydedildi (günlük ortalama ${fmtHoursMins(weekly.sleep.avgDailyMin)}).`);
+        } else if (Math.abs(diff) >= 20) {
           insights.push(`Bugünkü tamamlanmış uyku toplamı (${durTxt}), kayıt girilen son ${weekly.sleep.activeDays} günün ortalamasının ${Math.abs(diff)} dk ${diff > 0 ? "üzerinde" : "altında"} seyrediyor.`);
         } else {
           insights.push(`Bugünkü tamamlanmış uyku toplamı (${durTxt}), son ${weekly.sleep.activeDays} günlük ortalamaya yakın seyrediyor.`);
@@ -1332,7 +1397,7 @@
   }
 
   function getDailyAssistant(refDateKey) {
-    const today = refDateKey || getTrDateKey();
+    const today = refDateKey || getDayKey();
     const nowTs = Date.now();
     const delSet = new Set((currentState.deletedIds || []).map(String));
     const logs = (currentState.logs || []).filter(l => l && !delSet.has(String(l.id)));
@@ -1344,7 +1409,7 @@
     const latestSleep = getLatestCompletedSleep();
 
     const todayFeeds = logs
-      .filter(l => l.type === "feeding" && (l.date || l.dateKey) === today)
+      .filter(l => l.type === "feeding" && getLogDayKey(l) === today)
       .sort((a, b) => Number(b.endTs || b.ts || 0) - Number(a.endTs || a.ts || 0));
 
     const allCompletedFeeds = logs
@@ -1376,12 +1441,14 @@
     } else if (latestSleep && latestSleep.endTs) {
       const elapsedMin = Math.max(0, Math.floor((nowTs - latestSleep.endTs) / 60000));
       const endDate = getTrDateKey(latestSleep.endTs);
-      const dayPrefix = endDate === today ? `Bugün ${latestSleep.endClock}` : `${endDate} ${latestSleep.endClock}`;
+      const dayPrefix = endDate === getTrDateKey() ? `Bugün ${latestSleep.endClock}` : `${endDate} ${latestSleep.endClock}`;
       let detailSentence = `Son uyku kaydından (${dayPrefix}) sonra ${elapsedMin} dakika (${fmtHoursMins(elapsedMin)}) geçti.`;
 
       if (todayMetrics.sleepTotalMin > 0 && weekly.sleep.avgDailyMin !== null && weekly.sleep.activeDays >= 2) {
         const diff = todayMetrics.sleepTotalMin - weekly.sleep.avgDailyMin;
-        if (Math.abs(diff) >= 25) {
+        if (diff < 0 && today === getDayKey()) {
+          detailSentence += ` Bugün şu ana kadar ${fmtHoursMins(todayMetrics.sleepTotalMin)} uyku kaydedildi; günlük ortalama ${fmtHoursMins(weekly.sleep.avgDailyMin)}.`;
+        } else if (Math.abs(diff) >= 25) {
           detailSentence += ` Bugünkü toplam ${fmtHoursMins(todayMetrics.sleepTotalMin)} uyku, son ${weekly.sleep.activeDays} kayıtlı gün ortalamasının ${diff > 0 ? "üzerinde" : "altında"} yer alıyor.`;
         } else {
           detailSentence += ` Bugünkü toplam uyku (${fmtHoursMins(todayMetrics.sleepTotalMin)}) son ${weekly.sleep.activeDays} günlük ortalamaya yakın seyrediyor.`;
@@ -1417,12 +1484,12 @@
       const fDate = lastFeed.date || lastFeed.dateKey || today;
       const elapsedMin = fEndTs > 0 ? Math.max(0, Math.floor((nowTs - fEndTs) / 60000)) : null;
 
-      let feedText = fDate === today
+      let feedText = elapsedMin !== null && elapsedMin < 1440
         ? `Son beslenme kaydı ${fClock} saatinde girildi${elapsedMin !== null ? ` (${fmtHoursMins(elapsedMin)} önce)` : ""}.`
         : `Bugün henüz beslenme kaydı girilmedi; en son kayıt ${fDate} ${fClock} tarihinde görünüyor.`;
 
       if (feedAn.hasEnoughData && weekly.feeding.activeDays >= 2 && weekly.feeding.avgDailyCount !== null) {
-        if (todayFeeds.length > 0 && Math.abs(todayFeeds.length - weekly.feeding.avgDailyCount) >= 2) {
+        if (todayFeeds.length - weekly.feeding.avgDailyCount >= 2) {
           feedText += ` Bugünkü ${todayFeeds.length} öğün, son ${weekly.feeding.activeDays} günün ${weekly.feeding.avgDailyCount} öğünlük ortalamasından farklı seyrediyor.`;
         } else if (feedAn.avgIntervalMin) {
           feedText += ` Son 7 günde kayıtlı günlerde ortalama ${fmtHoursMins(feedAn.avgIntervalMin)} aralıkla beslenme kaydedilmiş.`;
@@ -1454,9 +1521,12 @@
 
     // 3. ONCELIK: GUNLUK BAKIM DEGERLENDIRMESI
     const missingCare = [];
-    if (todayMetrics.wetDiapers === 0 && todayMetrics.poopCount === 0) missingCare.push("bez değişimi");
-    if (todayMetrics.tummyMin === 0) missingCare.push("karın üstü aktivitesi");
-    if (!todayMetrics.vitaminDone) missingCare.push("D vitamini");
+    const morningPassed = nowTs >= tsFromClock(today, "09:00"); // gece boyunca eksik hatirlatma
+    if (morningPassed) {
+      if (todayMetrics.wetDiapers === 0 && todayMetrics.poopCount === 0) missingCare.push("bez değişimi");
+      if (todayMetrics.tummyMin === 0) missingCare.push("karın üstü aktivitesi");
+      if (!todayMetrics.vitaminDone) missingCare.push("D vitamini");
+    }
 
     const careParts = [];
     if (todayMetrics.wetDiapers > 0 || todayMetrics.poopCount > 0) {
@@ -1473,7 +1543,7 @@
       category: "care",
       icon: "🧷",
       title: "Günlük bakım özeti",
-      text: careParts.join(" "),
+      text: careParts.join(" ") || "Yeni gün akşam uykusuyla başladı. Kayıt girdikçe bakım özeti burada oluşur.",
       actionLabel: missingCare.includes("bez değişimi") ? "Bez kaydı ekle" : "Karın üstü ekle",
       actionTarget: missingCare.includes("bez değişimi") ? "diaper" : "tummy"
     });
@@ -1812,7 +1882,7 @@
   // =========================================================================
 
   function computeWindowStats(days, refDateKey) {
-    const endKey = refDateKey || getTrDateKey();
+    const endKey = refDateKey || getDayKey();
     const [y, m, d] = endKey.split("-").map(Number);
     const dailySeries = [];
     let sleepTotal = 0, sleepDays = 0;
@@ -1821,6 +1891,7 @@
     let tummyTotal = 0, tummyDays = 0;
     let activeDays = 0;
     let longestSleepDay = null;
+    const series = { sleep: [], feed: [] };
 
     for (let i = days - 1; i >= 0; i--) {
       const dt = new Date(Date.UTC(y, m - 1, d - i));
@@ -1830,6 +1901,7 @@
       if (met.sleepTotalMin > 0) {
         sleepTotal += met.sleepTotalMin;
         sleepDays += 1;
+        series.sleep.push({ dateKey: key, v: met.sleepTotalMin });
         if (!longestSleepDay || met.sleepTotalMin > longestSleepDay.minutes) {
           longestSleepDay = { date: key, minutes: met.sleepTotalMin };
         }
@@ -1837,6 +1909,7 @@
       if (met.feedsCount > 0) {
         feedTotal += met.feedsCount;
         feedDays += 1;
+        series.feed.push({ dateKey: key, v: met.feedsCount });
       }
       if (met.wetDiapers > 0 || met.poopCount > 0) {
         wetTotal += met.wetDiapers;
@@ -1865,13 +1938,13 @@
       sleep: {
         recordedDays: sleepDays,
         totalMin: sleepTotal,
-        avgDailyMin: sleepDays > 0 ? Math.round(sleepTotal / sleepDays) : null,
+        avgDailyMin: sleepDays > 0 ? Math.round(avgOf(finishedDays(series.sleep), x => x.v)) : null,
         longestSleepDay
       },
       feeding: {
         recordedDays: feedDays,
         totalCount: feedTotal,
-        avgDailyCount: feedDays > 0 ? Number((feedTotal / feedDays).toFixed(1)) : null
+        avgDailyCount: avgOf(finishedDays(series.feed), x => x.v)
       },
       care: {
         diaperRecordedDays: diaperDays,
@@ -1891,10 +1964,10 @@
   }
 
   function buildAiContextPayload(refDateKey) {
-    const today = refDateKey || getTrDateKey();
+    const today = refDateKey || getDayKey();
     const ageInfo = typeof getAgeMonthsAndDays === "function"
-      ? getAgeMonthsAndDays(today)
-      : { hasBirthDate: true, label: calcAgeText(today), period: "4-6" };
+      ? getAgeMonthsAndDays(getTrDateKey())
+      : { hasBirthDate: true, label: calcAgeText(), period: "4-6" };
 
     const last7 = computeWindowStats(7, today);
     const prev7 = computeWindowStats(7, shiftDateKey(today, -7));
@@ -1911,6 +1984,7 @@
     // Yalnizca gerekli anonimlestirilmis/ozet veriler gonderilir (fotograflar ve ozel kimlik bilgileri haric)
     return {
       referenceDate: today,
+      dayDefinition: "Gün, akşam uykusuyla başlar ve ertesi akşam uykusuna kadar sürer; tarihi sabahının tarihidir. Son gün henüz tamamlanmamıştır.",
       babyAge: ageInfo.hasBirthDate ? ageInfo.label : "Doğum tarihi girilmedi",
       agePeriod: ageInfo.period || "bilinmiyor",
       windows: {
@@ -2040,6 +2114,13 @@
     hasUnsentChanges: () => dirty,
     getCloudUpdatedAt: () => cloudUpdatedMs,
     computeDaySummary,
+    getDayKey,
+    getSleepQuestion,
+    setSleepWake,
+    getLogDayKey,
+    getDayRange,
+    dayKeyOfTs,
+    shiftDateKey,
     getLatestCompletedSleep,
     getWeeklySummary,
     getSleepAnalysis,

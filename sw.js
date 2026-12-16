@@ -1,6 +1,6 @@
-const CACHE_NAME = "yusuf-takip-network-first-v128-4";
+const CACHE_NAME = "yusuf-takip-network-first-v129-0";
 
-const APP_FILES = ["./index.html", "./yusuf-core.js?v=128.4", "./yusuf-auth.js?v=128.4", "./manifest.json"];
+const APP_FILES = ["./index.html", "./yusuf-core.js?v=129.0", "./yusuf-auth.js?v=129.0", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -36,3 +36,21 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("message", e => { if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting(); });
+
+// Sunucudan gelen bildirim (uygulama kapaliyken de calisir).
+// iPhone, gosterilmeyen bildirimden sonra izni iptal eder; bu yuzden icerik okunamasa da bir bildirim gosterilir.
+self.addEventListener("push", (event) => {
+  let msg = {};
+  try { msg = event.data.json(); } catch (_) {}
+  event.waitUntil(self.registration.showNotification(msg.title || "Yusuf Takip", {
+    body: msg.body || "Yeni bir hatırlatma var.",
+    icon: "icon-192.png",
+    tag: msg.tag || "yusuf"
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true })
+    .then((tabs) => tabs.length ? tabs[0].focus() : self.clients.openWindow("./index.html")));
+});

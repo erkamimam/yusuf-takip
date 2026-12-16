@@ -159,8 +159,8 @@
   </div>
 </div>
 
-<script src="yusuf-auth.js?v=128.4"></script>
-<script src="yusuf-core.js?v=128.4"></script>
+<script src="yusuf-auth.js?v=129.0"></script>
+<script src="yusuf-core.js?v=129.0"></script>
 <script>
     function escHtml(s) {
       return String(s == null ? "" : s)
@@ -172,7 +172,7 @@
     }
 
   const Core = window.YusufCore;
-  let selectedDate = Core.getTrDateKey();
+  let selectedDate = Core.getDayKey();
   let editingId = null;
 
   function formatMin(min) {
@@ -193,6 +193,16 @@
     return `${yy}-${mm}-${dd}`;
   }
 
+  // Secili gun onceki aksamdan basladigi icin girilen saatin takvim tarihini bulur
+  function calendarDateFor(time, type) {
+    if (type === "vitamin") return selectedDate;
+    const fits = [selectedDate, shiftDate(selectedDate, -1), shiftDate(selectedDate, 1)].filter(d => {
+      const ts = Date.parse(`${d}T${time}:00+03:00`);
+      return ts <= Date.now() + 60000 && Core.dayKeyOfTs(ts) === selectedDate;
+    });
+    return fits[0] || selectedDate;
+  }
+
   function setStatus(msg) {
     const el = document.getElementById("syncStatus");
     if (el) el.textContent = msg;
@@ -200,16 +210,16 @@
 
   function render() {
     const state = Core.getState();
-    const todayKey = Core.getTrDateKey();
+    const todayKey = Core.getDayKey();
     document.getElementById("datePicker").value = selectedDate;
     document.getElementById("newTime").value = Core.getTrTimeStr();
     document.getElementById("ageLine").textContent =
-      `21 Temmuz 2026 doğumlu · Bugün ${Core.calcAgeText(todayKey)} · Seçili gün: ${Core.calcAgeText(selectedDate)}`;
+      `21 Temmuz 2026 doğumlu · Bugün ${Core.calcAgeText()} · Seçili gün: ${Core.calcAgeText(selectedDate)}`;
 
     // Son 7 gun + kayit bulunan tum gunler
     const recent7 = [];
     for (let i = 6; i >= 0; i--) recent7.push(shiftDate(todayKey, -i));
-    const logDates = (state.logs || []).map(l => l.date || l.dateKey).filter(Boolean);
+    const logDates = (state.logs || []).map(Core.getLogDayKey).filter(Boolean);
     const summaryDates = Object.keys(state.dailySummaries || {});
     const allDates = Array.from(new Set([...recent7, ...summaryDates, ...logDates, selectedDate])).sort();
 
@@ -241,8 +251,8 @@
       tummy: "Karın Üstü", pump: "Süt Sağma", vitamin: "Bakım/D Vit.", note: "Not"
     };
     const dayLogs = (state.logs || [])
-      .filter(l => (l.date || l.dateKey) === selectedDate)
-      .sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+      .filter(l => Core.getLogDayKey(l) === selectedDate)
+      .sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0));
 
     document.getElementById("logsHeading").textContent = `Saat Bazlı Kayıtlar (${dayLogs.length})`;
     const logsEl = document.getElementById("logsList");
@@ -303,7 +313,9 @@
     const durationMin = Math.max(0, Math.min(1440, Number(document.getElementById(`editDur-${id}`).value || 0)));
     const detail = document.getElementById(`editDetail-${id}`).value.trim();
 
-    await Core.updateLog(id, { date: selectedDate, time, type, title, durationMin: durationMin || undefined, detail }, setStatus);
+    // Gun aksamdan basladigi icin kaydin kendi takvim tarihi korunur
+    const log = Core.getState().logs.find(l => String(l.id) === String(id));
+    await Core.updateLog(id, { date: (log && log.date) || selectedDate, time, type, title, durationMin: durationMin || undefined, detail }, setStatus);
 
     editingId = null;
     render();
@@ -336,11 +348,13 @@
     const typeDefaults = { sleep: "Uyku", feeding: "Beslenme", diaper: "Bez", tummy: "Karın Üstü", pump: "Süt Sağma", vitamin: "D Vitamini", note: "Not" };
     const finalTitle = title || typeDefaults[type] || "Kayıt";
 
+    const date = calendarDateFor(time, type);
+
     await Core.mutate(st => {
       st.logs.push({
         id: "log-" + Date.now(),
-        date: selectedDate,
-        dateKey: selectedDate,
+        date,
+        dateKey: date,
         time,
         type,
         title: finalTitle,
@@ -348,7 +362,7 @@
         wet: type === "diaper" && !/kaka/i.test(finalTitle + detail) ? 1 : 0,
         dirty: type === "diaper" && /kaka/i.test(finalTitle + detail),
         detail,
-        ts: Date.parse(`${selectedDate}T${time}:00+03:00`) || Date.now()
+        ts: Date.parse(`${date}T${time}:00+03:00`) || Date.now()
       });
     }, setStatus);
 
