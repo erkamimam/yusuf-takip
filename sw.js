@@ -1,6 +1,6 @@
-const CACHE_NAME = "yusuf-takip-network-first-v128-2";
+const CACHE_NAME = "yusuf-takip-network-first-v128-3";
 
-const APP_FILES = ["./index.html", "./yusuf-core.js?v=128", "./yusuf-auth.js?v=128", "./manifest.json"];
+const APP_FILES = ["./index.html", "./yusuf-core.js?v=128.3", "./yusuf-auth.js?v=128.3", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

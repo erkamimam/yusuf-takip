@@ -330,7 +330,6 @@
 
   let dirty = localStorage.getItem(DIRTY_KEY) === "1";
   let mutationSeq = 0;
-  let lastSeenRemoteMs = null;
   let cloudUpdatedMs = null;
   let runningSync = null;
   let rerunSync = false;
@@ -421,24 +420,43 @@
     return merged;
   }
 
-  const _dayHashCore = new Map();
+  // Buluttaki her satirin son gorulen surumu ve icerigi. Telefon saatleri karsilastirilmaz.
+  const MAX_SYNC_ATTEMPTS = 5;
+  const remoteRevs = new Map(); // satir id -> updated_at (sunucudan geldigi haliyle)
+  const remoteDays = new Map(); // gun -> o gunun kayitlari (canonical metin)
+  let remoteMeta = null;        // ana satirin icerigi (canonical metin)
+  let remoteDeletedIds = new Set();
+  let remoteSource = "";
+
+  function resetRemoteCache() {
+    remoteRevs.clear();
+    remoteDays.clear();
+    remoteMeta = null;
+    remoteDeletedIds = new Set();
+  }
+
+  // Anahtar sirasindan bagimsiz metin: Postgres jsonb alanlarin sirasini degistirir
+  function canonical(v) {
+    if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+    if (v && typeof v === "object") {
+      return `{${Object.keys(v).filter(k => v[k] !== undefined).sort()
+        .map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(",")}}`;
+    }
+    return JSON.stringify(v === undefined ? null : v);
+  }
+
+  function canonicalLogs(logs) {
+    return canonical([...logs].sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1)));
+  }
 
   function getLogDayKeyCore(l) {
     if (l && l.date && /^\d{4}-\d{2}-\d{2}$/.test(String(l.date))) return String(l.date);
-    const ts = Number(l && l.ts) || Date.now();
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Istanbul",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit"
-    }).format(new Date(ts));
+    return getTrDateKey(Number(l && l.ts) || Date.now());
   }
 
   async function fetchPartitionedRows(cfg, columns) {
-    const base = cfg.url.replace(/\/+$/, "");
-    const rowId = cfg.rowId || "yusuf-erkam";
-    const orFilter = encodeURIComponent(`(id.eq.${rowId},id.like.${rowId}:*)`);
-    const res = await fetch(`${base}/rest/v1/${cfg.table}?or=${orFilter}&select=${columns}`, {
+    const orFilter = encodeURIComponent(`(id.eq.${cfg.rowId},id.like.${cfg.rowId}:*)`);
+    const res = await fetch(`${cfg.url}/rest/v1/${cfg.table}?or=${orFilter}&select=${columns}`, {
       headers: { "apikey": cfg.key }
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -446,23 +464,113 @@
     return Array.isArray(rows) ? rows : [];
   }
 
-  function assemblePartitionedPayload(cfg, rows) {
-    const rowId = cfg.rowId || "yusuf-erkam";
-    const mainRow = rows.find(r => r && r.id === rowId);
-    const dayRows = rows.filter(r => r && typeof r.id === "string" && r.id.startsWith(rowId + ":"));
-    let logs = [];
-    if (dayRows.length > 0) {
-      for (const dr of dayRows) {
-        const dk = dr.id.slice(rowId.length + 1);
-        const dLogs = Array.isArray(dr.payload && dr.payload.logs) ? dr.payload.logs : [];
-        _dayHashCore.set(dk, JSON.stringify(dLogs));
-        logs.push(...dLogs);
+  function remoteChanged(heads) {
+    return heads.length !== remoteRevs.size || heads.some(r => remoteRevs.get(r.id) !== r.updated_at);
+  }
+
+  function updateCloudTime() {
+    cloudUpdatedMs = [...remoteRevs.values()].reduce((m, rev) => Math.max(m, Date.parse(rev) || 0), 0) || null;
+  }
+
+  // Satirlari tek duruma birlestirir ve bulutta ne oldugunu not eder
+  function readRemoteRows(cfg, rows) {
+    resetRemoteCache();
+    let meta = {};
+    const logs = [];
+    rows.forEach(r => {
+      const payload = (r.payload && typeof r.payload === "object") ? r.payload : {};
+      const rowLogs = Array.isArray(payload.logs) ? payload.logs : [];
+      remoteRevs.set(r.id, r.updated_at);
+      // Eski surumdeki telefonlar kayitlari hala ana satira yazar; onlar da birlestirilir
+      logs.push(...rowLogs);
+      if (r.id === cfg.rowId) {
+        meta = payload;
+        remoteMeta = canonical(payload);
+        remoteDeletedIds = new Set((payload.deletedIds || []).map(String));
+      } else {
+        remoteDays.set(r.id.slice(cfg.rowId.length + 1), canonicalLogs(rowLogs));
       }
-    } else if (mainRow && Array.isArray(mainRow.payload && mainRow.payload.logs)) {
-      logs = mainRow.payload.logs;
+    });
+    updateCloudTime();
+    return { ...meta, logs: mergeLogs(logs, [], meta.deletedIds) };
+  }
+
+  // Buluttan farkli olan satirlari hazirlar. Bu telefonda degisiklik olmasa bile bulutta
+  // eksik kalan kayit varsa (or. eski surum uzerine yazdiysa) yeniden gonderilir.
+  function collectChangedRows(cfg) {
+    const isNew = !remoteRevs.size;
+    if (!dirty && !isNew && !remoteDays.size) return []; // eski duzen: ilk degisiklikte bolunur
+
+    const items = [];
+    const meta = canonical({ ...currentState, logs: [], dailyPartitioned: true });
+    const missingDeletes = (currentState.deletedIds || []).some(id => !remoteDeletedIds.has(String(id)));
+    if ((dirty || isNew || missingDeletes) && meta !== remoteMeta) {
+      items.push({
+        id: cfg.rowId,
+        json: meta,
+        saved: () => { remoteMeta = meta; remoteDeletedIds = new Set(JSON.parse(meta).deletedIds || []); }
+      });
     }
-    const meta = (mainRow && mainRow.payload && typeof mainRow.payload === "object") ? mainRow.payload : {};
-    return { ...meta, logs };
+
+    const byDay = new Map([...remoteDays.keys()].map(dk => [dk, []]));
+    (currentState.logs || []).forEach(l => {
+      const dk = getLogDayKeyCore(l);
+      if (!byDay.has(dk)) byDay.set(dk, []);
+      byDay.get(dk).push(l);
+    });
+    byDay.forEach((logs, dk) => {
+      const json = canonicalLogs(logs);
+      if (remoteDays.get(dk) === json) return;
+      items.push({
+        id: `${cfg.rowId}:${dk}`,
+        json: `{"date":${JSON.stringify(dk)},"logs":${json}}`,
+        saved: () => remoteDays.set(dk, json)
+      });
+    });
+    return items;
+  }
+
+  async function writeRows(cfg, method, query, prefer, body) {
+    const res = await fetch(`${cfg.url}/rest/v1/${cfg.table}?${query}&select=id,updated_at`, {
+      method,
+      headers: { "Content-Type": "application/json", "apikey": cfg.key, "Prefer": prefer },
+      body
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows : [];
+  }
+
+  // Satir yalnizca son gordugumuz haliyle duruyorsa yazilir. Arada baska telefon yazdiysa
+  // false doner; cagiran once yeniligi alip birlestirir, sonra tekrar dener.
+  async function pushRows(cfg, items) {
+    const accept = (item, row) => { remoteRevs.set(item.id, row.updated_at); item.saved(); };
+
+    // Yeni gunler once eklenir; eski duzenden geciste kayitlar ana satirdan silinmeden yerine yazilmis olur
+    const inserts = items.filter(i => !remoteRevs.has(i.id));
+    if (inserts.length) {
+      const now = JSON.stringify(new Date().toISOString());
+      const rows = await writeRows(cfg, "POST", "on_conflict=id", "resolution=ignore-duplicates,return=representation",
+        `[${inserts.map(i => `{"id":${JSON.stringify(i.id)},"payload":${i.json},"updated_at":${now}}`).join(",")}]`);
+      inserts.forEach(i => {
+        const row = rows.find(r => r.id === i.id);
+        if (row) accept(i, row);
+      });
+      if (rows.length < inserts.length) return false;
+    }
+
+    // Ana satir (silinenler listesi) gunlerden once gider; silinen kayit baska telefondan geri gelmez
+    for (const item of items.filter(i => !inserts.includes(i))) {
+      const rev = remoteRevs.get(item.id);
+      const now = Date.now();
+      const stamp = new Date(now === Date.parse(rev) ? now + 1 : now).toISOString();
+      const rows = await writeRows(cfg, "PATCH",
+        `id=eq.${encodeURIComponent(item.id)}&updated_at=eq.${encodeURIComponent(rev)}`,
+        "return=representation", `{"payload":${item.json},"updated_at":${JSON.stringify(stamp)}}`);
+      if (!rows.length) return false;
+      accept(item, rows[0]);
+    }
+    return true;
   }
 
   async function syncOnce() {
@@ -470,79 +578,41 @@
     if (!cfg) { emitStatus("Yalnızca bu telefonda"); return false; }
     if (!navigator.onLine) { emitStatus(isViewOnly() ? "Çevrimdışı · Son görülen veri" : "Çevrimdışı · Yerelde korundu"); return false; }
 
+    const source = `${cfg.url}|${cfg.rowId}`;
+    if (source !== remoteSource) { resetRemoteCache(); remoteSource = source; }
+
     const auth = global.YusufAuth;
     const hasSession = Boolean(auth && auth.getSession && auth.getSession());
     try {
       // Oturum var ama anahtar yenilenemediyse kimliksiz istek gonderme
       if (hasSession && !(await auth.getValidToken())) throw new Error("token");
 
-      const heads = await fetchPartitionedRows(cfg, "id,updated_at");
-      const maxRemoteMs = heads.reduce((m, r) => Math.max(m, Date.parse(r.updated_at) || 0), 0);
-
-      if (!heads.length) {
-        if (!hasSession) { emitStatus("Giriş gerekli · Yerelde korundu"); return false; }
-        if (isViewOnly()) { emitStatus("Bulutta kayıt yok"); return false; }
-        if (!dirty && !(currentState.logs || []).length) { emitStatus("Supabase güncel", true); return true; }
-      } else if (lastSeenRemoteMs === null || maxRemoteMs !== lastSeenRemoteMs) {
-        const fullRows = await fetchPartitionedRows(cfg, "id,payload,updated_at");
-        if (fullRows.length > 0) {
-          const assembled = assemblePartitionedPayload(cfg, fullRows);
-          persistState(mergeRemote(assembled), false);
-          lastSeenRemoteMs = maxRemoteMs;
-          cloudUpdatedMs = maxRemoteMs;
-          emitChange();
-        }
-      }
-
-      if (!isViewOnly() && (dirty || !heads.length)) {
-        const seq = mutationSeq;
-        const updatedAt = new Date();
-        const nowIso = updatedAt.toISOString();
-        const base = cfg.url.replace(/\/+$/, "");
-        const rowId = cfg.rowId || "yusuf-erkam";
-
-        const byDay = {};
-        const allLogs = Array.isArray(currentState.logs) ? currentState.logs : [];
-        for (const l of allLogs) {
-          const dk = getLogDayKeyCore(l);
-          if (!byDay[dk]) byDay[dk] = [];
-          byDay[dk].push(l);
-        }
-
-        const metaPayload = { ...currentState, logs: [], dailyPartitioned: true };
-        const rowsToUpsert = [{ id: rowId, payload: metaPayload, updated_at: nowIso }];
-        const knownDays = new Set([...Object.keys(byDay), ..._dayHashCore.keys()]);
-        const nextHashes = [];
-
-        for (const dk of knownDays) {
-          const dayLogs = byDay[dk] || [];
-          const h = JSON.stringify(dayLogs);
-          if (_dayHashCore.get(dk) !== h || !heads.some(r => r.id === `${rowId}:${dk}`)) {
-            rowsToUpsert.push({
-              id: `${rowId}:${dk}`,
-              payload: { date: dk, logs: dayLogs },
-              updated_at: nowIso
-            });
-            nextHashes.push([dk, h]);
+      for (let attempt = 1; ; attempt++) {
+        const heads = await fetchPartitionedRows(cfg, "id,updated_at");
+        if (!heads.length) {
+          resetRemoteCache();
+          if (!hasSession) { emitStatus("Giriş gerekli · Yerelde korundu"); return false; }
+          if (isViewOnly()) { emitStatus("Bulutta kayıt yok"); return false; }
+          if (!dirty && !(currentState.logs || []).length) break;
+        } else if (remoteChanged(heads)) {
+          const rows = await fetchPartitionedRows(cfg, "id,payload,updated_at");
+          if (rows.length) {
+            persistState(mergeRemote(readRemoteRows(cfg, rows)), false);
+            emitChange();
           }
         }
+        if (isViewOnly()) break;
 
-        emitStatus("Eşitleniyor...");
-        const res = await fetch(`${base}/rest/v1/${cfg.table}?on_conflict=id`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": cfg.key,
-            "Prefer": "resolution=merge-duplicates,return=minimal"
-          },
-          body: JSON.stringify(rowsToUpsert)
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        for (const [dk, h] of nextHashes) _dayHashCore.set(dk, h);
-        lastSeenRemoteMs = updatedAt.getTime();
-        cloudUpdatedMs = lastSeenRemoteMs;
-        if (seq === mutationSeq) setDirty(false);
-        else rerunSync = true;
+        const seq = mutationSeq;
+        const items = collectChangedRows(cfg);
+        if (items.length) emitStatus("Eşitleniyor...");
+        if (!items.length || await pushRows(cfg, items)) {
+          updateCloudTime();
+          if (seq === mutationSeq) setDirty(false);
+          else rerunSync = true;
+          break;
+        }
+        if (attempt >= MAX_SYNC_ATTEMPTS) throw new Error("conflict");
       }
       emitStatus("Supabase güncel", true);
       return true;
@@ -603,7 +673,7 @@
     if (dirty) await sync();
     if (dirty) return { ok: false, error: "Bu telefonda buluta gönderilmemiş kayıt var. Önce internete bağlanıp eşitleyin." };
     localStorage.setItem(VIEW_ONLY_KEY, "1");
-    lastSeenRemoteMs = null;
+    resetRemoteCache();
     await sync();
     emitChange();
     return { ok: true };
