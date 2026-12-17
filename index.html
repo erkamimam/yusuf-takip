@@ -313,7 +313,7 @@
     color: #f3a69d;
   }
 </style>
-<script src="yusuf-auth.js?v=129.1"></script>
+<script src="yusuf-auth.js?v=129.2"></script>
 </head>
 <body>
 <div class="app">
@@ -459,7 +459,7 @@
     </div>
   </div>
 
-  <script src="yusuf-core.js?v=129.1"></script>
+  <script src="yusuf-core.js?v=129.2"></script>
   <script>
     const STORAGE_KEY = "yusuf_takip_v2";
     const DB_CFG_KEY = "yusuf_supabase_cfg_v1";
@@ -672,8 +672,8 @@
                 <input type="time" id="psEnd" value="${nowTimeStr()}" />
               </div>
             </div>
-            <p style="font-size:11.5px;color:var(--muted);margin:6px 0 8px;">Bitiş saati boş bırakılırsa aktif uyku olarak başlatılır.</p>
             <button type="button" class="btn-primary" style="background:var(--purple);" onclick="savePastSleep()">Uyku Kaydını Kaydet</button>
+            ${state.activeSleepStart ? "" : `<button type="button" class="btn-secondary" onclick="savePastSleep(true)">Hâlâ uyuyor: sayacı başlangıç saatinden başlat</button>`}
           </div>
         `;
       } else if (kind === "feeding") {
@@ -888,15 +888,11 @@
 
     function startSleep() { closeSheet(); quickAction46("sleepToggle"); }
     function stopSleep() { closeSheet(); quickAction46("sleepToggle"); }
-    function savePastSleep() {
+    function savePastSleep(stillAsleep) {
       const start = document.getElementById("psStart").value;
-      if (start && !document.getElementById("psEnd").value) {
-        window.withUndo46(() => {
-          state.activeSleepStart = window.YusufCore.resolvePastRange(start, start).startTs;
-          state.activeSleepKind = null;
-          saveState();
-        });
-        closeSheet();
+      if (start && (stillAsleep || !document.getElementById("psEnd").value)) {
+        if (state.activeSleepStart) { alert("Uyku sayacı zaten çalışıyor."); return; }
+        window.sleepAt130(window.YusufCore.resolvePastRange(start, start).endTs);
         return;
       }
       const r = readClockRange("psStart", "psEnd");
@@ -2251,6 +2247,12 @@
   .h130-pair small { display: block; font-size: 11.5px; font-weight: 600; color: var(--sage); }
   .h130-pair .next { border-color: var(--sage); }
   .h130-pair .due { border-color: var(--amber); }
+  .h130-pair .main { border-color: var(--lavender); }
+  .h130-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 4px; }
+  .h130-chips button {
+    min-height: 46px; border-radius: 13px; border: 1.5px solid var(--lavender); background: var(--lavender-bg); color: var(--text);
+    font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
   .h130-pair .due small { color: var(--text); }
   .h130-pair .on { background: #1f1c18; border-color: #1f1c18; color: #fff; }
   html.dark-theme .h130-pair .on { background: #f3eee6; border-color: #f3eee6; color: #131210; }
@@ -2600,6 +2602,72 @@
         state.activeSleepKind = null;
       }
 
+      // Uykuyu baslatir; startTs gecmis bir saat olabilir (baslatmayi unutunca)
+      function startSleepInternal(startTs, nowTs) {
+        if (state.activeFeedSession || state.activeFeedStart) {
+          const ok = confirm("Aktif emzirme sayacı çalışıyor. Emzirmeyi kaydedip uykuyu başlatmak ister misiniz?");
+          if (!ok) return false;
+          window.finishFeedSession();
+        }
+        if (state.activeTummyStart) {
+          const tStart = Number(state.activeTummyStart);
+          const tEnd = startTs > tStart ? startTs : nowTs;
+          const tMins = Math.max(1, Math.round((tEnd - tStart) / 60000));
+          state.logs = state.logs || [];
+          state.logs.push({
+            id: sessionLogId46("tummy", tStart), date: Core.getTrDateKey(tStart), dateKey: Core.getTrDateKey(tStart),
+            time: Core.getTrTimeStr(tStart), endTime: Core.getTrTimeStr(tEnd),
+            type: "tummy", title: "Karın Üstü Aktivite", detail: `${tMins} dk`, durationMin: tMins,
+            ts: tStart, endTs: tEnd
+          });
+          state.activeTummyStart = null;
+        }
+        state.activeSleepStart = startTs;
+        state.activeSleepKind = null;
+        persistAndSync();
+        return true;
+      }
+
+      // "Daha önce uyudu / uyandı": secilen saat kontrol edilip sayac baslatilir ya da uyku bitirilir
+      window.sleepAt130 = function (ts) {
+        if (Core.isViewOnly()) return false;
+        const nowTs = Date.now();
+        ts = Math.min(Number(ts), nowTs);
+        const clock = t => Core.getTrTimeStr(t);
+        if (state.activeSleepStart) {
+          const startTs = Number(state.activeSleepStart);
+          if (ts < startTs + 60000) { alert(`Uyku ${clock(startTs)}'te başladı. Uyanış saati bundan sonra olmalı.`); return false; }
+          window.withUndo46(() => { finishSleepInternal(ts); persistAndSync(); });
+          closeSheet();
+          return true;
+        }
+        const last = Core.getLatestCompletedSleep();
+        if (last && last.endTs && ts < last.endTs) { alert(`Önceki uyku ${clock(last.endTs)}'te bitti. Başlangıç saati bundan sonra olmalı.`); return false; }
+        if (nowTs - ts > 12 * 3600000) { alert("Seçilen saat 12 saatten eski. Lütfen saati kontrol edin."); return false; }
+        let ok = false;
+        window.withUndo46(() => { ok = startSleepInternal(ts, nowTs); });
+        if (ok) closeSheet();
+        return ok;
+      };
+
+      window.openSleepAt130 = function () {
+        const sleeping = Boolean(state.activeSleepStart);
+        const nowTs = Date.now();
+        const minAgo = sleeping ? Math.floor((nowTs - Number(state.activeSleepStart)) / 60000) - 1 : 720;
+        const chips = [5, 10, 15, 20, 30, 45].filter(m => m <= minAgo);
+        const def = Core.getTrTimeStr(nowTs - (chips.includes(10) ? 10 : 0) * 60000);
+        document.getElementById("sheetTitle").textContent = sleeping ? "Ne zaman uyandı?" : "Ne zaman uyudu?";
+        document.getElementById("sheetContent").innerHTML = `
+          <p class="h130-row-sub" style="margin:0 0 10px;">${sleeping
+            ? `Uyku ${Core.getTrTimeStr(Number(state.activeSleepStart))}'te başladı. Uyanış saatini seçin, uyku o saatte biter.`
+            : "Başlatmayı unuttuysanız uyuduğu saati seçin. Sayaç o saatten saymaya başlar."}</p>
+          ${chips.length ? `<div class="h130-chips">${chips.map(m => `<button type="button" onclick="sleepAt130(${nowTs - m * 60000})">${m} dk önce</button>`).join("")}</div>` : ""}
+          <label for="sleepAtTime">${chips.length ? "veya saat seçin" : "Saat"}</label>
+          <input type="time" id="sleepAtTime" value="${def}" />
+          <button type="button" class="btn-primary" style="background:var(--purple);" onclick="sleepAt130(YusufCore.resolvePastRange(document.getElementById('sleepAtTime').value || '${def}', document.getElementById('sleepAtTime').value || '${def}').endTs)">${sleeping ? "Uyandı olarak kaydet" : "Sayacı bu saatten başlat"}</button>`;
+        document.getElementById("modalBackdrop").classList.add("open");
+      };
+
       window.quickAction46 = function (kind) {
         if (actionInProgress) return;
         const today = todayKeyTr(), nowTime = nowTimeTr(), nowTs = Date.now();
@@ -2615,25 +2683,7 @@
               actionInProgress = false;
             }
           } else {
-            if (state.activeFeedSession || state.activeFeedStart) {
-              const ok = confirm("Aktif emzirme sayacı çalışıyor. Emzirmeyi kaydedip uykuyu başlatmak ister misiniz?");
-              if (!ok) return;
-              window.finishFeedSession();
-            }
-            if (state.activeTummyStart) {
-              const tStart = Number(state.activeTummyStart);
-              const tMins = Math.max(1, Math.round((nowTs - tStart) / 60000));
-              state.logs.push({
-                id: sessionLogId46("tummy", tStart), date: Core.getTrDateKey(tStart), dateKey: Core.getTrDateKey(tStart),
-                time: Core ? Core.getTrTimeStr(tStart) : nowTime, endTime: nowTime,
-                type: "tummy", title: "Karın Üstü Aktivite", detail: `${tMins} dk`, durationMin: tMins,
-                ts: tStart, endTs: nowTs
-              });
-              state.activeTummyStart = null;
-            }
-            state.activeSleepStart = nowTs;
-            state.activeSleepKind = null;
-            persistAndSync();
+            startSleepInternal(nowTs, nowTs);
           }
           return;
         }
@@ -2875,10 +2925,14 @@
 
           <!-- 3. Hizli kayit -->
           <div class="h130-grid" data-write>
-            <button type="button" class="h130-tile sleep" onclick="quickAction46('sleepToggle')">
+            <div class="h130-tile sleep">
               <span class="h130-lbl">${now.sleeping ? "☀️ Uyandı" : "😴 Uyudu"}</span>
-              <span class="h130-hint">${now.sleeping ? "Uykuyu bitir" : now.latestSleep ? `Son uyanış ${now.latestSleep.endClock}` : "Uykuyu başlat"}</span>
-            </button>
+              <div class="h130-pair">
+                <button type="button" class="main" onclick="quickAction46('sleepToggle')">Şimdi</button>
+                <button type="button" onclick="openSleepAt130()">Daha önce</button>
+              </div>
+              <span class="h130-hint">${now.sleeping ? "Unuttuysanız: Daha önce" : now.latestSleep ? `Son uyanış ${now.latestSleep.endClock}` : "Unuttuysanız: Daha önce"}</span>
+            </div>
             <div class="h130-tile feed">
               <span class="h130-lbl">🤱 Emzir</span>
               <div class="h130-pair">
